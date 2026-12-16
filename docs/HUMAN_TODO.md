@@ -56,6 +56,12 @@
 
 - [ ] Give me Figma access (Figma MCP server, or export key screens to `docs/design/`): dashboard,
       onboarding/KYC, rule builder, split history, wallets, beneficiaries, transactions, settings.
+- [ ] Figma file link received: https://www.figma.com/design/lvhOGOmnrBQYJDRNdbIP9D/PaySplit?node-id=1-8
+      — but the Figma MCP bridge is not reachable (`ECONNREFUSED` on `http://127.0.0.1:3845`; port not
+      listening). Open the Figma **desktop app** with this file, enable Figma Dev Mode MCP server
+      (Preferences → Dev Mode → "Enable local MCP server", default port 3845), then retry. Alternatively
+      export PNG/PDF frames into `docs/design/` (at minimum: dashboard, onboarding/KYC, rule builder,
+      split history, wallets, beneficiaries, transactions, settings).
 - [ ] The UI is otherwise complete and passes axe WCAG 2.2 AA checks on 12 pages. I will refine spacing,
       colour and component details against the Figma when available.
 
