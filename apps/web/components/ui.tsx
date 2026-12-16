@@ -26,17 +26,17 @@ type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:ring-brand-500 disabled:bg-brand-600/50',
+    'bg-brand-700 text-white hover:bg-brand-800 focus-visible:ring-brand-700 disabled:bg-brand-700/50',
   secondary:
-    'border border-ink-950/10 bg-white text-ink-900 shadow-sm hover:bg-mist-100 focus-visible:ring-brand-500',
-  ghost: 'text-ink-700 hover:bg-ink-950/5 focus-visible:ring-brand-500',
-  danger: 'bg-danger text-white shadow-sm hover:bg-danger/90 focus-visible:ring-danger',
-  dark: 'bg-ink-950 text-white shadow-sm hover:bg-ink-900 focus-visible:ring-brand-400',
+    'border border-line bg-white text-ink-950 hover:bg-ink-50 focus-visible:ring-brand-700',
+  ghost: 'text-ink-700 hover:bg-ink-50 focus-visible:ring-brand-500',
+  danger: 'bg-danger text-white hover:bg-danger/90 focus-visible:ring-danger',
+  dark: 'bg-ink-950 text-white hover:bg-ink-900 focus-visible:ring-brand-400',
 };
 const sizes: Record<Size, string> = {
   sm: 'h-9 px-3 text-sm rounded-lg gap-1.5',
   md: 'h-11 px-4 text-sm rounded-xl gap-2',
-  lg: 'h-12 px-5 text-[15px] rounded-xl gap-2',
+  lg: 'h-[60px] px-5 text-sm rounded-xl gap-2',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -55,7 +55,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center font-semibold transition disabled:cursor-not-allowed disabled:opacity-70',
+        'inline-flex items-center justify-center font-medium transition disabled:cursor-not-allowed disabled:opacity-60',
         variants[variant],
         sizes[size],
         className,
@@ -387,12 +387,12 @@ export function PageSkeleton() {
 
 type BadgeTone = 'neutral' | 'success' | 'pending' | 'danger' | 'warn' | 'info' | 'brand';
 const badgeTones: Record<BadgeTone, string> = {
-  neutral: 'bg-mist-100 text-ink-700',
-  success: 'bg-brand-50 text-brand-800',
-  pending: 'bg-amber-50 text-amber-800',
-  danger: 'bg-red-50 text-red-700',
-  warn: 'bg-amber-50 text-amber-800',
-  info: 'bg-sky-50 text-sky-800',
+  neutral: 'bg-ink-100 text-ink-700',
+  success: 'bg-[#e8f7ec] text-[#2f7a44]',
+  pending: 'bg-[#fff4e5] text-[#9a5b13]',
+  danger: 'bg-[#f7eded] text-[#a93226]',
+  warn: 'bg-[#fff4e5] text-[#9a5b13]',
+  info: 'bg-brand-50 text-brand-700',
   brand: 'bg-ink-950 text-white',
 };
 

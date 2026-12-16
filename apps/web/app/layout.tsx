@@ -1,6 +1,19 @@
 import type { Metadata, Viewport } from 'next';
+import { Arimo, Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const arimo = Arimo({
+  subsets: ['latin'],
+  variable: '--font-arimo',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: {
@@ -14,14 +27,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#07120f',
+  themeColor: '#fbfdff',
   width: 'device-width',
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${arimo.variable}`}>
       <body>
         <a
           href="#main"

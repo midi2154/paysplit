@@ -1,12 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  ArrowLeft,
   Banknote,
   CheckCircle2,
   Landmark,
@@ -31,11 +29,10 @@ import {
   Field,
   InfoRow,
   MoneyInput,
-  PageHeader,
   PageSkeleton,
-  SectionHeading,
   StatusBadge,
 } from '@/components/ui';
+import { AdminPageHeader, AdminPanel } from '@/components/admin-shell';
 
 export default function AdminUserDetailPage() {
   const params = useParams<{ id: string }>();
@@ -65,6 +62,12 @@ export default function AdminUserDetailPage() {
   if (userQuery.isLoading) return <PageSkeleton />;
   if (userQuery.isError || !userQuery.data) return <ErrorState onRetry={() => userQuery.refetch()} />;
   const user = userQuery.data;
+  const initials = user.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
 
   const submit = async () => {
     setError(null);
@@ -101,27 +104,67 @@ export default function AdminUserDetailPage() {
 
   return (
     <div>
-      <Link href="/admin/users" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-ink-950">
-        <ArrowLeft className="h-4 w-4" /> Users
-      </Link>
-      <PageHeader
-        eyebrow={user.email}
+      <AdminPageHeader
+        breadcrumb={[{ label: 'Users', href: '/admin/users' }, { label: user.name }]}
         title={user.name}
         description="Profile, verification, salary account, destinations, rules and execution outcomes."
         actions={
           <Button
             onClick={() => setPayInOpen(true)}
             disabled={!user.eligibleForPayIn}
-            icon={<PlayCircle className="h-4 w-4" />}
+            icon={<PlayCircle className="h-4 w-4" aria-hidden />}
           >
             Initiate pay-in
           </Button>
         }
       />
 
+      <Card className="mb-6 overflow-hidden border-brand-150 bg-brand-50/70">
+        <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center">
+          <div className="flex min-w-0 items-start gap-4">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white text-lg font-semibold text-brand-700 shadow-card">
+              {initials || <Users className="h-6 w-6" aria-hidden />}
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-xl font-semibold text-ink-950">{user.name}</h2>
+              <p className="truncate text-sm text-ink-600">{user.email}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <StatusBadge status={user.kycStatus} />
+                <StatusBadge status={user.salaryAccountStatus ?? 'not_started'} />
+                <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink-600">
+                  {user.eligibleForPayIn ? 'Pay-in eligible' : 'Pay-in not available'}
+                </span>
+              </div>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <div>
+              <dt className="text-xs text-ink-600">Country</dt>
+              <dd className="mt-0.5 font-medium text-ink-950">{user.profile.country ?? '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-600">Phone</dt>
+              <dd className="mt-0.5 font-medium text-ink-950">{user.profile.phone ?? '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-600">Expected salary day</dt>
+              <dd className="mt-0.5 font-medium text-ink-950">
+                {user.profile.expectedSalaryDay ? String(user.profile.expectedSalaryDay) : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-600">Joined</dt>
+              <dd className="mt-0.5 font-medium text-ink-950">
+                {new Date(user.createdAt).toLocaleDateString('en-GB')}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </Card>
+
       {!user.eligibleForPayIn ? (
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-700" />
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden />
           <div>
             <p className="font-semibold">Not eligible for a pay-in</p>
             <p className="mt-0.5">
@@ -133,31 +176,21 @@ export default function AdminUserDetailPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
-          <Card className="p-5">
-            <SectionHeading title="Account & profile" />
-            <dl className="mt-3 grid gap-x-8 sm:grid-cols-2">
-              <InfoRow label="Email" value={user.email} />
-              <InfoRow label="KYC" value={<StatusBadge status={user.kycStatus} />} />
-              <InfoRow label="Country" value={user.profile.country ?? '—'} />
-              <InfoRow label="Phone" value={user.profile.phone ?? '—'} />
-              <InfoRow label="Expected salary day" value={user.profile.expectedSalaryDay ? String(user.profile.expectedSalaryDay) : '—'} />
-              <InfoRow label="Joined" value={new Date(user.createdAt).toLocaleDateString('en-GB')} />
-            </dl>
-          </Card>
-
-          <Card className="p-5">
-            <SectionHeading
-              title="Salary account"
-              description="Sensitive details are masked for admin views."
-              action={<StatusBadge status={user.salaryAccountStatus ?? 'not_started'} />}
-            />
+          <AdminPanel
+            title="Salary account"
+            description="Sensitive details are masked for admin views."
+            action={<StatusBadge status={user.salaryAccountStatus ?? 'not_started'} />}
+          >
             {user.salaryAccount ? (
-              <dl className="mt-3">
+              <dl>
                 <InfoRow label="Provider" value={<span className="capitalize">{user.salaryAccount.provider}</span>} />
                 <InfoRow label="Bank" value={user.salaryAccount.bankName ?? '—'} />
-                <InfoRow label="Account" value={<span className="tabular-nums">{user.salaryAccount.accountNumberMasked ?? '—'}</span>} />
+                <InfoRow
+                  label="Account"
+                  value={<span className="tabular-nums">{user.salaryAccount.accountNumberMasked ?? '—'}</span>}
+                />
                 <InfoRow label="Account name" value={user.salaryAccount.accountName ?? '—'} />
                 <InfoRow label="Status" value={<StatusBadge status={user.salaryAccount.status} />} />
                 {user.salaryAccount.failureReason ? (
@@ -165,23 +198,26 @@ export default function AdminUserDetailPage() {
                 ) : null}
               </dl>
             ) : (
-              <p className="mt-3 rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No salary account provisioned.</p>
+              <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No salary account provisioned.</p>
             )}
-          </Card>
+          </AdminPanel>
 
-          <Card className="p-5">
-            <SectionHeading title="Rules & destinations" description="Only active rules execute; historical records remain after deletion." />
-            <div className="mt-4 space-y-3">
+          <AdminPanel title="Rules & destinations" description="Only active rules execute; historical records remain after deletion.">
+            <div className="space-y-3">
               {user.rules.length === 0 ? (
                 <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No rules configured.</p>
               ) : (
                 user.rules.map((rule) => (
-                  <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-950/5 p-3">
+                  <div
+                    key={rule.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3"
+                  >
                     <div>
-                      <p className="text-sm font-semibold">{rule.name}</p>
+                      <p className="text-sm font-semibold text-ink-950">{rule.name}</p>
                       <p className="text-xs text-ink-600">
                         {rule.destinationType} · {rule.destinationName} ·{' '}
-                        {rule.method === 'fixed' ? formatMinor(rule.value) : formatBps(Number(rule.value))} · priority {rule.priority}
+                        {rule.method === 'fixed' ? formatMinor(rule.value) : formatBps(Number(rule.value))} · priority{' '}
+                        {rule.priority}
                       </p>
                     </div>
                     <StatusBadge status={rule.status} />
@@ -192,7 +228,7 @@ export default function AdminUserDetailPage() {
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                  <Wallet className="h-3.5 w-3.5" /> Wallets
+                  <Wallet className="h-3.5 w-3.5" aria-hidden /> Wallets
                 </p>
                 {user.wallets.length === 0 ? (
                   <p className="mt-2 text-sm text-ink-600">None</p>
@@ -200,8 +236,8 @@ export default function AdminUserDetailPage() {
                   <ul className="mt-2 space-y-1.5 text-sm">
                     {user.wallets.map((wallet) => (
                       <li key={wallet.id} className="flex justify-between gap-3">
-                        <span>{wallet.name}</span>
-                        <span className="tabular-nums">{formatMinor(wallet.balance)}</span>
+                        <span className="text-ink-700">{wallet.name}</span>
+                        <span className="font-medium tabular-nums text-ink-950">{formatMinor(wallet.balance)}</span>
                       </li>
                     ))}
                   </ul>
@@ -209,7 +245,7 @@ export default function AdminUserDetailPage() {
               </div>
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                  <Users className="h-3.5 w-3.5" /> Beneficiaries
+                  <Users className="h-3.5 w-3.5" aria-hidden /> Beneficiaries
                 </p>
                 {user.beneficiaries.length === 0 ? (
                   <p className="mt-2 text-sm text-ink-600">None</p>
@@ -217,7 +253,7 @@ export default function AdminUserDetailPage() {
                   <ul className="mt-2 space-y-1.5 text-sm">
                     {user.beneficiaries.map((beneficiary) => (
                       <li key={beneficiary.id}>
-                        <span>{beneficiary.name}</span>
+                        <span className="text-ink-700">{beneficiary.name}</span>
                         <span className="ml-2 text-xs text-ink-600">{beneficiary.accountNumberMasked}</span>
                       </li>
                     ))}
@@ -225,22 +261,21 @@ export default function AdminUserDetailPage() {
                 )}
               </div>
             </div>
-          </Card>
+          </AdminPanel>
 
-          <Card className="p-5">
-            <SectionHeading title="Split executions" description="Snapshots of what was requested and what happened." />
-            <div className="mt-4 space-y-2">
+          <AdminPanel title="Split executions" description="Snapshots of what was requested and what happened.">
+            <div className="space-y-2">
               {user.executions.length === 0 ? (
                 <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No executions yet.</p>
               ) : (
                 user.executions.map((execution) => (
                   <details
                     key={execution.id}
-                    className="rounded-xl border border-ink-950/5 p-3 open:bg-mist-50/50"
+                    className="rounded-xl border border-line p-3 open:bg-mist-50/60"
                   >
                     <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-semibold">
+                        <p className="text-sm font-semibold text-ink-950">
                           {formatMinor(execution.salaryAmount)} · {execution.trigger}
                         </p>
                         <p className="text-xs text-ink-600">
@@ -250,11 +285,11 @@ export default function AdminUserDetailPage() {
                       </div>
                       <StatusBadge status={execution.status} />
                     </summary>
-                    <div className="mt-3 space-y-1.5 border-t border-ink-950/5 pt-3">
+                    <div className="mt-3 space-y-1.5 border-t border-line pt-3">
                       {execution.items.map((item) => (
                         <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span>
-                            <span className="font-medium">{item.ruleName}</span>
+                            <span className="font-medium text-ink-950">{item.ruleName}</span>
                             <span className="ml-1.5 text-ink-600">
                               {item.destinationType} · {item.destinationName} · P{item.priority}
                             </span>
@@ -263,7 +298,7 @@ export default function AdminUserDetailPage() {
                             ) : null}
                           </span>
                           <span className="flex items-center gap-2">
-                            <span className="tabular-nums">
+                            <span className="tabular-nums text-ink-700">
                               {formatMinor(item.allocated)} / {formatMinor(item.requested)}
                             </span>
                             <StatusBadge status={item.status} />
@@ -275,20 +310,19 @@ export default function AdminUserDetailPage() {
                 ))
               )}
             </div>
-          </Card>
+          </AdminPanel>
         </div>
 
         <div className="space-y-6">
-          <Card className="p-5">
-            <SectionHeading title="Salary payments" />
-            <div className="mt-3 space-y-2">
+          <AdminPanel title="Salary payments">
+            <div className="space-y-2">
               {user.salaryPayments.length === 0 ? (
                 <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No confirmed salary yet.</p>
               ) : (
                 user.salaryPayments.map((payment) => (
-                  <div key={payment.id} className="rounded-xl border border-ink-950/5 p-3">
+                  <div key={payment.id} className="rounded-xl border border-line p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold tabular-nums">{formatMinor(payment.amount)}</p>
+                      <p className="text-sm font-semibold tabular-nums text-ink-950">{formatMinor(payment.amount)}</p>
                       <StatusBadge status={payment.status === 'confirmed' ? 'success' : payment.status} />
                     </div>
                     <p className="mt-1 text-[11px] text-ink-600">
@@ -298,13 +332,14 @@ export default function AdminUserDetailPage() {
                 ))
               )}
             </div>
-          </Card>
+          </AdminPanel>
+
           <Card className="p-5 text-xs leading-relaxed text-ink-600">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-900">
-              <Landmark className="h-4 w-4 text-brand-600" /> Pay-in notes
+              <Landmark className="h-4 w-4 text-brand-600" aria-hidden /> Pay-in notes
             </div>
             <p className="mt-2">
-              Admin pay-ins use the provider's real credit-wallet salary API against the test balance.
+              Admin pay-ins use the provider&apos;s real credit-wallet salary API against the test balance.
               The confirmation is synchronous; the split runs immediately with the same engine as the
               customer flow.
             </p>
@@ -326,7 +361,12 @@ export default function AdminUserDetailPage() {
             <Button variant="secondary" onClick={() => setPayInOpen(false)} disabled={working}>
               Close
             </Button>
-            <Button onClick={submit} loading={working} disabled={Boolean(previewError) || !preview?.eligible} icon={<Banknote className="h-4 w-4" />}>
+            <Button
+              onClick={submit}
+              loading={working}
+              disabled={Boolean(previewError) || !preview?.eligible}
+              icon={<Banknote className="h-4 w-4" aria-hidden />}
+            >
               Credit salary and split
             </Button>
           </>
@@ -334,11 +374,13 @@ export default function AdminUserDetailPage() {
       >
         {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
         {previewError ? (
-          <div className="mb-3 rounded-xl border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{previewError}</div>
+          <div className="mb-3 rounded-xl border border-danger/20 bg-danger/5 p-3 text-sm text-danger">
+            {previewError}
+          </div>
         ) : preview ? (
           <div className="space-y-4">
             <div className="rounded-xl bg-mist-50 p-3 text-sm">
-              <p className="font-semibold">{preview.user.name}</p>
+              <p className="font-semibold text-ink-950">{preview.user.name}</p>
               <p className="text-xs text-ink-600">{preview.user.email}</p>
               <p className="mt-1 text-xs text-ink-600">
                 {preview.user.salaryAccount?.bankName} · {preview.user.salaryAccount?.accountNumberMasked}
@@ -355,7 +397,8 @@ export default function AdminUserDetailPage() {
                       <span>
                         <span className="font-medium">{rule.name}</span>
                         <span className="ml-2 text-xs text-ink-600">
-                          {rule.method === 'fixed' ? formatMinor(rule.value) : formatBps(Number(rule.value))} · P{rule.priority}
+                          {rule.method === 'fixed' ? formatMinor(rule.value) : formatBps(Number(rule.value))} · P
+                          {rule.priority}
                         </span>
                       </span>
                       <span className="text-xs text-ink-600">{rule.destinationName}</span>
@@ -364,7 +407,11 @@ export default function AdminUserDetailPage() {
                 </ul>
               )}
             </div>
-            <Field label="Salary amount" htmlFor="payin-amount" hint="Credited in the provider sandbox. Test balance must cover it.">
+            <Field
+              label="Salary amount"
+              htmlFor="payin-amount"
+              hint="Credited in the provider sandbox. Test balance must cover it."
+            >
               <MoneyInput id="payin-amount" value={amount} onChange={setAmount} />
             </Field>
             <Field label="Admin note" htmlFor="payin-note" optional>
@@ -380,7 +427,7 @@ export default function AdminUserDetailPage() {
             {result ? (
               <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
                 <p className="flex items-center gap-2 text-sm font-semibold text-brand-900">
-                  <CheckCircle2 className="h-4 w-4" /> Pay-in result
+                  <CheckCircle2 className="h-4 w-4" aria-hidden /> Pay-in result
                 </p>
                 {result.execution ? (
                   <div className="mt-2 space-y-1.5">

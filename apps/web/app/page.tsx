@@ -64,159 +64,240 @@ const example = [
   ['Savings', 'Fixed', '₦200,000.00', 'Wallet'],
 ];
 
+const navLinks = [
+  ['#how', 'How it works'],
+  ['#money', 'Money handling'],
+  ['#security', 'Security'],
+] as const;
+
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-mist-50">
-      <header className="sticky top-0 z-40 border-b border-ink-950/5 bg-mist-50/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-surface">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur-xl">
+        <div className="relative mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[96px] lg:px-12">
           <Logo />
-          <nav className="ml-6 hidden items-center gap-6 text-sm font-medium text-ink-600 md:flex" aria-label="Primary">
-            <a href="#how" className="hover:text-ink-950">How it works</a>
-            <a href="#money" className="hover:text-ink-950">Money handling</a>
-            <a href="#security" className="hover:text-ink-950">Security</a>
+          <nav
+            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 text-[15px] font-medium text-ink-600 md:flex"
+            aria-label="Primary"
+          >
+            {navLinks.map(([href, label]) => (
+              <a key={href} href={href} className="rounded-md transition hover:text-ink-950">
+                {label}
+              </a>
+            ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <Link
               href="/login"
-              className="rounded-xl px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-950/5"
+              className="rounded-lg px-2.5 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 hover:text-ink-950"
             >
               Sign in
             </Link>
-            <ButtonLink href="/signup" size="sm" className="hidden sm:inline-flex">
-              Get started
+            <ButtonLink
+              href="/signup"
+              variant="dark"
+              size="sm"
+              className="!h-10 rounded-lg px-3.5 sm:px-4"
+            >
+              Get started <ArrowRight className="h-4 w-4" aria-hidden />
             </ButtonLink>
           </div>
         </div>
       </header>
 
       <main id="main">
-        <section className="relative overflow-hidden bg-hero-glow text-white">
-          <div className="bg-grid absolute inset-0 opacity-40" aria-hidden />
-          <div className="relative mx-auto grid max-w-7xl gap-14 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-24">
-            <div>
-              <Badge tone="brand" className="bg-white/10 text-brand-200">
-                <Sparkles className="h-3.5 w-3.5" /> Built for Nigerian salaries · sandbox
-              </Badge>
-              <h1 className="mt-5 max-w-2xl text-[42px] font-semibold leading-[1.05] tracking-tight sm:text-[56px]">
-                Your salary, <span className="text-brand-300">split on purpose.</span>
+        <section className="relative overflow-hidden">
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'radial-gradient(62% 58% at 50% 0%, rgba(51, 167, 245, 0.14) 0%, transparent 68%), radial-gradient(46% 42% at 10% 96%, rgba(51, 167, 245, 0.20) 0%, transparent 72%), radial-gradient(52% 46% at 92% 10%, rgba(23, 25, 24, 0.10) 0%, transparent 72%)',
+            }}
+            aria-hidden
+          />
+          <div className="relative mx-auto max-w-[1240px] px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:px-12 lg:pb-24 lg:pt-24">
+            <div className="text-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-3 py-1.5 text-xs font-medium text-ink-700 backdrop-blur">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden /> Built for
+                Nigerian salaries · sandbox
+              </span>
+              <h1 className="mx-auto mt-7 max-w-[15ch] font-display text-[44px] font-light leading-[0.95] tracking-[-0.035em] text-ink-950 sm:text-[72px] lg:text-[92px]">
+                Your salary, <span className="text-brand-700">split on purpose.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-white/65 sm:text-[17px]">
+              <p className="mx-auto mt-6 max-w-2xl text-[16px] leading-relaxed text-ink-600 sm:text-[18px]">
                 PaySplit receives your salary into a dedicated collection account and runs your
                 savings and beneficiary rules automatically. Every movement is recorded in a
                 double-entry ledger — so the numbers always add up.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <ButtonLink href="/signup" size="lg" className="bg-brand-500 hover:bg-brand-400">
-                  Create your account <ArrowRight className="h-4 w-4" />
-                </ButtonLink>
-                <Link
-                  href="/login"
-                  className="inline-flex h-12 items-center rounded-xl border border-white/15 bg-white/5 px-5 text-sm font-semibold text-white hover:bg-white/10"
+              <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <ButtonLink
+                  href="/signup"
+                  size="lg"
+                  variant="dark"
+                  className="w-full rounded-xl sm:w-auto"
                 >
-                  Sign in to the sandbox
-                </Link>
+                  Create your account <ArrowRight className="h-4 w-4" aria-hidden />
+                </ButtonLink>
+                <ButtonLink
+                  href="/login"
+                  size="lg"
+                  variant="secondary"
+                  className="w-full rounded-xl sm:w-auto"
+                >
+                  Sign in to the sandbox <ArrowRight className="h-4 w-4" aria-hidden />
+                </ButtonLink>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/50">
-                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-brand-300" /> KYC-gated money movement</span>
-                <span className="inline-flex items-center gap-1.5"><LockKeyhole className="h-4 w-4 text-brand-300" /> Secrets never in the client</span>
-                <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4 text-brand-300" /> No real money moves</span>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-ink-600">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-brand-600" aria-hidden /> KYC-gated money
+                  movement
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <LockKeyhole className="h-4 w-4 text-brand-600" aria-hidden /> Secrets never in
+                  the client
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <BadgeCheck className="h-4 w-4 text-brand-600" aria-hidden /> No real money moves
+                </span>
               </div>
             </div>
 
-            <div className="relative">
-              <div className="rotate-[-1.5deg] rounded-3xl border border-white/10 bg-white p-5 text-ink-950 shadow-2xl sm:p-6">
-                <div className="flex items-center justify-between">
+            <div className="relative mx-auto mt-14 max-w-[860px] sm:mt-20">
+              <div
+                className="absolute inset-x-6 -bottom-5 top-6 rounded-[28px] bg-gradient-to-br from-brand-300 via-brand-400 to-brand-600 shadow-[0_30px_90px_-30px_rgba(51,167,245,0.65)]"
+                aria-hidden
+              />
+              <div
+                className="absolute left-0 top-20 hidden h-[220px] w-[280px] -rotate-6 rounded-[24px] border border-brand-200 bg-brand-50 lg:block"
+                aria-hidden
+              />
+              <div
+                className="absolute right-0 top-24 hidden h-[220px] w-[280px] rotate-6 rounded-[24px] bg-ink-950 lg:block"
+                aria-hidden
+              />
+              <div className="relative mx-auto max-w-[600px] rounded-[24px] border border-line bg-white p-5 shadow-[0_30px_90px_-30px_rgba(23,25,24,0.4)] sm:p-7">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-600">October pay cycle</p>
-                    <p className="mt-1 text-2xl font-semibold tabular-nums">₦600,000.00</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-600">
+                      October pay cycle
+                    </p>
+                    <p className="mt-1.5 font-display text-[30px] font-medium leading-none tabular-nums text-ink-950">
+                      ₦600,000.00
+                    </p>
                   </div>
-                  <Badge tone="success" dot>Split complete</Badge>
+                  <Badge tone="success" dot>
+                    Split complete
+                  </Badge>
                 </div>
                 <div className="mt-5 space-y-1">
                   {example.map(([name, method, amount, type]) => (
-                    <div key={name} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-mist-50">
-                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-50 text-brand-700">
-                        {type === 'Wallet' ? <Wallet className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
+                    <div
+                      key={name}
+                      className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-surface"
+                    >
+                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-50 text-brand-600">
+                        {type === 'Wallet' ? (
+                          <Wallet className="h-4 w-4" aria-hidden />
+                        ) : (
+                          <Landmark className="h-4 w-4" aria-hidden />
+                        )}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{name}</p>
-                        <p className="text-xs text-ink-600">{type} · {method}</p>
+                        <p className="text-xs text-ink-600">
+                          {type} · {method}
+                        </p>
                       </div>
                       <span className="text-sm font-semibold tabular-nums">{amount}</span>
                       <CheckCircle2 className="h-4 w-4 text-brand-600" aria-hidden />
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex items-center justify-between rounded-xl bg-mist-100 px-3 py-2.5 text-sm">
+                <div className="mt-4 flex items-center justify-between rounded-xl bg-surface px-3 py-2.5 text-sm">
                   <span className="text-ink-600">Remains in salary account</span>
                   <span className="font-semibold tabular-nums text-brand-800">₦190,000.00</span>
                 </div>
               </div>
-              <div className="absolute -bottom-6 -left-4 hidden rounded-2xl border border-white/10 bg-ink-900/95 px-4 py-3 text-white shadow-xl backdrop-blur sm:block">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-brand-300">Ledger check</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
-                  <CheckCircle2 className="h-4 w-4 text-brand-300" /> Debits = credits, always
-                </p>
-              </div>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-7xl grid-cols-2 gap-px overflow-hidden rounded-2xl bg-ink-950/5 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {[
-            ['Integer minor units', 'Kobo in, kobo out. No floats on money paths.'],
-            ['Floor rounding', 'Percentages never create money or overspend.'],
-            ['Idempotent transfers', 'One instruction, at most one provider transfer.'],
-            ['Derived balances', 'Balances come from the ledger, not mutable columns.'],
-          ].map(([title, body]) => (
-            <div key={title} className="bg-mist-50 px-5 py-6">
-              <p className="text-sm font-semibold text-ink-950">{title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-600">{body}</p>
-            </div>
-          ))}
+        <section className="border-y border-line bg-white">
+          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 lg:grid-cols-4 lg:px-12 lg:py-12">
+            {[
+              ['Integer minor units', 'Kobo in, kobo out. No floats on money paths.'],
+              ['Floor rounding', 'Percentages never create money or overspend.'],
+              ['Idempotent transfers', 'One instruction, at most one provider transfer.'],
+              ['Derived balances', 'Balances come from the ledger, not mutable columns.'],
+            ].map(([title, body], index) => (
+              <div
+                key={title}
+                className="lg:border-l lg:border-line lg:pl-6 lg:first:border-l-0 lg:first:pl-0"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-700">
+                  0{index + 1}
+                </p>
+                <p className="mt-2 text-[15px] font-semibold text-ink-950">{title}</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-ink-600">{body}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
-        <section id="how" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <section
+          id="how"
+          className="mx-auto max-w-[1440px] scroll-mt-24 px-4 py-20 sm:px-6 lg:px-12 lg:py-28"
+        >
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">How it works</p>
-            <h2 className="mt-3 text-[32px] font-semibold tracking-tight sm:text-[38px]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-700">
+              How it works
+            </p>
+            <h2 className="mt-4 font-display text-[36px] font-light leading-[1.05] tracking-[-0.025em] text-ink-950 sm:text-[48px]">
               Set it once. It runs every payday.
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-ink-600">
+            <p className="mt-4 text-[15px] leading-relaxed text-ink-600">
               Rules are instructions. Executions are the actual processing against confirmed funds.
-              PaySplit keeps them separate so you can always see what you asked for and what happened.
+              PaySplit keeps them separate so you can always see what you asked for and what
+              happened.
             </p>
           </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <div className="mt-11 grid gap-5 md:grid-cols-3">
             {steps.map((step, index) => (
-              <div key={step.title} className="card p-6">
+              <div
+                key={step.title}
+                className="rounded-[20px] border border-line bg-white p-7 transition hover:border-brand-200 hover:shadow-card"
+              >
                 <div className="flex items-center justify-between">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-600">
                     <step.icon className="h-5 w-5" aria-hidden />
                   </span>
-                  <span className="text-xs font-semibold text-ink-600">Step {index + 1}</span>
+                  <span className="font-display text-[22px] font-light text-ink-600">
+                    0{index + 1}
+                  </span>
                 </div>
-                <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
+                <h3 className="mt-5 text-[17px] font-semibold text-ink-950">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-600">{step.body}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section id="money" className="border-y border-ink-950/5 bg-white">
-          <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8">
+        <section id="money" className="scroll-mt-24 border-y border-line bg-white">
+          <div className="mx-auto grid max-w-[1440px] gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-12 lg:py-28">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">Money handling</p>
-              <h2 className="mt-3 text-[32px] font-semibold tracking-tight sm:text-[38px]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-700">
+                Money handling
+              </p>
+              <h2 className="mt-4 font-display text-[36px] font-light leading-[1.05] tracking-[-0.025em] text-ink-950 sm:text-[48px]">
                 The hard part is the money. We treat it that way.
               </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-ink-600">
+              <p className="mt-4 text-[15px] leading-relaxed text-ink-600">
                 Amounts are integer minor units and percentages are basis points. Percentage rules
-                use the original confirmed salary as their base, not what is left. A rule that cannot
-                be fully funded is skipped whole — never partially paid — and later rules still run
-                against the remaining balance.
+                use the original confirmed salary as their base, not what is left. A rule that
+                cannot be fully funded is skipped whole — never partially paid — and later rules
+                still run against the remaining balance.
               </p>
-              <ul className="mt-6 space-y-3 text-sm text-ink-700">
+              <ul className="mt-7 space-y-3 text-sm text-ink-700">
                 {[
                   'Remainder stays in the salary account. It is never moved automatically.',
                   'Every wallet and beneficiary has at most one rule.',
@@ -230,48 +311,66 @@ export default function LandingPage() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-3xl bg-ink-950 p-6 text-white shadow-2xl sm:p-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-300">Worked example</p>
-              <p className="mt-2 text-sm text-white/60">₦600,000 salary · four rules · floor rounding</p>
-              <div className="mt-6 space-y-3">
-                {[
-                  ['Tithe', '10% of original salary', '₦60,000.00'],
-                  ['Mother', 'Fixed', '₦100,000.00'],
-                  ['Brother', 'Fixed', '₦50,000.00'],
-                  ['Savings', 'Fixed', '₦200,000.00'],
-                ].map(([name, rule, amount]) => (
-                  <div key={name} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-                    <div>
-                      <p className="text-sm font-semibold">{name}</p>
-                      <p className="text-xs text-white/65">{rule}</p>
+            <div className="relative">
+              <div
+                className="absolute -inset-3 rounded-[30px] bg-gradient-to-br from-brand-100 via-brand-50 to-transparent"
+                aria-hidden
+              />
+              <div className="relative rounded-[24px] bg-ink-950 p-6 text-white shadow-[0_30px_90px_-30px_rgba(23,25,24,0.7)] sm:p-8">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-300">
+                  Worked example
+                </p>
+                <p className="mt-2 text-sm text-white/60">
+                  ₦600,000 salary · four rules · floor rounding
+                </p>
+                <div className="mt-6 space-y-3">
+                  {[
+                    ['Tithe', '10% of original salary', '₦60,000.00'],
+                    ['Mother', 'Fixed', '₦100,000.00'],
+                    ['Brother', 'Fixed', '₦50,000.00'],
+                    ['Savings', 'Fixed', '₦200,000.00'],
+                  ].map(([name, rule, amount]) => (
+                    <div
+                      key={name}
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold">{name}</p>
+                        <p className="text-xs text-white/60">{rule}</p>
+                      </div>
+                      <span className="text-sm font-semibold tabular-nums">{amount}</span>
                     </div>
-                    <span className="text-sm font-semibold tabular-nums">{amount}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
-                <span className="text-sm text-white/60">Remainder in salary account</span>
-                <Money value="19000000" className="text-lg font-semibold text-brand-300" />
+                  ))}
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
+                  <span className="text-sm text-white/60">Remainder in salary account</span>
+                  <Money value="19000000" className="text-lg font-semibold text-brand-300" />
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 lg:px-12 lg:py-28">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">Built like a ledger</p>
-            <h2 className="mt-3 text-[32px] font-semibold tracking-tight sm:text-[38px]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-700">
+              Built like a ledger
+            </p>
+            <h2 className="mt-4 font-display text-[36px] font-light leading-[1.05] tracking-[-0.025em] text-ink-950 sm:text-[48px]">
               Correctness is a feature, not a disclaimer.
             </h2>
           </div>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          <div className="mt-11 grid gap-5 sm:grid-cols-2">
             {features.map((feature) => (
-              <div key={feature.title} className="card flex gap-4 p-6">
+              <div
+                key={feature.title}
+                className="flex gap-4 rounded-[20px] border border-line bg-white p-6 transition hover:border-brand-200 sm:p-7"
+              >
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink-950 text-brand-300">
                   <feature.icon className="h-5 w-5" aria-hidden />
                 </span>
                 <div>
-                  <h3 className="text-base font-semibold">{feature.title}</h3>
+                  <h3 className="text-[16px] font-semibold text-ink-950">{feature.title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-600">{feature.body}</p>
                 </div>
               </div>
@@ -279,18 +378,23 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="security" className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-3xl border border-ink-950/5 bg-white shadow-card">
-            <div className="grid gap-8 p-8 lg:grid-cols-[1fr_1.1fr] lg:p-12">
+        <section
+          id="security"
+          className="mx-auto max-w-[1440px] scroll-mt-24 px-4 pb-20 sm:px-6 lg:px-12 lg:pb-28"
+        >
+          <div className="overflow-hidden rounded-[24px] border border-line bg-white">
+            <div className="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1fr_1.1fr] lg:p-12">
               <div>
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
-                  <ShieldCheck className="h-6 w-6" />
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+                  <ShieldCheck className="h-6 w-6" aria-hidden />
                 </span>
-                <h2 className="mt-5 text-[30px] font-semibold tracking-tight">Security is enforced in the backend.</h2>
+                <h2 className="mt-5 font-display text-[32px] font-light leading-[1.08] tracking-[-0.02em] text-ink-950 sm:text-[38px]">
+                  Security is enforced in the backend.
+                </h2>
                 <p className="mt-3 text-sm leading-relaxed text-ink-600">
-                  The interface explains restrictions; the API enforces them. Unverified users cannot
-                  activate rules, run splits or move money by calling the API directly. Every record is
-                  scoped to its owner, and admin access is a separate, audited role.
+                  The interface explains restrictions; the API enforces them. Unverified users
+                  cannot activate rules, run splits or move money by calling the API directly. Every
+                  record is scoped to its owner, and admin access is a separate, audited role.
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -300,41 +404,60 @@ export default function LandingPage() {
                   ['PII minimisation', 'Identifiers masked, encrypted only while needed.'],
                   ['Append-only audit', 'Logins, rule changes, disbursements, admin actions.'],
                 ].map(([title, body]) => (
-                  <div key={title} className="rounded-2xl bg-mist-50 p-4">
-                    <p className="text-sm font-semibold">{title}</p>
+                  <div key={title} className="rounded-2xl border border-line bg-surface p-4">
+                    <p className="text-sm font-semibold text-ink-950">{title}</p>
                     <p className="mt-1 text-xs leading-relaxed text-ink-600">{body}</p>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="flex flex-col items-start justify-between gap-4 border-t border-ink-950/5 bg-ink-950 px-8 py-6 text-white sm:flex-row sm:items-center lg:px-12">
-              <div>
-                <p className="text-lg font-semibold">Ready to see your salary split itself?</p>
-                <p className="mt-1 text-sm text-white/60">Create an account, complete sandbox KYC, and run a test pay-in.</p>
+            <div className="relative overflow-hidden bg-hero-glow px-7 py-8 text-white sm:px-10 lg:px-12">
+              <div className="bg-grid absolute inset-0 opacity-20" aria-hidden />
+              <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+                <div>
+                  <p className="font-display text-[22px] font-medium leading-tight">
+                    Ready to see your salary split itself?
+                  </p>
+                  <p className="mt-1 text-sm text-white/60">
+                    Create an account, complete sandbox KYC, and run a test pay-in.
+                  </p>
+                </div>
+                <ButtonLink
+                  href="/signup"
+                  size="lg"
+                  className="shrink-0 bg-brand-500 hover:bg-brand-400"
+                >
+                  Get started <ArrowRight className="h-4 w-4" aria-hidden />
+                </ButtonLink>
               </div>
-              <ButtonLink href="/signup" size="lg" className="bg-brand-500 hover:bg-brand-400">
-                Get started <ArrowRight className="h-4 w-4" />
-              </ButtonLink>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-ink-950/5 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <footer className="border-t border-line bg-white">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-12">
           <div>
             <Logo />
-            <p className="mt-2 max-w-sm text-xs leading-relaxed text-ink-600">
+            <p className="mt-3 max-w-sm text-xs leading-relaxed text-ink-600">
               PaySplit is a sandbox product built for assessment. No real money moves and no real
               identity data is needed to explore it.
             </p>
           </div>
-          <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-ink-600">
-            <Link href="/login" className="hover:text-ink-950">Sign in</Link>
-            <Link href="/signup" className="hover:text-ink-950">Create account</Link>
-            <Link href="/admin/login" className="hover:text-ink-950">Admin</Link>
-            <a href="/docs" className="hover:text-ink-950">API docs</a>
-          </div>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-ink-600">
+            <Link href="/login" className="transition hover:text-ink-950">
+              Sign in
+            </Link>
+            <Link href="/signup" className="transition hover:text-ink-950">
+              Create account
+            </Link>
+            <Link href="/admin/login" className="transition hover:text-ink-950">
+              Admin
+            </Link>
+            <a href="/docs" className="transition hover:text-ink-950">
+              API docs
+            </a>
+          </nav>
         </div>
       </footer>
     </div>

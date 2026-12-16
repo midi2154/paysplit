@@ -15,10 +15,22 @@
   - Stable secrets: `SESSION_SECRET` (`openssl rand -base64 48`), `CRON_SECRET`
     (`openssl rand -base64 32`), and `FIELD_ENCRYPTION_KEY` (`openssl rand -base64 32` — exactly 32 bytes).
   - `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` (strong, local only).
-- [~] **Status 2026-12-16:** `.env` exists and `/ready` reports all provider keys as present, but
-  `npm run hepaid:check` is rejected by HePaid with **`401 Authentication required.`** — the configured
-  `HEPAID_SECRET_KEY` is not a working Test key (most likely still the placeholder). Replace it with a
-  fresh **Test / Secret** key from the console and re-run `npm run hepaid:check` before recording.
+- [x] **Status 2026-12-16 (verified):** the Test/Secret key is now in `.env` and the API server was
+  restarted with it. `npm run hepaid:check` passed (product `PaySpit`, mode Test, key kind Secret, org
+  `TN Build`; NGN test balance funded; 374 banks). A live adapter smoke against the HePaid sandbox
+  also passed: create wallet → fetch wallet → credit wallet (confirmed) → read balance → resolve
+  account (`011 / 3046507407` → `SALIU MOSHOOD KOLAWOLE`) → transfer (first transfer Succeeded and
+  debited the wallet by 10,000 kobo; a second identical transfer was correctly reported Failed) →
+  fetch transfer status. The running app's `GET /api/v1/banks` also returns 374 banks.
+- [ ] Replace the remaining placeholders in `.env` — these still equal the `.env.example` sample
+      values:
+      - `HEPAID_WEBHOOK_SECRET` (`whsec_REPLACE_ME` → copy the real `whsec_…` from the HePaid console
+        after registering a Test-mode endpoint)
+      - `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`, `DOJAH_PUBLIC_KEY` (a sandbox probe currently returns
+        `401 Enter Correct AppId`)
+      - `SMTP_PASSWORD` and `MAIL_TRANSPORT=smtp` (currently `console`, so mail goes to `.dev-mail/`)
+      - `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET`, `DEMO_PASSWORD`,
+        `ADMIN_SEED_PASSWORD` — must be fresh random values before any deployment.
 - [ ] Confirm the Dojah and ZeptoMail values are real sandbox credentials (presence in `/ready` only
       proves they are set, not valid) by completing the KYC flow and receiving a verification email.
 - [ ] **Rotate the HePaid/ZeptoMail credentials after the assessment** — they were shared in the brief.
@@ -52,18 +64,20 @@
 - [ ] Until then `MAIL_TRANSPORT=console` writes rendered emails to `.dev-mail/*.eml`; open the file to
       get the verification/reset link.
 
-## 2. Design / Figma — blocks pixel-perfect parity only
+## 2. Design / Figma — resolved (duplicate file shared)
 
-- [ ] Give me Figma access (Figma MCP server, or export key screens to `docs/design/`): dashboard,
-      onboarding/KYC, rule builder, split history, wallets, beneficiaries, transactions, settings.
-- [ ] Figma file link received: https://www.figma.com/design/lvhOGOmnrBQYJDRNdbIP9D/PaySplit?node-id=1-8
-      — but the Figma MCP bridge is not reachable (`ECONNREFUSED` on `http://127.0.0.1:3845`; port not
-      listening). Open the Figma **desktop app** with this file, enable Figma Dev Mode MCP server
-      (Preferences → Dev Mode → "Enable local MCP server", default port 3845), then retry. Alternatively
-      export PNG/PDF frames into `docs/design/` (at minimum: dashboard, onboarding/KYC, rule builder,
-      split history, wallets, beneficiaries, transactions, settings).
-- [ ] The UI is otherwise complete and passes axe WCAG 2.2 AA checks on 12 pages. I will refine spacing,
-      colour and component details against the Figma when available.
+- [x] Figma MCP connected and the design is accessible via a **duplicate** of the original file:
+      https://www.figma.com/design/SSkAXuZpJfvYI8PqcDI1CO/PaySplit--Copy-?node-id=0-1
+      (original `lvhOGOmnrBQYJDRNdbIP9D` remains inaccessible to `mohammedikmohammed@gmail.com`;
+      the duplicate has the same pages and is what the UI now follows).
+- [x] Design system extracted: Inter/Arimo, primary blue `#33A7F5` (Blue 50–850 ramp), gray ramp
+      `#F5F5F5→#323232`, accents `#FF383C` / `#34C759` / `#FF9538`, `#E4E4E4` borders,
+      `#FBFDFF` canvas.
+- [x] UI reskinned to the Figma: top-nav shell, Dashboard, and the remaining customer/admin screens.
+- [ ] If the **original** file is meant to be the graded reference, share it with the connected
+      Figma account (or re-run `/mcp` with the owning account) so I can diff it against the duplicate.
+- [ ] The UI previously passed axe WCAG 2.2 AA on 12 pages; re-run `node scripts/a11y.mjs` after
+      the reskin before recording.
 
 ## 3. Deploy the live URL
 

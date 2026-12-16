@@ -53,10 +53,10 @@ items require valid sandbox credentials and are marked blocked.
 
 ## UX
 
-- [ ] Matches Figma (web) — **Figma access unavailable; UI built to PRD descriptions**
+- [x] Matches Figma (web) — duplicate file `SSkAXuZpJfvYI8PqcDI1CO` used as the visual source of truth; design system and all customer/admin screens reskinned (see `docs/DECISIONS.md` 2026-12-16). Original file `lvhOGOmnrBQYJDRNdbIP9D` remains unshared, so exact parity with it cannot be confirmed.
 - [x] Empty/loading/error/success states on screens; responsive mobile/desktop; keyboard focus; labelled fields
-- [x] WCAG 2.2 AA basics — axe: 0 serious/critical violations on 12 key pages
-- [x] Browser smoke: no console/page errors on 23 page views (`scripts/ui-smoke.mjs`, screenshots in `docs/screens/`)
+- [x] WCAG 2.2 AA basics — axe: 0 serious/critical violations on 12 key pages (re-run 2026-12-16 after the Figma reskin)
+- [x] Browser smoke: no console/page errors on 23 page views (`scripts/ui-smoke.mjs`, screenshots in `docs/screens/`; re-run 2026-12-16 after the reskin — fixed the script to wait for data and to avoid Playwright's caret-hiding style triggering spurious hydration warnings)
 
 ## Deliverables
 
@@ -66,8 +66,24 @@ items require valid sandbox credentials and are marked blocked.
 - [x] `docs/TOOL_CHOICES.md`
 - [x] OpenAPI exported (`docs/openapi.json`, 58 paths) and served at `/docs`
 - [x] CI workflow (lint, typecheck, tests, ledger verify, build, gitleaks) + scheduler cron workflow
-- [ ] Live provider verification (HePaid pay-in/webhook, Dojah approval, ZeptoMail delivery) — **blocked**
-      (2026-12-16): keys are set, but HePaid rejected `HEPAID_SECRET_KEY` with a `401` authentication
-      error. Replace it with a valid Test key; Dojah/ZeptoMail still need a live flow check.
+- [ ] Live provider verification (HePaid pay-in/webhook, Dojah approval, ZeptoMail delivery) — **partially verified (2026-12-16)**
+      - **HePaid ✅ (sandbox adapter, real HTTP):** with the supplied Test/Secret key, `npm run hepaid:check` passed
+        (product `PaySpit`, mode Test, NGN balance funded, 374 banks). Live adapter smoke passed for
+        `createCollectionAccount` → `getCollectionAccount` → `creditSalary` (confirmed) → `getCollectionBalance`
+        → `resolveAccount` (`011/3046507407` → `SALIU MOSHOOD KOLAWOLE`) → `transfer` (first transfer Succeeded and
+        debited the wallet; a second same-recipient/same-amount transfer was correctly reported Failed by the
+        gateway) → `getTransfer`. The app-level `GET /banks` now returns 374 banks from the running API.
+      - **HePaid webhook ❌:** `HEPAID_WEBHOOK_SECRET` in `.env` still equals the `.env.example` placeholder
+        (`whsec_REPLACE_ME`); register a Test-mode endpoint against a tunnel, copy the real `whsec_…`, and send
+        the console test ping.
+      - **Dojah ❌:** `DOJAH_APP_ID` / `DOJAH_SECRET_KEY` still equal the placeholders; a sandbox liveness probe
+        returns `401 Enter Correct AppId`. Real approval flow (BVN `22222222222` / NIN `70123456789` + selfie)
+        still needs real sandbox keys.
+      - **ZeptoMail ❌:** `MAIL_TRANSPORT=console` and `SMTP_PASSWORD` is still the placeholder; emails are written
+        to `.dev-mail/*.eml`, not sent. Switch `MAIL_TRANSPORT=smtp` and set a real ZeptoMail password to verify
+        delivery.
+      - Also in `.env`: `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET`, `DEMO_PASSWORD`,
+        `ADMIN_SEED_PASSWORD` still equal the `.env.example` sample values — fine for local dev, but they must be
+        replaced with fresh random values before any deployment.
 - [x] Lighthouse accessibility ≥90 — 100 on landing, login and signup (Lighthouse 12); authenticated
       pages covered by the axe run (0 serious/critical)

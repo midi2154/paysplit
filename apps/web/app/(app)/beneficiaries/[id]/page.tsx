@@ -4,13 +4,24 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpRight, Ban, ListTree, Pencil, Search, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Ban,
+  CheckCircle2,
+  ListTree,
+  Pencil,
+  Search,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 import { CATEGORY_LABELS, BENEFICIARY_CATEGORIES, formatBps, formatMinor } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useBanks, useBeneficiary, useTransactions } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
 import { TransactionRow } from '@/components/transaction-row';
 import {
+  Badge,
   Button,
   ButtonLink,
   Card,
@@ -132,10 +143,14 @@ export default function BeneficiaryDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <Link href="/beneficiaries" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-ink-950">
-        <ArrowLeft className="h-4 w-4" /> Beneficiaries
+    <div>
+      <Link
+        href="/beneficiaries"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 transition hover:text-ink-950"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Destinations
       </Link>
+
       <PageHeader
         eyebrow={CATEGORY_LABELS[beneficiary.category] ?? beneficiary.category}
         title={beneficiary.name}
@@ -146,7 +161,7 @@ export default function BeneficiaryDetailPage() {
               Edit
             </Button>
             {beneficiary.rule ? (
-              <ButtonLink href={`/rules/${beneficiary.rule.id}`} variant="secondary" icon={<ListTree className="h-4 w-4" />}>
+              <ButtonLink href={`/rules/${beneficiary.rule.id}`} icon={<ListTree className="h-4 w-4" />}>
                 Reconfigure rule
               </ButtonLink>
             ) : (
@@ -161,33 +176,43 @@ export default function BeneficiaryDetailPage() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-6">
+      <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
+        <div className="space-y-4">
           <Card className="overflow-hidden">
-            <div className="bg-hero-glow p-6 text-white">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-brand-200">
-                  <ShieldCheck className="h-4 w-4" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.14em]">Payment details</span>
+            <div className="bg-gradient-to-b from-[#eaf6ff] to-[#eaf6ff00] px-5 pb-6 pt-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-ink-600">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-brand-600" aria-hidden>
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs font-medium uppercase tracking-[0.12em]">Payment details</span>
                 </div>
-                <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold">Masked</span>
+                <span className="rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink-700">
+                  Masked
+                </span>
               </div>
-              <p className="mt-4 text-3xl font-semibold tabular-nums tracking-[0.08em]">{beneficiary.accountNumberMasked}</p>
-              <p className="mt-1 text-sm text-white/70">{beneficiary.bankName}</p>
-              <p className="text-sm text-white/50">{beneficiary.accountName}</p>
+              <p className="mt-5 font-display text-[30px] font-semibold tracking-[0.06em] tabular-nums text-ink-950">
+                {beneficiary.accountNumberMasked}
+              </p>
+              <p className="mt-1.5 text-sm font-medium text-ink-950">{beneficiary.bankName}</p>
+              <p className="text-sm text-ink-600">{beneficiary.accountName}</p>
             </div>
-            <div className="p-5">
+
+            <div className="px-5 pb-2">
               <dl>
                 <InfoRow label="Name" value={beneficiary.name} />
                 <InfoRow label="Category" value={CATEGORY_LABELS[beneficiary.category] ?? beneficiary.category} />
-                <InfoRow label="Bank code" value={beneficiary.bankCode} />
+                <InfoRow
+                  label="Bank code"
+                  value={<span className="tabular-nums">{beneficiary.bankCode}</span>}
+                />
                 <InfoRow label="Narration" value={beneficiary.narration ?? '—'} />
                 <InfoRow
                   label="Linked rule"
                   value={
                     beneficiary.rule ? (
                       <Link href={`/rules/${beneficiary.rule.id}`} className="inline-flex items-center gap-1 font-semibold text-brand-700">
-                        {beneficiary.rule.name} <ArrowUpRight className="h-3.5 w-3.5" />
+                        {beneficiary.rule.name} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                       </Link>
                     ) : (
                       'None'
@@ -195,64 +220,41 @@ export default function BeneficiaryDetailPage() {
                   }
                 />
               </dl>
-              <p className="mt-4 rounded-lg bg-mist-50 p-3 text-xs leading-relaxed text-ink-600">
+              <p className="mb-4 mt-2 rounded-xl bg-[#fbfdff] p-3 text-xs leading-relaxed text-ink-600">
                 Beneficiaries do not hold a PaySplit balance. Transfers are external payments and are
                 reconciled with the provider before any retry.
               </p>
             </div>
           </Card>
 
-          <Card className="p-5">
-            <SectionHeading
-              title="Transfer history"
-              action={
-                <Link href={`/transactions?beneficiaryId=${beneficiary.id}`} className="link text-sm">
-                  View all
-                </Link>
-              }
-            />
-            {transactions.isLoading ? (
-              <div className="mt-4 space-y-2">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="skeleton h-14" />
-                ))}
-              </div>
-            ) : transactions.data?.items.length ? (
-              <div className="mt-2 divide-y divide-ink-950/5">
-                {transactions.data.items.map((transaction) => (
-                  <TransactionRow key={transaction.id} transaction={transaction} />
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 rounded-xl bg-mist-50 p-4 text-sm text-ink-600">
-                No transfers yet. Completed and failed transfers stay visible here for traceability.
-              </p>
-            )}
-          </Card>
-        </div>
-
-        <div className="space-y-4">
           {beneficiary.rule ? (
             <Card className="p-5">
-              <SectionHeading title="Split rule" />
+              <SectionHeading
+                title="Split rule"
+                action={
+                  <Badge tone={beneficiary.rule.status === 'active' ? 'success' : 'neutral'}>
+                    {beneficiary.rule.status === 'active' ? 'Running' : 'Paused'}
+                  </Badge>
+                }
+              />
               <div className="mt-4 space-y-2.5 text-sm">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span className="text-ink-600">Name</span>
-                  <span className="font-medium">{beneficiary.rule.name}</span>
+                  <span className="min-w-0 truncate font-medium">{beneficiary.rule.name}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span className="text-ink-600">Allocation</span>
-                  <span className="font-medium">
+                  <span className="font-medium tabular-nums">
                     {beneficiary.rule.method === 'fixed'
                       ? formatMinor(beneficiary.rule.value)
                       : formatBps(Number(beneficiary.rule.value))}
                   </span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span className="text-ink-600">Priority</span>
                   <span className="font-medium">{beneficiary.rule.priority}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex items-center justify-between gap-4">
                   <span className="text-ink-600">Status</span>
                   <StatusBadge status={beneficiary.rule.status} />
                 </div>
@@ -263,7 +265,7 @@ export default function BeneficiaryDetailPage() {
             </Card>
           ) : (
             <Card className="p-5">
-              <p className="text-sm font-semibold">No split rule yet</p>
+              <p className="text-sm font-semibold text-ink-950">No split rule yet</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-600">
                 This beneficiary will not receive a salary allocation until a rule is created and activated.
               </p>
@@ -276,15 +278,70 @@ export default function BeneficiaryDetailPage() {
               </ButtonLink>
             </Card>
           )}
+
           <Card className="p-5">
-            <p className="text-sm font-semibold">Danger zone</p>
+            <p className="text-sm font-semibold text-ink-950">Danger zone</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-600">
               Removing a beneficiary keeps historical transfers but deletes its active rule. Pending
               transfers must finish first.
             </p>
-            <Button variant="secondary" size="sm" className="mt-3" onClick={() => setRemoveOpen(true)} icon={<Ban className="h-4 w-4" />}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3"
+              onClick={() => setRemoveOpen(true)}
+              icon={<Ban className="h-4 w-4" />}
+            >
               Remove beneficiary
             </Button>
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          <section className="rounded-[24px] border border-line bg-[#f9f9f9] p-2">
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <h2 className="text-lg text-ink-950">Transfer history</h2>
+              <Link
+                href={`/transactions?beneficiaryId=${beneficiary.id}`}
+                className="text-sm font-medium text-brand-700 hover:text-brand-800"
+              >
+                View all
+              </Link>
+            </div>
+            <div className="overflow-hidden rounded-[20px] border border-line bg-white">
+              {transactions.isLoading ? (
+                <div className="space-y-2 p-3">
+                  {Array.from({ length: 3 }).map((_, index) => (
+                    <div key={index} className="skeleton h-14" />
+                  ))}
+                </div>
+              ) : transactions.data?.items.length ? (
+                <div className="divide-y divide-line px-2 sm:px-3">
+                  {transactions.data.items.map((transaction) => (
+                    <TransactionRow key={transaction.id} transaction={transaction} />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-600" aria-hidden>
+                    <UserRound className="h-5 w-5" />
+                  </span>
+                  <p className="mt-3 text-lg font-medium text-ink-950">No transfers yet</p>
+                  <p className="mt-1 max-w-sm text-sm text-ink-600">
+                    Completed and failed transfers stay visible here for traceability.
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+
+          <Card className="p-5 text-xs leading-relaxed text-ink-600">
+            <p className="text-sm font-semibold text-ink-900">How beneficiary transfers work</p>
+            <p className="mt-2">
+              Transfers leave PaySplit to the recipient’s bank. Each transfer carries a unique
+              idempotency key and an uncertain provider response stays pending until reconciled — it is
+              never marked failed or retried blindly.
+            </p>
           </Card>
         </div>
       </div>
@@ -327,8 +384,8 @@ export default function BeneficiaryDetailPage() {
               maxLength={100}
             />
           </Field>
-          <div className="rounded-xl border border-ink-950/10 p-4">
-            <p className="text-sm font-semibold">Change bank details</p>
+          <div className="rounded-xl border border-line bg-[#fbfdff] p-4">
+            <p className="text-sm font-semibold text-ink-950">Change bank details</p>
             <p className="mt-1 text-xs text-ink-600">
               Leave the account number blank to keep the current masked account.
             </p>
@@ -363,8 +420,16 @@ export default function BeneficiaryDetailPage() {
                 />
               </Field>
             </div>
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-xs text-ink-600">{resolvedName ? `Resolved: ${resolvedName}` : 'Not validated yet'}</p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-1.5 text-xs text-ink-600">
+                {resolvedName ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" aria-hidden /> Resolved: {resolvedName}
+                  </>
+                ) : (
+                  'Not validated yet'
+                )}
+              </p>
               <Button type="button" variant="secondary" size="sm" onClick={lookup} loading={lookingUp} icon={<Search className="h-3.5 w-3.5" />}>
                 Verify
               </Button>

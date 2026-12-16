@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, CalendarDays, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ShieldCheck, UserRound } from 'lucide-react';
 import { normalisePhone, phoneSchema } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useMe } from '@/lib/hooks';
@@ -17,7 +17,6 @@ import {
   ErrorState,
   Field,
   Input,
-  PageHeader,
   PageSkeleton,
   Select,
 } from '@/components/ui';
@@ -31,6 +30,23 @@ const countries = [
   ['US', 'United States'],
   ['CA', 'Canada'],
 ];
+
+const days = Array.from({ length: 31 }, (_, index) => index + 1);
+
+function ordinal(day: number): string {
+  const remainder = day % 100;
+  if (remainder >= 11 && remainder <= 13) return `${day}th`;
+  switch (day % 10) {
+    case 1:
+      return `${day}st`;
+    case 2:
+      return `${day}nd`;
+    case 3:
+      return `${day}rd`;
+    default:
+      return `${day}th`;
+  }
+}
 
 export default function OnboardingProfilePage() {
   const me = useMe();
@@ -81,17 +97,35 @@ export default function OnboardingProfilePage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader
-        eyebrow="Onboarding"
-        title="Set up your profile"
-        description="We use your country to choose the right identity-verification path. Your phone number is used for account security."
-      />
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-5">
+        <h1 className="font-display text-[26px] font-semibold leading-tight text-ink-950 sm:text-[30px]">
+          Profile basics
+        </h1>
+        <nav aria-label="Breadcrumb" className="mt-1 flex items-center gap-2 text-xs">
+          <Link href="/dashboard" className="font-medium text-brand-700 hover:underline">
+            Dashboard
+          </Link>
+          <span className="text-ink-400" aria-hidden>
+            /
+          </span>
+          <span className="text-ink-600" aria-current="page">
+            Onboarding
+          </span>
+        </nav>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-600">
+          We use your country to choose the right identity-verification path. Your phone number is used
+          for account security.
+        </p>
+      </div>
+
       <OnboardingSteps current="profile" />
 
       {!me.data.user.emailVerified ? (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-700" />
+        <div className="mb-5 flex items-start gap-3 rounded-[20px] border border-amber-200 bg-amber-50 p-4">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-amber-700">
+            <AlertTriangle className="h-5 w-5" aria-hidden />
+          </span>
           <div>
             <p className="text-sm font-semibold text-amber-950">Verify your email first</p>
             <p className="mt-0.5 text-sm text-amber-900">
@@ -105,19 +139,35 @@ export default function OnboardingProfilePage() {
         </div>
       ) : null}
 
-      <Card className="p-6 sm:p-8">
+      <Card className="p-5 sm:p-7">
         {error ? (
-          <div className="mb-5 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger" role="alert">
+          <div
+            className="mb-5 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
+            role="alert"
+          >
             {error}
           </div>
         ) : null}
-        <div className="space-y-5">
-          <Field label="Country" htmlFor="country" hint="Nigeria uses the Dojah BVN/NIN + selfie path. Other markets are not enabled in this build.">
-            <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-600" />
+
+        <div className="rounded-[16px] border border-line bg-mist-50/40 p-4 sm:p-5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-600">
+              <UserRound className="h-4 w-4" aria-hidden />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-ink-950">Profile details</p>
+              <p className="text-xs text-ink-600">Required to route your identity check.</p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Country"
+              htmlFor="country"
+              hint="Nigeria uses the Dojah BVN/NIN + selfie path. Other markets are not enabled in this build."
+            >
               <Select
                 id="country"
-                className="pl-10"
                 value={country}
                 onChange={(event) => setCountry(event.target.value)}
               >
@@ -127,49 +177,46 @@ export default function OnboardingProfilePage() {
                   </option>
                 ))}
               </Select>
-            </div>
-          </Field>
-          <Field
-            label="Phone number"
-            htmlFor="phone"
-            hint={country === 'NG' ? 'Nigerian mobile number, e.g. 0801 234 5678.' : 'Include the country calling code.'}
-          >
-            <div className="relative">
-              <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-600" />
+            </Field>
+            <Field
+              label="Phone number"
+              htmlFor="phone"
+              hint={country === 'NG' ? 'Nigerian mobile number, e.g. 0801 234 5678.' : 'Include the country calling code.'}
+            >
               <Input
                 id="phone"
                 type="tel"
                 autoComplete="tel"
-                className="pl-10"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder={country === 'NG' ? '0801 234 5678' : '+44 7700 900000'}
               />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field
+                label="Expected salary day"
+                htmlFor="expected-day"
+                optional
+                hint="The day salary normally arrives (1–31). This is informational: it drives reminders and the next expected date, and never triggers a split by itself."
+              >
+                <Select
+                  id="expected-day"
+                  value={expectedDay}
+                  onChange={(event) => setExpectedDay(event.target.value)}
+                >
+                  <option value="">Not set</option>
+                  {days.map((day) => (
+                    <option key={day} value={day}>
+                      {ordinal(day)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </div>
-          </Field>
-          <Field
-            label="Expected salary day"
-            htmlFor="expected-day"
-            optional
-            hint="The day salary normally arrives (1–31). This is informational: it drives reminders and the next expected date, and never triggers a split by itself."
-          >
-            <div className="relative">
-              <CalendarDays className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-600" />
-              <Input
-                id="expected-day"
-                type="number"
-                min={1}
-                max={31}
-                className="pl-10"
-                value={expectedDay}
-                onChange={(event) => setExpectedDay(event.target.value.replace(/[^\d]/g, '').slice(0, 2))}
-                placeholder="25"
-              />
-            </div>
-          </Field>
+          </div>
         </div>
 
-        <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <ButtonLink href="/dashboard" variant="ghost">
             Do this later
           </ButtonLink>
@@ -185,8 +232,8 @@ export default function OnboardingProfilePage() {
         </div>
       </Card>
 
-      <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-white p-4 text-xs leading-relaxed text-ink-600">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+      <div className="mt-5 flex items-start gap-2.5 rounded-[20px] border border-line bg-white p-4 text-xs leading-relaxed text-ink-600">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
         Your country and phone are stored on your profile. Identity numbers are never shown in the
         app and are only retained in encrypted form until the payment provider provisions your account.
       </div>

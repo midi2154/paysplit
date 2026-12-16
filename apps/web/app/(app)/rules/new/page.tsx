@@ -30,12 +30,26 @@ import {
   Field,
   Input,
   MoneyInput,
-  PageHeader,
   SectionHeading,
   Select,
   StatusBadge,
   cn,
 } from '@/components/ui';
+
+const destinationTypes = [
+  {
+    key: 'wallet',
+    title: 'Move to Wallet',
+    description: 'Internal budget or savings account',
+    Icon: Wallet,
+  },
+  {
+    key: 'beneficiary',
+    title: 'Send to Beneficiary',
+    description: 'External bank payout',
+    Icon: Users,
+  },
+] as const;
 
 function RuleBuilder() {
   const router = useRouter();
@@ -59,7 +73,21 @@ function RuleBuilder() {
   const [error, setError] = useState<string | null>(null);
 
   const destinations =
-    destinationType === 'wallet' ? wallets.data ?? [] : beneficiaries.data ?? [];
+    destinationType === 'wallet'
+      ? (wallets.data ?? []).map((wallet) => ({
+          id: wallet.id,
+          name: wallet.name,
+          disabled: Boolean(wallet.rule),
+          rule: wallet.rule,
+          balance: wallet.balance as string | null,
+        }))
+      : (beneficiaries.data ?? []).map((beneficiary) => ({
+          id: beneficiary.id,
+          name: beneficiary.name,
+          disabled: Boolean(beneficiary.rule),
+          rule: beneficiary.rule,
+          balance: null as string | null,
+        }));
 
   const preview = useMemo(() => {
     if (!value.trim()) return null;
@@ -136,208 +164,355 @@ function RuleBuilder() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <Link href="/rules" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-ink-950">
-        <ArrowLeft className="h-4 w-4" /> Split rules
+    <div className="mx-auto max-w-[1120px]">
+      <Link
+        href="/rules"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 transition hover:text-ink-950"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Split Rules
       </Link>
-      <PageHeader
-        eyebrow="Rule builder"
-        title="Create a split rule"
-        description="Save as a draft, review it, then activate. Activation requires approved KYC; drafts never execute."
-      />
-      {error ? (
-        <div className="mb-4 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger" role="alert">
-          {error}
-        </div>
-      ) : null}
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <Card className="p-6">
-          <div className="space-y-5">
-            <Field label="Rule name" htmlFor="rule-name" hint="Shown in split breakdowns, e.g. “Mother” or “Rent 10%”.">
-              <Input id="rule-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} />
-            </Field>
 
-            <fieldset>
-              <legend className="field-label">Destination type</legend>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ['wallet', 'Wallet', Wallet],
-                    ['beneficiary', 'Beneficiary', Users],
-                  ] as const
-                ).map(([key, label, Icon]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={destinationType === key}
-                    onClick={() => {
-                      setDestinationType(key);
-                      setDestinationId('');
-                    }}
-                    className={cn(
-                      'flex items-center gap-2 rounded-xl border p-3 text-left text-sm font-semibold transition',
-                      destinationType === key
-                        ? 'border-brand-500 bg-brand-50'
-                        : 'border-ink-950/10 bg-white hover:border-ink-950/20',
-                    )}
-                  >
-                    <Icon className="h-4 w-4" /> {label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,760px)_minmax(280px,1fr)] lg:items-start">
+        <section
+          aria-labelledby="builder-title"
+          className="overflow-hidden rounded-[28px] border border-line bg-white"
+        >
+          <header className="relative overflow-hidden border-b border-line bg-gradient-to-b from-[#f5f5f5] to-white px-5 py-7 text-center sm:px-7">
+            <div
+              className="pointer-events-none absolute -left-12 -top-24 h-48 w-80 rounded-full bg-white/90 blur-2xl"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute -bottom-24 -right-12 h-48 w-80 rounded-full bg-brand-100/70 blur-2xl"
+              aria-hidden
+            />
+            <p className="relative text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">
+              Rule builder
+            </p>
+            <h1
+              id="builder-title"
+              className="relative mt-1 font-display text-2xl font-semibold text-ink-950 sm:text-[28px]"
+            >
+              Create a split rule
+            </h1>
+            <p className="relative mx-auto mt-1.5 max-w-xl text-sm leading-relaxed text-ink-600">
+              Configure an automatic allocation of each confirmed salary. Save it as a draft, review it,
+              then activate.
+            </p>
+          </header>
 
-            <Field label="Destination" htmlFor="rule-destination">
-              <Select
-                id="rule-destination"
-                value={destinationId}
-                onChange={(event) => setDestinationId(event.target.value)}
+          <form
+            className="p-5 sm:p-7"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
+            {error ? (
+              <div
+                className="mb-5 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-red-700"
+                role="alert"
               >
-                <option value="">Choose a destination</option>
-                {destinations.map((destination: any) => (
-                  <option key={destination.id} value={destination.id} disabled={Boolean(destination.rule)}>
-                    {destination.name}
-                    {destination.rule ? ' — already has a rule' : ''}
-                  </option>
-                ))}
-              </Select>
-              {destinations.length === 0 ? (
-                <p className="mt-2 text-xs text-ink-600">
-                  No {destinationType === 'wallet' ? 'wallets' : 'beneficiaries'} yet.{' '}
-                  <Link href={destinationType === 'wallet' ? '/wallets/new' : '/beneficiaries/new'} className="link">
-                    Create one first
-                  </Link>
-                  .
-                </p>
-              ) : null}
-            </Field>
-
-            <fieldset>
-              <legend className="field-label">Allocation method</legend>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ['fixed', 'Fixed amount'],
-                    ['percentage', 'Percentage'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={method === key}
-                    onClick={() => setMethod(key)}
-                    className={cn(
-                      'rounded-xl border p-3 text-left transition',
-                      method === key ? 'border-brand-500 bg-brand-50' : 'border-ink-950/10 bg-white hover:border-ink-950/20',
-                    )}
-                  >
-                    <span className="text-sm font-semibold">{label}</span>
-                    <span className="mt-0.5 block text-xs text-ink-600">
-                      {key === 'fixed' ? 'A whole amount each payday' : 'Of the original salary'}
-                    </span>
-                  </button>
-                ))}
+                {error}
               </div>
-            </fieldset>
+            ) : null}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Rule name *"
+                  htmlFor="rule-name"
+                  hint="Shown in split breakdowns, e.g. “Mother” or “Rent 10%”."
+                >
+                  <Input
+                    id="rule-name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    maxLength={80}
+                    autoComplete="off"
+                    placeholder="e.g. Mother’s monthly allowance"
+                    aria-describedby="rule-name-hint"
+                    aria-required="true"
+                  />
+                </Field>
+
+                <Field
+                  label="Priority"
+                  htmlFor="rule-priority"
+                  hint="1 is highest; rules run in ascending order."
+                >
+                  <Select
+                    id="rule-priority"
+                    value={priority}
+                    onChange={(event) => setPriority(Number(event.target.value))}
+                    aria-describedby="rule-priority-hint"
+                  >
+                    {Array.from({ length: 10 }, (_, index) => index + 1).map((number) => (
+                      <option key={number} value={number}>
+                        {number}
+                        {number === 1 ? ' (highest)' : number === 10 ? ' (lowest)' : ''}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+
+              <fieldset aria-describedby="destination-type-hint">
+                <legend className="field-label">
+                  Destination type <span className="text-danger" aria-hidden>*</span>
+                </legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {destinationTypes.map(({ key, title, description, Icon }) => {
+                    const selected = destinationType === key;
+                    return (
+                      <label
+                        key={key}
+                        className={cn(
+                          'relative flex cursor-pointer items-start gap-3 rounded-2xl border bg-white p-4 transition focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2',
+                          selected
+                            ? 'border-ink-950 shadow-[0_0_0_1px_#171918]'
+                            : 'border-line hover:border-ink-300',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="destination-type"
+                          value={key}
+                          checked={selected}
+                          onChange={() => {
+                            setDestinationType(key);
+                            setDestinationId('');
+                          }}
+                          className="sr-only"
+                        />
+                        <span
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mist-100 text-ink-950"
+                          aria-hidden
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-ink-950">{title}</span>
+                          <span className="mt-0.5 block text-xs leading-relaxed text-ink-600">
+                            {description}
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition',
+                            selected ? 'border-ink-950' : 'border-ink-300',
+                          )}
+                          aria-hidden
+                        >
+                          {selected ? <span className="h-2.5 w-2.5 rounded-full bg-ink-950" /> : null}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p id="destination-type-hint" className="mt-1.5 text-xs leading-relaxed text-ink-600">
+                  Wallets are internal savings; beneficiaries receive an external bank transfer.
+                </p>
+              </fieldset>
+
               <Field
-                label={method === 'fixed' ? 'Amount' : 'Percentage'}
-                htmlFor="rule-value"
+                label={`Select ${destinationType === 'wallet' ? 'wallet' : 'beneficiary'} *`}
+                htmlFor="rule-destination"
                 hint={
-                  method === 'percentage'
-                    ? 'Percentages use the original confirmed salary as the base, floored to the kobo.'
-                    : 'Must be fully fundable from the remaining salary, or the rule is skipped whole.'
+                  destinationType === 'wallet'
+                    ? 'Choose the wallet that should receive this allocation.'
+                    : 'Choose the beneficiary account that should receive this transfer.'
                 }
               >
-                {method === 'fixed' ? (
-                  <MoneyInput id="rule-value" value={value} onChange={setValue} />
-                ) : (
-                  <div className="relative">
-                    <Input
-                      id="rule-value"
-                      inputMode="decimal"
-                      value={value}
-                      onChange={(event) => setValue(event.target.value.replace(/[^\d.]/g, ''))}
-                      placeholder="10"
-                      className="pr-9"
-                    />
-                    <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-600">
-                      %
-                    </span>
-                  </div>
-                )}
-              </Field>
-              <Field label="Priority" htmlFor="rule-priority" hint="1 is highest; rules run in ascending order.">
                 <Select
-                  id="rule-priority"
-                  value={priority}
-                  onChange={(event) => setPriority(Number(event.target.value))}
+                  id="rule-destination"
+                  value={destinationId}
+                  onChange={(event) => setDestinationId(event.target.value)}
+                  aria-describedby="rule-destination-hint"
+                  aria-required="true"
                 >
-                  {Array.from({ length: 10 }, (_, index) => index + 1).map((number) => (
-                    <option key={number} value={number}>
-                      Priority {number}
-                      {number === 1 ? ' (highest)' : number === 10 ? ' (lowest)' : ''}
+                  <option value="">Choose a destination</option>
+                  {destinations.map((destination) => (
+                    <option
+                      key={destination.id}
+                      value={destination.id}
+                      disabled={Boolean(destination.rule)}
+                    >
+                      {destination.name}
+                      {destination.rule ? ' — already has a rule' : ''}
                     </option>
                   ))}
                 </Select>
+                {destinations.length === 0 ? (
+                  <p className="mt-2 text-xs text-ink-600">
+                    No {destinationType === 'wallet' ? 'wallets' : 'beneficiaries'} yet.{' '}
+                    <Link
+                      href={destinationType === 'wallet' ? '/wallets/new' : '/beneficiaries/new'}
+                      className="font-medium text-brand-700 underline-offset-4 hover:underline"
+                    >
+                      Create one first
+                    </Link>
+                    .
+                  </p>
+                ) : null}
               </Field>
-            </div>
 
-            <div className="rounded-xl border border-ink-950/10 bg-mist-50 p-4">
-              <p className="text-sm font-semibold">Live allocation preview</p>
-              <p className="mt-0.5 text-xs text-ink-600">
-                Uses the same allocation engine as the API. This is a simulation, not money movement.
-              </p>
-              <div className="mt-3 flex items-center gap-2">
-                <span className="text-xs font-medium text-ink-600">Sample salary</span>
-                <input
-                  aria-label="Sample salary"
-                  inputMode="decimal"
-                  value={sampleSalary}
-                  onChange={(event) => setSampleSalary(event.target.value.replace(/[^\d.,]/g, ''))}
-                  className="w-36 rounded-lg border border-ink-950/10 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums"
-                />
-              </div>
-              {preview ? (
-                <div className="mt-3 space-y-1.5">
-                  {preview.allocations.map((allocation) => (
-                    <div key={allocation.ruleId} className="flex items-center justify-between text-xs">
-                      <span className={allocation.ruleId === 'draft' ? 'font-semibold text-brand-800' : 'text-ink-700'}>
-                        {allocation.ruleName}
-                        {allocation.ruleId === 'draft' ? ' (draft)' : ''}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <span className="tabular-nums text-ink-700">{formatMinor(allocation.allocated)}</span>
-                        <StatusBadge status={allocation.status} />
-                      </span>
-                    </div>
+              <fieldset>
+                <legend className="field-label">
+                  Allocation method &amp; value <span className="text-danger" aria-hidden>*</span>
+                </legend>
+                <div
+                  role="group"
+                  aria-label="Allocation method"
+                  className="inline-flex rounded-xl border border-line bg-mist-100 p-1"
+                >
+                  {(
+                    [
+                      ['fixed', 'Fixed amount (₦)'],
+                      ['percentage', 'Percentage (%)'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={method === key}
+                      onClick={() => setMethod(key)}
+                      className={cn(
+                        'rounded-lg px-3 py-2 text-sm transition',
+                        method === key
+                          ? 'bg-white font-medium text-ink-950 shadow-sm'
+                          : 'text-ink-600 hover:text-ink-950',
+                      )}
+                    >
+                      {label}
+                    </button>
                   ))}
-                  <div className="flex items-center justify-between border-t border-ink-950/10 pt-1.5 text-xs font-semibold">
-                    <span>Remainder</span>
-                    <span className="tabular-nums">{formatMinor(preview.remainderMinor)}</span>
-                  </div>
                 </div>
-              ) : (
-                <p className="mt-3 text-xs text-ink-600">Enter a value to see the preview.</p>
-              )}
+
+                <div className="mt-4">
+                  <Field
+                    label={method === 'fixed' ? 'Amount' : 'Percentage'}
+                    htmlFor="rule-value"
+                    hint={
+                      method === 'percentage'
+                        ? 'Percentages use the original confirmed salary as the base, floored to the kobo.'
+                        : 'Must be fully fundable from the remaining salary, or the rule is skipped whole.'
+                    }
+                  >
+                    {method === 'fixed' ? (
+                      <MoneyInput id="rule-value" value={value} onChange={setValue} />
+                    ) : (
+                      <div className="relative">
+                        <Input
+                          id="rule-value"
+                          inputMode="decimal"
+                          value={value}
+                          onChange={(event) => setValue(event.target.value.replace(/[^\d.]/g, ''))}
+                          placeholder="10"
+                          className="pr-9"
+                          aria-describedby="rule-value-hint"
+                          aria-required="true"
+                        />
+                        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-600">
+                          %
+                        </span>
+                      </div>
+                    )}
+                  </Field>
+                </div>
+              </fieldset>
+
+              <div className="rounded-[20px] border border-brand-100 bg-[#f5fbff] p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-ink-950">Live allocation preview</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-600">
+                      Uses the same allocation engine as the API. This is a simulation, not money
+                      movement.
+                    </p>
+                  </div>
+                  <span
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-brand-600"
+                    aria-hidden
+                  >
+                    <Calculator className="h-4 w-4" />
+                  </span>
+                </div>
+
+                <div className="mt-4 max-w-[240px]">
+                  <Field
+                    label="Sample salary"
+                    htmlFor="sample-salary"
+                    hint="Used only for this simulation."
+                  >
+                    <MoneyInput id="sample-salary" value={sampleSalary} onChange={setSampleSalary} />
+                  </Field>
+                </div>
+
+                {preview ? (
+                  <div className="mt-4 overflow-hidden rounded-xl border border-line bg-white">
+                    <ul className="divide-y divide-line">
+                      {preview.allocations.map((allocation) => (
+                        <li
+                          key={allocation.ruleId}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                        >
+                          <span
+                            className={cn(
+                              'min-w-0 truncate',
+                              allocation.ruleId === 'draft'
+                                ? 'font-semibold text-brand-800'
+                                : 'text-ink-700',
+                            )}
+                          >
+                            {allocation.ruleName}
+                            {allocation.ruleId === 'draft' ? ' (draft)' : ''}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            <span className="tabular-nums text-ink-700">
+                              {formatMinor(allocation.allocated)}
+                            </span>
+                            <StatusBadge status={allocation.status} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex items-center justify-between border-t border-line bg-[#fbfdff] px-3.5 py-2.5 text-xs font-semibold">
+                      <span>Remainder</span>
+                      <span className="tabular-nums">{formatMinor(preview.remainderMinor)}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-xs text-ink-600">Enter a value to see the preview.</p>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <ButtonLink href="/rules" variant="ghost">
-              Cancel
-            </ButtonLink>
-            <Button onClick={submit} loading={saving} icon={<Save className="h-4 w-4" />}>
-              Save draft and review
-            </Button>
-          </div>
-        </Card>
+            <div className="mt-6 border-t border-line pt-5">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+                <ButtonLink href="/rules" variant="secondary" className="sm:w-auto">
+                  Cancel
+                </ButtonLink>
+                <Button
+                  type="submit"
+                  loading={saving}
+                  icon={<Save className="h-4 w-4" aria-hidden />}
+                  className="flex-1"
+                >
+                  Save draft and review
+                </Button>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-ink-600">
+                Drafts never execute. Activation requires approved KYC and is audit-logged.
+              </p>
+            </div>
+          </form>
+        </section>
 
-        <div className="space-y-4">
+        <aside className="space-y-4">
           <Card className="p-5">
-            <SectionHeading title="What happens next" />
-            <ol className="mt-3 space-y-3 text-xs leading-relaxed text-ink-600">
+            <SectionHeading title="What happens next" description="Drafts never move money." />
+            <ol className="mt-4 space-y-3 text-xs leading-relaxed text-ink-600">
               {[
                 'Your rule is saved as a draft. Drafts never execute.',
                 'You review the full configuration on the next screen.',
@@ -354,10 +529,11 @@ function RuleBuilder() {
               ))}
             </ol>
           </Card>
+
           {preview ? (
             <Card className="p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Calculator className="h-4 w-4 text-brand-600" /> Simulated outcome
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink-950">
+                <Calculator className="h-4 w-4 text-brand-600" aria-hidden /> Simulated outcome
               </div>
               <p className="mt-2 text-xs leading-relaxed text-ink-600">
                 Allocated {formatMinor(preview.totalAllocated)}; remainder{' '}
@@ -369,7 +545,15 @@ function RuleBuilder() {
               </p>
             </Card>
           ) : null}
-        </div>
+
+          <Card className="p-5">
+            <p className="text-sm font-semibold text-ink-950">One rule per destination</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-600">
+              To allocate more than one amount to the same person or wallet, create another
+              destination. The API rejects a second rule for the same destination.
+            </p>
+          </Card>
+        </aside>
       </div>
     </div>
   );
@@ -380,7 +564,7 @@ export default function NewRulePage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center gap-2 py-20 text-sm text-ink-600">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading builder…
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading builder…
         </div>
       }
     >

@@ -21,6 +21,7 @@ import { useMe, useTransactions, useWallet } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
 import { TransactionRow } from '@/components/transaction-row';
 import {
+  Badge,
   Button,
   ButtonLink,
   Card,
@@ -37,7 +38,37 @@ import {
   Select,
   StatusBadge,
   Textarea,
+  cn,
 } from '@/components/ui';
+
+function MetricTile({
+  label,
+  value,
+  hint,
+  emphasis,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  emphasis?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex min-h-[120px] flex-col justify-between rounded-[20px] border border-line p-5',
+        emphasis
+          ? 'bg-gradient-to-b from-[#eaf6ff] to-[#eaf6ff00]'
+          : 'bg-white',
+      )}
+    >
+      <p className="text-sm text-ink-600">{label}</p>
+      <p className="mt-4 font-display text-[26px] font-semibold leading-none tabular-nums text-ink-950">
+        {value}
+      </p>
+      {hint ? <p className="mt-2 text-xs text-ink-600">{hint}</p> : null}
+    </div>
+  );
+}
 
 export default function WalletDetailPage() {
   const params = useParams<{ id: string }>();
@@ -157,10 +188,14 @@ export default function WalletDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <Link href="/wallets" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-ink-950">
-        <ArrowLeft className="h-4 w-4" /> Wallets
+    <div>
+      <Link
+        href="/wallets"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 transition hover:text-ink-950"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Destinations
       </Link>
+
       <PageHeader
         eyebrow={CATEGORY_LABELS[wallet.category] ?? wallet.category}
         title={wallet.name}
@@ -171,7 +206,7 @@ export default function WalletDetailPage() {
               Edit
             </Button>
             {wallet.rule ? (
-              <ButtonLink href={`/rules/${wallet.rule.id}`} variant="secondary" icon={<ListTree className="h-4 w-4" />}>
+              <ButtonLink href={`/rules/${wallet.rule.id}`} icon={<ListTree className="h-4 w-4" />}>
                 Reconfigure rule
               </ButtonLink>
             ) : (
@@ -186,137 +221,144 @@ export default function WalletDetailPage() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-6">
-          <Card className="overflow-hidden">
-            <div className="bg-hero-glow p-6 text-white">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-brand-200">
-                  <WalletIcon className="h-4 w-4" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.14em]">Available balance</span>
-                </div>
-                <StatusBadge status={wallet.archivedAt ? 'deleted' : 'active'} />
-              </div>
-              <p className="mt-3 text-4xl font-semibold tabular-nums tracking-tight">{formatMinor(wallet.balance)}</p>
-              {wallet.targetAmount ? (
-                <div className="mt-5 max-w-sm">
-                  <Progress
-                    value={BigInt(wallet.balance)}
-                    max={BigInt(wallet.targetAmount)}
-                    label={`Target ${formatMinor(wallet.targetAmount)}`}
-                  />
-                  <p className="mt-1.5 text-[11px] text-white/50">
-                    The target is informational. It does not lock funds or change split execution.
-                  </p>
-                </div>
-              ) : (
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-white/50">
-                  <Target className="h-3.5 w-3.5" /> No target set
-                </p>
-              )}
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Button
-                  className="bg-white text-ink-950 hover:bg-white/90"
-                  size="sm"
-                  onClick={() => setMoveOpen(true)}
-                  disabled={!canMove}
-                  icon={<ArrowDownLeft className="h-4 w-4" />}
-                >
-                  Move to salary account
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="border-white/20 bg-white/10 text-white hover:bg-white/15"
-                  onClick={() => setArchiveOpen(true)}
-                  disabled={balance > 0n}
-                  icon={<Trash2 className="h-4 w-4" />}
-                >
-                  Remove wallet
-                </Button>
-              </div>
-              {!canMove && balance > 0n ? (
-                <p className="mt-2 text-[11px] text-white/50">
-                  {!kycApproved
-                    ? 'Verify your identity to move funds.'
-                    : !accountActive
-                      ? 'Activate your salary account to move funds.'
-                      : ''}
-                </p>
-              ) : null}
-            </div>
-            <div className="p-5">
-              <dl>
-                <InfoRow label="Total allocated" value={<span className="tabular-nums">{formatMinor(wallet.totalAllocated)}</span>} />
-                <InfoRow label="Moved to salary account" value={<span className="tabular-nums">{formatMinor(wallet.totalMovedToSalary)}</span>} />
-                <InfoRow label="Pending / unavailable" value={<span className="tabular-nums">{formatMinor(wallet.pendingAmount)}</span>} />
-                <InfoRow
-                  label="Linked rule"
-                  value={
-                    wallet.rule ? (
-                      <Link href={`/rules/${wallet.rule.id}`} className="inline-flex items-center gap-1 font-semibold text-brand-700">
-                        {wallet.rule.name} <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    ) : (
-                      'None'
-                    )
-                  }
-                />
-              </dl>
-            </div>
-          </Card>
+      <section className="mb-4 rounded-[24px] border border-line bg-[#f9f9f9] p-2">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <h2 className="text-lg text-ink-950">Wallet overview</h2>
+          <StatusBadge status={wallet.archivedAt ? 'deleted' : 'active'} />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricTile
+            label="Available balance"
+            value={formatMinor(wallet.balance)}
+            hint="Derived from the ledger"
+            emphasis
+          />
+          <MetricTile
+            label="Total allocated"
+            value={formatMinor(wallet.totalAllocated)}
+            hint="Confirmed salary routed here"
+          />
+          <MetricTile
+            label="Moved to salary account"
+            value={formatMinor(wallet.totalMovedToSalary)}
+            hint="Internal movements back"
+          />
+          <MetricTile
+            label="Pending / unavailable"
+            value={formatMinor(wallet.pendingAmount)}
+            hint="In-flight transfers"
+          />
+        </div>
+      </section>
 
-          <Card className="p-5">
-            <SectionHeading
-              title="Wallet activity"
-              action={
-                <Link href={`/transactions?walletId=${wallet.id}`} className="link text-sm">
-                  View all
-                </Link>
-              }
-            />
-            {transactions.isLoading ? (
-              <div className="mt-4 space-y-2">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="skeleton h-14" />
-                ))}
+      <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <Card className="p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 text-ink-600">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-600" aria-hidden>
+                  <WalletIcon className="h-4 w-4" />
+                </span>
+                <span className="text-xs font-medium uppercase tracking-[0.12em]">Wallet details</span>
               </div>
-            ) : transactions.data?.items.length ? (
-              <div className="mt-2 divide-y divide-ink-950/5">
-                {transactions.data.items.map((transaction) => (
-                  <TransactionRow key={transaction.id} transaction={transaction} />
-                ))}
+              <StatusBadge status={wallet.archivedAt ? 'deleted' : 'active'} />
+            </div>
+
+            <p className="mt-5 font-display text-[34px] font-semibold leading-none tabular-nums text-ink-950">
+              {formatMinor(wallet.balance)}
+            </p>
+            <p className="mt-1 text-sm text-ink-600">Available to move or spend</p>
+
+            {wallet.targetAmount ? (
+              <div className="mt-5 rounded-2xl border border-line bg-[#fbfdff] p-4">
+                <Progress
+                  value={BigInt(wallet.balance)}
+                  max={BigInt(wallet.targetAmount)}
+                  label={`Target ${formatMinor(wallet.targetAmount)}`}
+                />
+                <p className="mt-2 text-[11px] leading-relaxed text-ink-600">
+                  The target is informational. It does not lock funds or change split execution.
+                </p>
               </div>
             ) : (
-              <p className="mt-4 rounded-xl bg-mist-50 p-4 text-sm text-ink-600">
-                No wallet activity yet. Allocations and moves to your salary account will appear here.
+              <p className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-line bg-[#fbfdff] px-3 py-2 text-xs text-ink-600">
+                <Target className="h-3.5 w-3.5" aria-hidden /> No target set
               </p>
             )}
-          </Card>
-        </div>
 
-        <div className="space-y-4">
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <Button
+                className="flex-1"
+                onClick={() => setMoveOpen(true)}
+                disabled={!canMove}
+                icon={<ArrowDownLeft className="h-4 w-4" />}
+              >
+                Move to salary
+              </Button>
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setArchiveOpen(true)}
+                disabled={balance > 0n}
+                icon={<Trash2 className="h-4 w-4" />}
+              >
+                Remove wallet
+              </Button>
+            </div>
+            {!canMove && balance > 0n ? (
+              <p className="mt-2 text-xs text-ink-600">
+                {!kycApproved
+                  ? 'Verify your identity to move funds.'
+                  : !accountActive
+                    ? 'Activate your salary account to move funds.'
+                    : ''}
+              </p>
+            ) : null}
+
+            <dl className="mt-5">
+              <InfoRow label="Total allocated" value={<span className="tabular-nums">{formatMinor(wallet.totalAllocated)}</span>} />
+              <InfoRow label="Moved to salary account" value={<span className="tabular-nums">{formatMinor(wallet.totalMovedToSalary)}</span>} />
+              <InfoRow label="Pending / unavailable" value={<span className="tabular-nums">{formatMinor(wallet.pendingAmount)}</span>} />
+              <InfoRow
+                label="Linked rule"
+                value={
+                  wallet.rule ? (
+                    <Link href={`/rules/${wallet.rule.id}`} className="inline-flex items-center gap-1 font-semibold text-brand-700">
+                      {wallet.rule.name} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                    </Link>
+                  ) : (
+                    'None'
+                  )
+                }
+              />
+            </dl>
+          </Card>
+
           {wallet.rule ? (
             <Card className="p-5">
-              <SectionHeading title="Split rule" description="Only active rules run on a salary split." />
+              <SectionHeading
+                title="Split rule"
+                description="Only active rules run on a salary split."
+                action={<Badge tone={wallet.rule.status === 'active' ? 'success' : 'neutral'}>{wallet.rule.status === 'active' ? 'Running' : 'Paused'}</Badge>}
+              />
               <div className="mt-4 space-y-2.5 text-sm">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span className="text-ink-600">Name</span>
-                  <span className="font-medium">{wallet.rule.name}</span>
+                  <span className="min-w-0 truncate font-medium">{wallet.rule.name}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span className="text-ink-600">Allocation</span>
-                  <span className="font-medium">
+                  <span className="font-medium tabular-nums">
                     {wallet.rule.method === 'fixed'
                       ? formatMinor(wallet.rule.value)
                       : formatBps(Number(wallet.rule.value))}
                   </span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span className="text-ink-600">Priority</span>
                   <span className="font-medium">{wallet.rule.priority}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex items-center justify-between gap-4">
                   <span className="text-ink-600">Status</span>
                   <StatusBadge status={wallet.rule.status} />
                 </div>
@@ -327,7 +369,7 @@ export default function WalletDetailPage() {
             </Card>
           ) : (
             <Card className="p-5">
-              <p className="text-sm font-semibold">No split rule yet</p>
+              <p className="text-sm font-semibold text-ink-950">No split rule yet</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-600">
                 This wallet will not receive salary until a rule is created and activated.
               </p>
@@ -340,6 +382,43 @@ export default function WalletDetailPage() {
               </ButtonLink>
             </Card>
           )}
+        </div>
+
+        <div className="space-y-4">
+          <section className="rounded-[24px] border border-line bg-[#f9f9f9] p-2">
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <h2 className="text-lg text-ink-950">Wallet activity</h2>
+              <Link href={`/transactions?walletId=${wallet.id}`} className="text-sm font-medium text-brand-700 hover:text-brand-800">
+                View all
+              </Link>
+            </div>
+            <div className="overflow-hidden rounded-[20px] border border-line bg-white">
+              {transactions.isLoading ? (
+                <div className="space-y-2 p-3">
+                  {Array.from({ length: 3 }).map((_, index) => (
+                    <div key={index} className="skeleton h-14" />
+                  ))}
+                </div>
+              ) : transactions.data?.items.length ? (
+                <div className="divide-y divide-line px-2 sm:px-3">
+                  {transactions.data.items.map((transaction) => (
+                    <TransactionRow key={transaction.id} transaction={transaction} />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600" aria-hidden>
+                    <WalletIcon className="h-5 w-5" />
+                  </span>
+                  <p className="mt-3 text-lg font-medium text-ink-950">No wallet activity yet</p>
+                  <p className="mt-1 max-w-sm text-sm text-ink-600">
+                    Allocations and moves to your salary account will appear here.
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+
           <Card className="p-5 text-xs leading-relaxed text-ink-600">
             <p className="text-sm font-semibold text-ink-900">How the balance works</p>
             <p className="mt-2">
@@ -442,7 +521,7 @@ export default function WalletDetailPage() {
       >
         {balance > 0n ? (
           <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4" />
+            <AlertTriangle className="mt-0.5 h-4 w-4" aria-hidden />
             Move the balance to your salary account before removing this wallet.
           </div>
         ) : (

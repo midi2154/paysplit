@@ -3,7 +3,16 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, Building2, CheckCircle2, Clock3, Landmark, RefreshCw, Share2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Clock3,
+  Landmark,
+  RefreshCw,
+  Share2,
+} from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { useKyc } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
@@ -16,9 +25,9 @@ import {
   CopyButton,
   ErrorState,
   InfoRow,
-  PageHeader,
   PageSkeleton,
   StatusBadge,
+  cn,
 } from '@/components/ui';
 
 export default function SalaryAccountPage() {
@@ -52,23 +61,46 @@ export default function SalaryAccountPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader
-        eyebrow="Onboarding"
-        title="Your salary account"
-        description="This dedicated collection account is where your employer pays salary. Share it once; PaySplit takes it from there."
-      />
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-5">
+        <h1 className="font-display text-[26px] font-semibold leading-tight text-ink-950 sm:text-[30px]">
+          Your salary account
+        </h1>
+        <nav aria-label="Breadcrumb" className="mt-1 flex items-center gap-2 text-xs">
+          <Link href="/dashboard" className="font-medium text-brand-700 hover:underline">
+            Dashboard
+          </Link>
+          <span className="text-ink-400" aria-hidden>
+            /
+          </span>
+          <span className="text-ink-600" aria-current="page">
+            Onboarding
+          </span>
+        </nav>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-600">
+          This dedicated collection account is where your employer pays salary. Share it once;
+          PaySplit takes it from there.
+        </p>
+      </div>
+
       <OnboardingSteps current={active ? 'account' : 'kyc'} />
 
       {kyc.status !== 'approved' ? (
-        <Card className="p-6">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-700" />
-            <div>
-              <p className="text-sm font-semibold">Identity verification is required first</p>
+        <Card className="p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700">
+              <AlertTriangle className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-ink-950">
+                  Identity verification is required first
+                </h2>
+                <StatusBadge status={kyc.status} />
+              </div>
               <p className="mt-1 text-sm leading-relaxed text-ink-600">
                 We can only reserve a dedicated account after KYC approval. Your status is currently{' '}
-                <strong>{kyc.status.replaceAll('_', ' ')}</strong>.
+                <strong className="capitalize text-ink-950">{kyc.status.replaceAll('_', ' ')}</strong>.
               </p>
               <ButtonLink href="/onboarding/kyc" className="mt-4" size="sm">
                 Continue verification
@@ -79,29 +111,59 @@ export default function SalaryAccountPage() {
       ) : (
         <div className="space-y-5">
           {error ? (
-            <div className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger" role="alert">
+            <div
+              className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
+              role="alert"
+            >
               {error}
             </div>
           ) : null}
 
           {salaryAccount ? (
             <Card className="overflow-hidden">
-              <div className="relative bg-hero-glow p-6 text-white">
-                <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
-                <div className="relative flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-300">
+              <div
+                className={cn(
+                  'relative border-b border-line p-5 sm:p-6',
+                  active
+                    ? 'bg-hero-glow text-white'
+                    : failed
+                      ? 'bg-gradient-to-b from-red-50 to-white'
+                      : 'bg-gradient-to-b from-brand-50 to-white',
+                )}
+              >
+                {active ? (
+                  <div className="pointer-events-none absolute inset-0 bg-grid opacity-30" aria-hidden />
+                ) : null}
+                <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p
+                      className={cn(
+                        'text-[11px] font-semibold uppercase tracking-[0.16em]',
+                        active ? 'text-brand-300' : failed ? 'text-red-700' : 'text-brand-700',
+                      )}
+                    >
                       Dedicated salary collection account
                     </p>
-                    <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight">
-                      {active ? salaryAccount.accountNumber : salaryAccount.accountNumberMasked ?? '—'}
+                    <p
+                      className={cn(
+                        'mt-3 break-all font-display text-3xl font-semibold leading-tight tracking-tight tabular-nums sm:text-4xl',
+                        active ? 'text-white' : 'text-ink-950',
+                      )}
+                    >
+                      {active
+                        ? salaryAccount.accountNumber ?? salaryAccount.accountNumberMasked
+                        : salaryAccount.accountNumberMasked ?? '••••••••••'}
                     </p>
-                    <p className="mt-1 text-sm text-white/70">{salaryAccount.accountName ?? 'PaySplit collection account'}</p>
-                    <p className="mt-0.5 text-sm text-white/50">{salaryAccount.bankName ?? 'Bank pending'}</p>
+                    <p className={cn('mt-1 text-sm', active ? 'text-white/80' : 'text-ink-700')}>
+                      {salaryAccount.accountName ?? 'PaySplit collection account'}
+                    </p>
+                    <p className={cn('mt-0.5 text-sm', active ? 'text-white/60' : 'text-ink-600')}>
+                      {salaryAccount.bankName ?? 'Bank pending'}
+                    </p>
                   </div>
                   <Badge
                     tone={active ? 'success' : failed ? 'danger' : 'pending'}
-                    className={active ? 'bg-brand-400/20 text-brand-100' : ''}
+                    className={cn('w-fit capitalize', active && 'bg-white/10 text-brand-100')}
                     dot
                   >
                     {salaryAccount.status}
@@ -126,13 +188,13 @@ export default function SalaryAccountPage() {
                         }
                       }}
                     >
-                      <Share2 className="h-3.5 w-3.5" /> Share
+                      <Share2 className="h-3.5 w-3.5" aria-hidden /> Share
                     </button>
                   </div>
                 ) : null}
               </div>
 
-              <div className="p-6">
+              <div className="p-5 sm:p-6">
                 <dl>
                   <InfoRow label="Provider" value={<span className="capitalize">{salaryAccount.provider}</span>} />
                   <InfoRow label="Bank code" value={salaryAccount.bankCode ?? '—'} />
@@ -146,20 +208,24 @@ export default function SalaryAccountPage() {
                 </dl>
 
                 {pending ? (
-                  <div className="mt-4 flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-                    <Clock3 className="mt-0.5 h-4 w-4" />
+                  <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                    <Clock3 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                     <div>
                       <p className="font-semibold">Provisioning is in progress</p>
-                      <p className="mt-0.5">The provider is reserving your account number. Refresh in a moment.</p>
+                      <p className="mt-0.5">
+                        The provider is reserving your account number. Refresh in a moment.
+                      </p>
                     </div>
                   </div>
                 ) : null}
                 {failed ? (
-                  <div className="mt-4 flex items-start gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-800">
-                    <AlertTriangle className="mt-0.5 h-4 w-4" />
+                  <div className="mt-4 flex items-start gap-3 rounded-xl border border-danger/20 bg-danger/5 p-4 text-sm text-danger">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                     <div>
                       <p className="font-semibold">Provisioning did not complete</p>
-                      <p className="mt-0.5">{salaryAccount.failureReason ?? 'Try again or contact support.'}</p>
+                      <p className="mt-0.5 text-ink-700">
+                        {salaryAccount.failureReason ?? 'Try again or contact support.'}
+                      </p>
                     </div>
                   </div>
                 ) : null}
@@ -189,14 +255,14 @@ export default function SalaryAccountPage() {
               </div>
             </Card>
           ) : (
-            <Card className="p-6">
+            <Card className="border-brand-100 bg-gradient-to-b from-brand-50 to-white p-5 sm:p-6">
               <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
-                  <Landmark className="h-6 w-6" />
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-brand-100">
+                  <Landmark className="h-6 w-6" aria-hidden />
                 </span>
-                <div className="flex-1">
-                  <p className="text-base font-semibold">Provision your salary account</p>
-                  <p className="mt-1 text-sm text-ink-600">
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-semibold text-ink-950">Provision your salary account</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-600">
                     Your KYC is approved. We can now reserve a dedicated account with the payment provider.
                   </p>
                 </div>
@@ -207,24 +273,28 @@ export default function SalaryAccountPage() {
             </Card>
           )}
 
-          <Card className="p-5">
+          <Card className="p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <div className="grid h-9 w-9 place-items-center rounded-lg bg-mist-100 text-ink-600">
-                <Building2 className="h-4 w-4" />
-              </div>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mist-100 text-ink-600">
+                <Building2 className="h-5 w-5" aria-hidden />
+              </span>
               <div className="text-xs leading-relaxed text-ink-600">
-                <p className="text-sm font-semibold text-ink-900">How salary is confirmed</p>
+                <p className="text-sm font-semibold text-ink-950">How salary is confirmed</p>
                 <p className="mt-1">
                   A bank transfer into this account produces a signed provider webhook. PaySplit records the
                   salary in the ledger first, then runs your active rules. Duplicate webhook deliveries are
                   ignored, and a payment can only create one automatic split.
                 </p>
                 <p className="mt-2 inline-flex items-center gap-1.5 text-brand-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Funds remain spendable in your wallet at the provider.
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Funds remain spendable in your wallet at
+                  the provider.
                 </p>
                 <p className="mt-2">
                   Need the admin test pay-in instead? See{' '}
-                  <Link href="/rules" className="link">activate a rule</Link> and ask an administrator to run a sandbox pay-in.
+                  <Link href="/rules" className="font-semibold text-brand-700 hover:underline">
+                    activate a rule
+                  </Link>{' '}
+                  and ask an administrator to run a sandbox pay-in.
                 </p>
               </div>
             </div>

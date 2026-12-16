@@ -105,44 +105,67 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-2xl border border-ink-950/10 bg-ink-950">
-        {mode === 'preview' && preview ? (
-          <img src={preview} alt="Your captured selfie" className="aspect-square w-full object-cover" />
-        ) : mode === 'camera' ? (
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            aria-label="Live camera preview"
-            className="aspect-square w-full scale-x-[-1] object-cover"
-          />
-        ) : (
-          <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 bg-mist-100 p-6 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-ink-600 shadow-sm">
-              {mode === 'error' ? <CameraOff className="h-6 w-6" /> : <Camera className="h-6 w-6" />}
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-ink-900">
-                {mode === 'error' ? 'Camera unavailable' : 'Take a selfie'}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-600">
-                Good light, face centred, no hat or sunglasses. Used only for the provider match.
-              </p>
+      <p className="mb-2 text-center text-xs font-medium text-ink-600">
+        Position your face inside the oval
+      </p>
+      <div className="relative overflow-hidden rounded-[28px] border border-line bg-gradient-to-b from-brand-50 via-white to-white p-3">
+        <div className="relative overflow-hidden rounded-[50%] border border-brand-100 bg-ink-950">
+          {mode === 'preview' && preview ? (
+            <img
+              src={preview}
+              alt="Your captured selfie"
+              className="aspect-[4/5] w-full object-cover"
+            />
+          ) : mode === 'camera' ? (
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              aria-label="Live camera preview"
+              className="aspect-[4/5] w-full scale-x-[-1] object-cover"
+            />
+          ) : (
+            <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-mist-50 to-brand-50/60 p-6 text-center">
+              <span
+                className={`grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm ${
+                  mode === 'error' ? 'text-danger' : 'text-brand-600'
+                }`}
+              >
+                {mode === 'error' ? <CameraOff className="h-7 w-7" /> : <Camera className="h-7 w-7" />}
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink-950">
+                  {mode === 'error' ? 'Camera unavailable' : 'Take a selfie'}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-600">
+                  Good light, face centred, no hat or sunglasses. Used only for the provider match.
+                </p>
+              </div>
             </div>
-          </div>
-        )}
-        {mode === 'camera' ? (
-          <div className="absolute inset-x-0 bottom-3 flex justify-center">
-            <Button type="button" size="sm" onClick={capture} icon={<Camera className="h-4 w-4" />}>
-              Capture
-            </Button>
-          </div>
-        ) : null}
+          )}
+          {mode === 'camera' ? (
+            <>
+              <span
+                className="pointer-events-none absolute inset-4 rounded-[50%] border-2 border-white/70"
+                aria-hidden
+              />
+              <div className="absolute inset-x-0 bottom-4 flex justify-center">
+                <Button type="button" size="sm" onClick={capture} icon={<Camera className="h-4 w-4" />}>
+                  Capture
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
 
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {error ? (
+        <p className="mt-2 rounded-lg bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {mode === 'preview' ? (
           <>
             <Button
@@ -158,18 +181,24 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
             >
               Retake
             </Button>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
               <Check className="h-3.5 w-3.5" /> Selfie captured
             </span>
           </>
         ) : (
           <>
             {mode !== 'camera' ? (
-              <Button type="button" variant="secondary" size="sm" onClick={startCamera} icon={<Camera className="h-4 w-4" />}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={startCamera}
+                icon={<Camera className="h-4 w-4" />}
+              >
                 Use camera
               </Button>
             ) : null}
-            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-ink-950/10 bg-white px-3 text-sm font-semibold text-ink-900 hover:bg-mist-100">
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink-900 hover:bg-ink-50">
               <Upload className="h-4 w-4" /> Upload photo
               <input
                 type="file"

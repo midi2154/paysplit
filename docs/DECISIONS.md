@@ -149,3 +149,17 @@ are exposed on `/auth/me` and shown in Settings.
 **Trade-off:** Caps are code constants (not admin-configurable). The monthly summary's "left
 unallocated after splits" figure is the unallocated amount computed at split time, not a live salary
 balance, and is labelled that way.
+
+## 2026-12-16 · Figma is now the UI source of truth (supersedes "UI source and fidelity")
+
+**Decision:** The PaySplit duplicate Figma file (`SSkAXuZpJfvYI8PqcDI1CO`) is the visual source of
+truth. The UI adopts its design system and layouts: Inter for text and Arimo for display numerals,
+primary blue `#33A7F5` (Blue 50–850), gray ramp `#F5F5F5→#323232`, accents `#FF383C` / `#34C759` /
+`#FF9538`, `#E4E4E4` borders on a `#FBFDFF` canvas, 12–32px radii and a light top-nav shell.
+**Why:** The original file (`lvhOGOmnrBQYJDRNdbIP9D`) is not shared with the connected Figma account,
+but a duplicate with the same pages is. The PRD/scope still define behaviour; Figma defines
+presentation. All existing money, idempotency, authz and a11y guarantees are unchanged by the reskin.
+**Trade-off:** Where the Figma shows placeholder data (e.g. the dashboard chart and lorem-ipsum
+notification cards), the implementation renders real API data or an honest empty state instead of
+fabricating figures. Analytics is not built because no application screen or PRD feature depends on
+it; the Admin area keeps its own shell rather than reusing the customer top nav.

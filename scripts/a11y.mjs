@@ -1,5 +1,18 @@
 import { chromium } from 'playwright-core';
 import AxeBuilder from '@axe-core/playwright';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { config as loadEnv } from 'dotenv';
+
+// Reuse local .env credentials when run directly (never printed). Process env wins.
+const envPath = resolve(process.cwd(), '.env');
+if (existsSync(envPath)) loadEnv({ path: envPath, quiet: true });
+for (const [target, source] of [
+  ['ADMIN_EMAIL', 'ADMIN_SEED_EMAIL'],
+  ['ADMIN_PASSWORD', 'ADMIN_SEED_PASSWORD'],
+]) {
+  if (!process.env[target] && process.env[source]) process.env[target] = process.env[source];
+}
 
 const base = process.env.WEB_BASE_URL ?? 'http://localhost:3000';
 const chrome = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';

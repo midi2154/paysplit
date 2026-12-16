@@ -1,25 +1,40 @@
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 
+/**
+ * PaySplit brand lockup.
+ *
+ * Mark: the blue split-disc from the Figma file (public/figma/paysplit-mark.svg),
+ * inlined so it inherits the palette and never depends on a remote asset.
+ * Wordmark: "Paysplit" (lowercase-s) as drawn in the design.
+ */
 export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
-    <Link href="/" className="inline-flex items-center gap-2.5" aria-label="PaySplit home">
-      <span
-        className={cn(
-          'relative grid h-9 w-9 place-items-center rounded-xl',
-          light ? 'bg-white text-ink-950' : 'bg-ink-950 text-white',
-        )}
+    <Link
+      href="/"
+      className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+      aria-label="PaySplit home"
+    >
+      <svg
+        viewBox="0 0 30 30"
+        className="h-[30px] w-[30px] shrink-0 text-brand-500"
+        fill="currentColor"
         aria-hidden
+        focusable="false"
       >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M4 17 10 7l4 7 6-9" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M4 12h4" strokeLinecap="round" />
-          <path d="M15 17h5" strokeLinecap="round" />
-        </svg>
-      </span>
+        <path d="M21.275 3.6C20.675 3 19.475 2.5 18.625 2.5H11.375C10.525 2.5 9.325 3 8.725 3.6L3.6 8.725C3 9.325 2.5 10.525 2.5 11.375V18.625C2.5 19.475 3 20.675 3.6 21.275L5.5125 23.1875L23.1875 5.5125L21.275 3.6Z" />
+        <path d="M26.4 8.725L24.5125 6.8375L6.8375 24.5125L8.725 26.4C9.325 27 10.525 27.5 11.375 27.5H18.625C19.475 27.5 20.675 27 21.275 26.4L26.4 21.275C27 20.675 27.5 19.475 27.5 18.625V11.375C27.5 10.525 27 9.325 26.4 8.725Z" />
+        <path d="M3.1125 25.5875C2.75 25.95 2.75 26.55 3.1125 26.9125C3.3 27.1 3.5375 27.1875 3.775 27.1875C4.0125 27.1875 4.25 27.1 4.4375 26.9125L6.8375 24.5125L5.5125 23.1875L3.1125 25.5875Z" />
+        <path d="M26.9125 4.4375C27.275 4.075 27.275 3.475 26.9125 3.1125C26.55 2.75 25.95 2.75 25.5875 3.1125L23.1875 5.5125L24.5125 6.8375L26.9125 4.4375Z" />
+      </svg>
       {!compact ? (
-        <span className={cn('text-[17px] font-semibold tracking-tight', light ? 'text-white' : 'text-ink-950')}>
-          PaySplit
+        <span
+          className={cn(
+            'text-[19px] font-medium leading-none tracking-[-0.01em]',
+            light ? 'text-white' : 'text-ink-950',
+          )}
+        >
+          Paysplit
         </span>
       ) : null}
     </Link>

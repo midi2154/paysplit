@@ -6,8 +6,11 @@ import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Loader2, MailCheck, XCircle } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage } from '@/lib/api';
-import { Button, Field, Input } from '@/components/ui';
+import { Button, ButtonLink, Field, Input } from '@/components/ui';
 import { useToast } from '@/components/toast';
+
+const textLink =
+  'rounded-sm font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
 
 function VerifyEmailInner() {
   const searchParams = useSearchParams();
@@ -30,7 +33,11 @@ function VerifyEmailInner() {
         if (!active) return;
         await queryClient.invalidateQueries({ queryKey: ['me'] });
         setState('success');
-        toast({ kind: 'success', title: 'Email verified', description: 'Continue onboarding to unlock money movement.' });
+        toast({
+          kind: 'success',
+          title: 'Email verified',
+          description: 'Continue onboarding to unlock money movement.',
+        });
       } catch (error) {
         if (!active) return;
         setMessage(errorMessage(error));
@@ -44,9 +51,9 @@ function VerifyEmailInner() {
 
   if (state === 'verifying') {
     return (
-      <div className="py-10 text-center">
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-600" />
-        <h1 className="mt-4 text-xl font-semibold">Verifying your email…</h1>
+      <div className="py-10 text-center" role="status">
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-600" aria-hidden />
+        <h1 className="mt-4 text-[24px] font-semibold tracking-[-0.02em]">Verifying your email…</h1>
         <p className="mt-2 text-sm text-ink-600">One moment while we confirm your link.</p>
       </div>
     );
@@ -55,25 +62,21 @@ function VerifyEmailInner() {
   if (state === 'success') {
     return (
       <div className="text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-700">
-          <CheckCircle2 className="h-7 w-7" />
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+          <CheckCircle2 className="h-7 w-7" aria-hidden />
         </div>
-        <h1 className="mt-5 text-[28px] font-semibold tracking-tight">Email verified</h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-600">
+        <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em]">Email verified</h1>
+        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
           Your account is active. Next: add your country and phone number, then complete identity
           verification to unlock salary splitting.
         </p>
         <div className="mt-6 flex flex-col gap-2">
-          <Link href="/onboarding">
-            <Button size="lg" className="w-full">
-              Continue onboarding
-            </Button>
-          </Link>
-          <Link href="/dashboard">
-            <Button variant="secondary" size="lg" className="w-full">
-              Go to dashboard
-            </Button>
-          </Link>
+          <ButtonLink href="/onboarding" size="lg" className="w-full">
+            Continue onboarding
+          </ButtonLink>
+          <ButtonLink href="/dashboard" variant="secondary" size="lg" className="w-full">
+            Go to dashboard
+          </ButtonLink>
         </div>
       </div>
     );
@@ -83,31 +86,35 @@ function VerifyEmailInner() {
     return (
       <div className="text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-red-50 text-danger">
-          <XCircle className="h-7 w-7" />
+          <XCircle className="h-7 w-7" aria-hidden />
         </div>
-        <h1 className="mt-5 text-[26px] font-semibold tracking-tight">That link did not work</h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-600">
+        <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em]">
+          That link did not work
+        </h1>
+        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
           {message ?? 'The verification link is invalid or has expired.'} Request a fresh one below.
         </p>
-        <Link href="/verify-email" className="mt-5 inline-block">
-          <Button variant="secondary">Request a new link</Button>
-        </Link>
+        <ButtonLink href="/verify-email" variant="secondary" size="lg" className="mt-6">
+          Request a new link
+        </ButtonLink>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
-        <MailCheck className="h-6 w-6" />
+      <div className="text-center">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">
+          Verify your email
+        </h1>
+        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
+          Enter the email you signed up with and we will send a new verification link. Links expire
+          after 24 hours.
+        </p>
       </div>
-      <h1 className="text-[26px] font-semibold tracking-tight">Verify your email</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-600">
-        Enter the email you signed up with and we will send a new verification link. Links expire
-        after 24 hours.
-      </p>
+
       <form
-        className="mt-6 space-y-4"
+        className="mt-7 space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
           try {
@@ -119,7 +126,10 @@ function VerifyEmailInner() {
         }}
       >
         {message ? (
-          <div className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger" role="alert">
+          <div
+            className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger"
+            role="alert"
+          >
             {message}
           </div>
         ) : null}
@@ -128,6 +138,8 @@ function VerifyEmailInner() {
             id="verify-email"
             type="email"
             autoComplete="email"
+            placeholder="you@example.com"
+            className="h-[56px]"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
@@ -137,9 +149,11 @@ function VerifyEmailInner() {
           {resent ? 'Request sent — check your inbox' : 'Resend verification link'}
         </Button>
       </form>
-      <p className="mt-6 text-sm text-ink-600">
+
+      <p className="mt-6 flex items-center justify-center gap-1 text-center text-sm text-ink-600">
+        <MailCheck className="h-4 w-4 text-brand-600" aria-hidden />
         Already verified?{' '}
-        <Link href="/login" className="link">
+        <Link href="/login" className={textLink}>
           Sign in
         </Link>
       </p>
@@ -151,8 +165,8 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-20 text-sm text-ink-600">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
+        <div className="flex items-center justify-center py-20 text-sm text-ink-600" role="status">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> Loading…
         </div>
       }
     >

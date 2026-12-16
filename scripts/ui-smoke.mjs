@@ -1,5 +1,18 @@
 import { chromium } from 'playwright-core';
 import { mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { config as loadEnv } from 'dotenv';
+
+// Reuse local .env credentials when run directly (never printed). Process env wins.
+const envPath = resolve(process.cwd(), '.env');
+if (existsSync(envPath)) loadEnv({ path: envPath, quiet: true });
+for (const [target, source] of [
+  ['ADMIN_EMAIL', 'ADMIN_SEED_EMAIL'],
+  ['ADMIN_PASSWORD', 'ADMIN_SEED_PASSWORD'],
+]) {
+  if (!process.env[target] && process.env[source]) process.env[target] = process.env[source];
+}
 
 const base = process.env.WEB_BASE_URL ?? 'http://localhost:3000';
 const chrome = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -21,14 +34,28 @@ page.on('console', (message) => {
   }
 });
 
-async function shot(name, path) {
-  await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(1600);
-  const body = await page.locator('body').innerText().catch(() => '');
+async function waitForContent(target) {
+  await target.waitForLoadState('networkidle').catch(() => {});
+  await target.waitForFunction(() => !globalThis.document.querySelector('[aria-busy="true"]'), null, {
+    timeout: 15000,
+  }).catch(() => {});
+  await target.waitForTimeout(600);
+}
+
+async function shot(name, path, pageOr = page) {
+  await pageOr.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+  // Wait for client data to settle so screenshots show real content, not loading skeletons.
+  await waitForContent(pageOr);
+  const body = await pageOr.locator('body').innerText().catch(() => '');
   if (/Application error|Unhandled Runtime Error|This page could not be found/i.test(body)) {
     issues.push(`render: ${path} -> ${body.slice(0, 160)}`);
   }
-  await page.screenshot({ path: `${outDir}${name}.png`, fullPage: false });
+  if (await pageOr.locator('[aria-busy="true"]').count()) {
+    issues.push(`loading: ${path} still shows a loading skeleton after 15s`);
+  }
+  // caret: 'initial' — Playwright's default 'hide' injects inline style= before React hydrates,
+  // which triggers a spurious hydration-mismatch console error.
+  await pageOr.screenshot({ path: `${outDir}${name}.png`, fullPage: false, caret: 'initial' });
   console.log(`captured ${name} (${path})`);
 }
 
@@ -72,14 +99,23 @@ await page.setViewportSize({ width: 1440, height: 960 });
 const admin = await browser.newContext({ viewport: { width: 1440, height: 960 } });
 const adminPage = await admin.newPage();
 adminPage.on('pageerror', (error) => issues.push(`admin pageerror: ${error.message}`));
+adminPage.on('console', (message) => {
+  if (message.type() !== 'error') return;
+  const text = message.text();
+  const expected =
+    text.includes('Download the React DevTools') ||
+    (/Failed to load resource/.test(text) && /(401|404)/.test(text));
+  if (!expected) issues.push(`admin console: ${text}`);
+});
 await adminPage.goto(`${base}/admin/login`, { waitUntil: 'networkidle' });
-await adminPage.waitForTimeout(2000);
+await adminPage.waitForTimeout(1500);
 await adminPage.fill('#admin-email', process.env.ADMIN_EMAIL ?? 'admin@paysplit.test');
 await adminPage.fill('#admin-password', process.env.ADMIN_PASSWORD ?? 'Admin-Password-2026!');
 await adminPage.click('button[type=submit]');
 await adminPage.waitForURL(/\/admin$/, { timeout: 20000 });
-await adminPage.waitForTimeout(1600);
-await adminPage.screenshot({ path: `${outDir}17-admin-overview.png` });
+await waitForContent(adminPage);
+await adminPage.screenshot({ path: `${outDir}17-admin-overview.png`, caret: 'initial' });
+console.log('captured 17-admin-overview (/admin)');
 for (const [name, path] of [
   ['18-admin-users', '/admin/users'],
   ['19-admin-payins', '/admin/payins'],
@@ -88,10 +124,7 @@ for (const [name, path] of [
   ['22-admin-audit', '/admin/audit'],
   ['23-admin-settings', '/admin/settings'],
 ]) {
-  await adminPage.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
-  await adminPage.waitForTimeout(1400);
-  await adminPage.screenshot({ path: `${outDir}${name}.png` });
-  console.log(`captured ${name} (${path})`);
+  await shot(name, path, adminPage);
 }
 
 await admin.close();

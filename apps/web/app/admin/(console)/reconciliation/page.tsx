@@ -3,20 +3,25 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
+import type { ReconciliationFinding } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useAdminReconciliation } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
 import {
   Badge,
   Button,
-  Card,
+  Dialog,
   EmptyState,
   ErrorState,
-  PageHeader,
   PageSkeleton,
-  SectionHeading,
   StatusBadge,
 } from '@/components/ui';
+import {
+  AdminMetric,
+  AdminPageHeader,
+  AdminPanel,
+  AdminTable,
+} from '@/components/admin-shell';
 
 export default function AdminReconciliationPage() {
   const reconciliation = useAdminReconciliation();
@@ -24,11 +29,14 @@ export default function AdminReconciliationPage() {
   const { toast } = useToast();
   const [running, setRunning] = useState(false);
   const [resolving, setResolving] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<ReconciliationFinding | null>(null);
 
   if (reconciliation.isLoading) return <PageSkeleton />;
   if (reconciliation.isError) return <ErrorState onRetry={() => reconciliation.refetch()} />;
   const { runs, findings } = reconciliation.data!;
   const open = findings.filter((finding) => !finding.resolvedAt);
+  const critical = open.filter((finding) => finding.severity === 'critical').length;
+  const resolved = findings.length - open.length;
 
   const run = async () => {
     setRunning(true);
@@ -52,6 +60,7 @@ export default function AdminReconciliationPage() {
     try {
       await api.admin.resolveFinding(id);
       await queryClient.invalidateQueries();
+      setConfirming(null);
       toast({ kind: 'success', title: 'Finding resolved' });
     } catch (error) {
       toast({ kind: 'error', title: 'Could not resolve', description: errorMessage(error) });
@@ -62,64 +71,86 @@ export default function AdminReconciliationPage() {
 
   return (
     <div>
-      <PageHeader
+      <AdminPageHeader
+        breadcrumb={[{ label: 'Reconciliation' }]}
         title="Reconciliation"
         description="Provider wallet balances versus ledger-backed holdings, plus stale transfers and missed executions."
         actions={
-          <Button onClick={run} loading={running} icon={<RefreshCw className="h-4 w-4" />}>
+          <Button onClick={run} loading={running} icon={<RefreshCw className="h-4 w-4" aria-hidden />}>
             Run reconciliation
           </Button>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-600">Runs on record</p>
-          <p className="mt-2 text-2xl font-semibold">{runs.length}</p>
-        </Card>
-        <Card className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-600">Open findings</p>
-          <p className="mt-2 text-2xl font-semibold">{open.length}</p>
-        </Card>
-        <Card className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-600">Last run</p>
-          <p className="mt-2 text-sm font-semibold">
-            {runs[0] ? new Date(runs[0].startedAt).toLocaleString('en-GB') : 'Never'}
-          </p>
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminMetric
+          label="Runs on record"
+          value={runs.length}
+          hint={runs[0] ? `Last run ${new Date(runs[0].startedAt).toLocaleString('en-GB')}` : 'Never run'}
+          icon={<RefreshCw className="h-4 w-4" />}
+        />
+        <AdminMetric
+          label="Open findings"
+          value={open.length}
+          hint="Awaiting review"
+          icon={<ShieldAlert className="h-4 w-4" />}
+        />
+        <AdminMetric
+          label="Critical findings"
+          value={critical}
+          hint="Require investigation"
+          icon={<ShieldAlert className="h-4 w-4" />}
+        />
+        <AdminMetric
+          label="Resolved findings"
+          value={resolved}
+          hint="Marked resolved"
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
       </div>
 
-      <Card className="mt-6 p-5">
-        <SectionHeading title="Findings" description="A finding is only created once per unresolved kind and user." />
+      <AdminPanel
+        className="mt-6"
+        title="Mismatches and findings"
+        description="A finding is only created once per unresolved kind and user."
+      >
         {findings.length === 0 ? (
-          <div className="mt-4">
-            <EmptyState
-              icon={<CheckCircle2 className="h-6 w-6" />}
-              title="No findings"
-              description="Provider balances match the ledger and no stale transfers or missed splits were detected."
-            />
-          </div>
+          <EmptyState
+            icon={<CheckCircle2 className="h-6 w-6" />}
+            title="No findings"
+            description="Provider balances match the ledger and no stale transfers or missed splits were detected."
+          />
         ) : (
-          <div className="mt-4 space-y-2">
+          <div className="space-y-2">
             {findings.map((finding) => (
               <div
                 key={finding.id}
-                className="flex flex-col gap-3 rounded-xl border border-ink-950/5 p-4 sm:flex-row sm:items-start sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-start sm:justify-between"
               >
-                <div className="flex items-start gap-3">
+                <div className="flex min-w-0 items-start gap-3">
                   <span
                     className={
                       finding.severity === 'critical'
-                        ? 'grid h-9 w-9 place-items-center rounded-xl bg-red-50 text-red-700'
-                        : 'grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-700'
+                        ? 'grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-50 text-red-700'
+                        : 'grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700'
                     }
                   >
-                    <ShieldAlert className="h-4 w-4" />
+                    <ShieldAlert className="h-4 w-4" aria-hidden />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold">{finding.kind.replaceAll('_', ' ')}</p>
-                      <Badge tone={finding.severity === 'critical' ? 'danger' : finding.severity === 'warning' ? 'warn' : 'neutral'}>
+                      <p className="text-sm font-semibold capitalize text-ink-950">
+                        {finding.kind.replaceAll('_', ' ')}
+                      </p>
+                      <Badge
+                        tone={
+                          finding.severity === 'critical'
+                            ? 'danger'
+                            : finding.severity === 'warning'
+                              ? 'warn'
+                              : 'neutral'
+                        }
+                      >
                         {finding.severity}
                       </Badge>
                       {finding.resolvedAt ? <StatusBadge status="success" /> : <Badge tone="pending">Open</Badge>}
@@ -143,8 +174,8 @@ export default function AdminReconciliationPage() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => resolve(finding.id)}
-                    loading={resolving === finding.id}
+                    onClick={() => setConfirming(finding)}
+                    aria-label={`Resolve ${finding.kind.replaceAll('_', ' ')} finding`}
                   >
                     Resolve
                   </Button>
@@ -153,37 +184,74 @@ export default function AdminReconciliationPage() {
             ))}
           </div>
         )}
-      </Card>
+      </AdminPanel>
 
-      <Card className="mt-6 p-5">
-        <SectionHeading title="Runs" />
+      <AdminPanel className="mt-6" title="Reconciliation runs" bodyClassName="p-0">
         {runs.length === 0 ? (
-          <p className="mt-4 rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No reconciliation runs yet.</p>
-        ) : (
-          <div className="mt-4 overflow-x-auto scrollbar-thin">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="text-[11px] uppercase tracking-wide text-ink-600">
-                <tr>
-                  <th className="pb-2 font-medium">Started</th>
-                  <th className="pb-2 font-medium">Completed</th>
-                  <th className="pb-2 text-right font-medium">Accounts checked</th>
-                  <th className="pb-2 text-right font-medium">Findings</th>
-                </tr>
-              </thead>
-              <tbody>
-                {runs.map((item) => (
-                  <tr key={item.id} className="border-t border-ink-950/5">
-                    <td className="py-2.5 text-xs">{new Date(item.startedAt).toLocaleString('en-GB')}</td>
-                    <td className="py-2.5 text-xs">{item.completedAt ? new Date(item.completedAt).toLocaleString('en-GB') : 'Running'}</td>
-                    <td className="py-2.5 text-right tabular-nums">{item.checkedAccounts}</td>
-                    <td className="py-2.5 text-right tabular-nums">{item.findings}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="p-5">
+            <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No reconciliation runs yet.</p>
           </div>
+        ) : (
+          <AdminTable minWidth={640}>
+            <thead className="bg-mist-50 text-[11px] uppercase tracking-wide text-ink-600">
+              <tr>
+                <th className="px-5 py-3 font-medium">Started</th>
+                <th className="px-5 py-3 font-medium">Completed</th>
+                <th className="px-5 py-3 text-right font-medium">Accounts checked</th>
+                <th className="px-5 py-3 text-right font-medium">Findings</th>
+              </tr>
+            </thead>
+            <tbody>
+              {runs.map((item) => (
+                <tr key={item.id} className="border-t border-line">
+                  <td className="px-5 py-3 text-xs text-ink-700">
+                    {new Date(item.startedAt).toLocaleString('en-GB')}
+                  </td>
+                  <td className="px-5 py-3 text-xs text-ink-700">
+                    {item.completedAt ? new Date(item.completedAt).toLocaleString('en-GB') : 'Running'}
+                  </td>
+                  <td className="px-5 py-3 text-right tabular-nums">{item.checkedAccounts}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{item.findings}</td>
+                </tr>
+              ))}
+            </tbody>
+          </AdminTable>
         )}
-      </Card>
+      </AdminPanel>
+
+      <Dialog
+        open={Boolean(confirming)}
+        onClose={() => {
+          if (!resolving) setConfirming(null);
+        }}
+        title="Resolve this finding?"
+        description="Marking a finding resolved records your decision. The finding and audit history are never deleted."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirming(null)} disabled={Boolean(resolving)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => confirming && resolve(confirming.id)}
+              loading={Boolean(resolving)}
+              icon={<CheckCircle2 className="h-4 w-4" aria-hidden />}
+            >
+              Resolve finding
+            </Button>
+          </>
+        }
+      >
+        {confirming ? (
+          <div className="rounded-xl border border-line bg-mist-50 p-4 text-sm">
+            <p className="font-semibold capitalize text-ink-950">{confirming.kind.replaceAll('_', ' ')}</p>
+            <p className="mt-1 text-ink-700">{confirming.message}</p>
+            <p className="mt-2 text-xs text-ink-600">
+              Severity: {confirming.severity}
+              {confirming.userId ? ` · user ${confirming.userId}` : ''}
+            </p>
+          </div>
+        ) : null}
+      </Dialog>
     </div>
   );
 }
