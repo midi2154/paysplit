@@ -122,9 +122,7 @@ export const registerSchema = z
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
-    acceptTerms: z.literal(true, {
-      errorMap: () => ({ message: 'You must accept the terms' }),
-    }),
+    acceptTerms: z.literal(true, { error: 'You must accept the terms' }),
   })
   .superRefine((v, ctx) => {
     if (v.password !== v.confirmPassword)
