@@ -1,0 +1,369 @@
+{
+  "note": "All amounts are integer minor units (kobo). Percentage values are basis points (1000 = 10.00%). Floor rounding. Use as unit-test fixtures for the allocation engine.",
+  "cases": [
+    {
+      "name": "brief_example",
+      "description": "600,000 NGN salary: 10% (1000 bps), 100k, 50k, 200k. Remainder 190k stays in salary account.",
+      "salaryMinor": 60000000,
+      "currency": "NGN",
+      "rules": [
+        {
+          "name": "Tithe",
+          "method": "percentage",
+          "value": 1000,
+          "priority": 1,
+          "createdSeq": 1
+        },
+        {
+          "name": "Mother",
+          "method": "fixed",
+          "value": 10000000,
+          "priority": 2,
+          "createdSeq": 2
+        },
+        {
+          "name": "Brother",
+          "method": "fixed",
+          "value": 5000000,
+          "priority": 3,
+          "createdSeq": 3
+        },
+        {
+          "name": "Savings",
+          "method": "fixed",
+          "value": 20000000,
+          "priority": 4,
+          "createdSeq": 4
+        }
+      ],
+      "expected": {
+        "allocations": [
+          {
+            "rule": "Tithe",
+            "requested": 6000000,
+            "allocated": 6000000,
+            "status": "allocated",
+            "availableAtEvaluation": 60000000
+          },
+          {
+            "rule": "Mother",
+            "requested": 10000000,
+            "allocated": 10000000,
+            "status": "allocated",
+            "availableAtEvaluation": 54000000
+          },
+          {
+            "rule": "Brother",
+            "requested": 5000000,
+            "allocated": 5000000,
+            "status": "allocated",
+            "availableAtEvaluation": 44000000
+          },
+          {
+            "rule": "Savings",
+            "requested": 20000000,
+            "allocated": 20000000,
+            "status": "allocated",
+            "availableAtEvaluation": 39000000
+          }
+        ],
+        "remainderMinor": 19000000,
+        "overallStatus": "successful"
+      }
+    },
+    {
+      "name": "insufficient_funds_skip_not_partial",
+      "description": "Rule 2 is skipped whole (not partially paid); rule 3 still runs against what is left.",
+      "salaryMinor": 10000000,
+      "currency": "NGN",
+      "rules": [
+        {
+          "name": "A",
+          "method": "fixed",
+          "value": 6000000,
+          "priority": 1,
+          "createdSeq": 1
+        },
+        {
+          "name": "B",
+          "method": "fixed",
+          "value": 5000000,
+          "priority": 2,
+          "createdSeq": 2
+        },
+        {
+          "name": "C",
+          "method": "fixed",
+          "value": 3000000,
+          "priority": 3,
+          "createdSeq": 3
+        }
+      ],
+      "expected": {
+        "allocations": [
+          {
+            "rule": "A",
+            "requested": 6000000,
+            "allocated": 6000000,
+            "status": "allocated",
+            "availableAtEvaluation": 10000000
+          },
+          {
+            "rule": "B",
+            "requested": 5000000,
+            "allocated": 0,
+            "status": "skipped_insufficient_funds",
+            "availableAtEvaluation": 4000000
+          },
+          {
+            "rule": "C",
+            "requested": 3000000,
+            "allocated": 3000000,
+            "status": "allocated",
+            "availableAtEvaluation": 4000000
+          }
+        ],
+        "remainderMinor": 1000000,
+        "overallStatus": "partially_completed"
+      }
+    },
+    {
+      "name": "percentage_base_is_original_salary",
+      "description": "Percent rules use ORIGINAL salary as base, not what remains.",
+      "salaryMinor": 10000000,
+      "currency": "NGN",
+      "rules": [
+        {
+          "name": "Fixed first",
+          "method": "fixed",
+          "value": 5000000,
+          "priority": 1,
+          "createdSeq": 1
+        },
+        {
+          "name": "Half of ORIGINAL",
+          "method": "percentage",
+          "value": 5000,
+          "priority": 2,
+          "createdSeq": 2
+        },
+        {
+          "name": "Another half of ORIGINAL",
+          "method": "percentage",
+          "value": 5000,
+          "priority": 3,
+          "createdSeq": 3
+        }
+      ],
+      "expected": {
+        "allocations": [
+          {
+            "rule": "Fixed first",
+            "requested": 5000000,
+            "allocated": 5000000,
+            "status": "allocated",
+            "availableAtEvaluation": 10000000
+          },
+          {
+            "rule": "Half of ORIGINAL",
+            "requested": 5000000,
+            "allocated": 5000000,
+            "status": "allocated",
+            "availableAtEvaluation": 5000000
+          },
+          {
+            "rule": "Another half of ORIGINAL",
+            "requested": 5000000,
+            "allocated": 0,
+            "status": "skipped_insufficient_funds",
+            "availableAtEvaluation": 0
+          }
+        ],
+        "remainderMinor": 0,
+        "overallStatus": "partially_completed"
+      }
+    },
+    {
+      "name": "rounding_floor",
+      "description": "Percent amounts floor to integer minor units; sum never exceeds salary. 33.33% of 100001 kobo = 33330.",
+      "salaryMinor": 100001,
+      "currency": "NGN",
+      "rules": [
+        {
+          "name": "P1",
+          "method": "percentage",
+          "value": 3333,
+          "priority": 1,
+          "createdSeq": 1
+        },
+        {
+          "name": "P2",
+          "method": "percentage",
+          "value": 3333,
+          "priority": 2,
+          "createdSeq": 2
+        },
+        {
+          "name": "P3",
+          "method": "percentage",
+          "value": 3333,
+          "priority": 3,
+          "createdSeq": 3
+        }
+      ],
+      "expected": {
+        "allocations": [
+          {
+            "rule": "P1",
+            "requested": 33330,
+            "allocated": 33330,
+            "status": "allocated",
+            "availableAtEvaluation": 100001
+          },
+          {
+            "rule": "P2",
+            "requested": 33330,
+            "allocated": 33330,
+            "status": "allocated",
+            "availableAtEvaluation": 66671
+          },
+          {
+            "rule": "P3",
+            "requested": 33330,
+            "allocated": 33330,
+            "status": "allocated",
+            "availableAtEvaluation": 33341
+          }
+        ],
+        "remainderMinor": 11,
+        "overallStatus": "successful"
+      }
+    },
+    {
+      "name": "tie_break_by_creation",
+      "description": "Equal priority: earlier-created rule runs first.",
+      "salaryMinor": 5000000,
+      "currency": "NGN",
+      "rules": [
+        {
+          "name": "Created second",
+          "method": "fixed",
+          "value": 3000000,
+          "priority": 1,
+          "createdSeq": 2
+        },
+        {
+          "name": "Created first",
+          "method": "fixed",
+          "value": 3000000,
+          "priority": 1,
+          "createdSeq": 1
+        }
+      ],
+      "expected": {
+        "allocations": [
+          {
+            "rule": "Created first",
+            "requested": 3000000,
+            "allocated": 3000000,
+            "status": "allocated",
+            "availableAtEvaluation": 5000000
+          },
+          {
+            "rule": "Created second",
+            "requested": 3000000,
+            "allocated": 0,
+            "status": "skipped_insufficient_funds",
+            "availableAtEvaluation": 2000000
+          }
+        ],
+        "remainderMinor": 2000000,
+        "overallStatus": "partially_completed"
+      }
+    },
+    {
+      "name": "all_skipped",
+      "description": "Nothing fits: overall status failed, remainder == salary.",
+      "salaryMinor": 1000000,
+      "currency": "NGN",
+      "rules": [
+        {
+          "name": "Big",
+          "method": "fixed",
+          "value": 2000000,
+          "priority": 1,
+          "createdSeq": 1
+        },
+        {
+          "name": "Bigger",
+          "method": "fixed",
+          "value": 3000000,
+          "priority": 2,
+          "createdSeq": 2
+        }
+      ],
+      "expected": {
+        "allocations": [
+          {
+            "rule": "Big",
+            "requested": 2000000,
+            "allocated": 0,
+            "status": "skipped_insufficient_funds",
+            "availableAtEvaluation": 1000000
+          },
+          {
+            "rule": "Bigger",
+            "requested": 3000000,
+            "allocated": 0,
+            "status": "skipped_insufficient_funds",
+            "availableAtEvaluation": 1000000
+          }
+        ],
+        "remainderMinor": 1000000,
+        "overallStatus": "failed"
+      }
+    },
+    {
+      "name": "exact_fit_zero_remainder",
+      "description": "Rules consume the salary exactly.",
+      "salaryMinor": 9000000,
+      "currency": "NGN",
+      "rules": [
+        {
+          "name": "A",
+          "method": "fixed",
+          "value": 4500000,
+          "priority": 1,
+          "createdSeq": 1
+        },
+        {
+          "name": "B",
+          "method": "percentage",
+          "value": 5000,
+          "priority": 2,
+          "createdSeq": 2
+        }
+      ],
+      "expected": {
+        "allocations": [
+          {
+            "rule": "A",
+            "requested": 4500000,
+            "allocated": 4500000,
+            "status": "allocated",
+            "availableAtEvaluation": 9000000
+          },
+          {
+            "rule": "B",
+            "requested": 4500000,
+            "allocated": 4500000,
+            "status": "allocated",
+            "availableAtEvaluation": 4500000
+          }
+        ],
+        "remainderMinor": 0,
+        "overallStatus": "successful"
+      }
+    }
+  ]
+}

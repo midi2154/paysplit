@@ -1,0 +1,190 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Camera, CameraOff, Check, RefreshCw, Upload } from 'lucide-react';
+import { Button } from './ui';
+
+export function SelfieCapture({ onChange }: { onChange: (base64: string | null) => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [mode, setMode] = useState<'idle' | 'camera' | 'preview' | 'error'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  };
+
+  useEffect(() => () => stopCamera(), []);
+
+  const startCamera = async () => {
+    setError(null);
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera is not available in this browser.');
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setMode('camera');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message.includes('Permission')
+            ? 'Camera permission was denied. Allow camera access or upload a selfie instead.'
+            : err.message
+          : 'Could not start the camera. Upload a selfie instead.',
+      );
+      setMode('error');
+    }
+  };
+
+  const capture = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const size = Math.min(video.videoWidth || 720, video.videoHeight || 720);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const sx = ((video.videoWidth || size) - size) / 2;
+    const sy = ((video.videoHeight || size) - size) / 2;
+    context.drawImage(video, sx, sy, size, size, 0, 0, size, size);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+    const base64 = dataUrl.split(',')[1] ?? '';
+    setPreview(dataUrl);
+    onChange(base64);
+    stopCamera();
+    setMode('preview');
+  };
+
+  const readFile = (file: File) => {
+    if (file.size > 6 * 1024 * 1024) {
+      setError('Choose an image under 6 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      const image = new Image();
+      image.onload = () => {
+        const size = Math.min(image.width, image.height, 960);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        context.drawImage(
+          image,
+          (image.width - size) / 2,
+          (image.height - size) / 2,
+          size,
+          size,
+          0,
+          0,
+          size,
+          size,
+        );
+        const compressed = canvas.toDataURL('image/jpeg', 0.86);
+        setPreview(compressed);
+        onChange(compressed.split(',')[1] ?? '');
+        stopCamera();
+        setMode('preview');
+        setError(null);
+      };
+      image.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div>
+      <div className="relative overflow-hidden rounded-2xl border border-ink-950/10 bg-ink-950">
+        {mode === 'preview' && preview ? (
+          <img src={preview} alt="Your captured selfie" className="aspect-square w-full object-cover" />
+        ) : mode === 'camera' ? (
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            aria-label="Live camera preview"
+            className="aspect-square w-full scale-x-[-1] object-cover"
+          />
+        ) : (
+          <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 bg-mist-100 p-6 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-ink-600 shadow-sm">
+              {mode === 'error' ? <CameraOff className="h-6 w-6" /> : <Camera className="h-6 w-6" />}
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-ink-900">
+                {mode === 'error' ? 'Camera unavailable' : 'Take a selfie'}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-600">
+                Good light, face centred, no hat or sunglasses. Used only for the provider match.
+              </p>
+            </div>
+          </div>
+        )}
+        {mode === 'camera' ? (
+          <div className="absolute inset-x-0 bottom-3 flex justify-center">
+            <Button type="button" size="sm" onClick={capture} icon={<Camera className="h-4 w-4" />}>
+              Capture
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        {mode === 'preview' ? (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setPreview(null);
+                onChange(null);
+                setMode('idle');
+              }}
+              icon={<RefreshCw className="h-4 w-4" />}
+            >
+              Retake
+            </Button>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700">
+              <Check className="h-3.5 w-3.5" /> Selfie captured
+            </span>
+          </>
+        ) : (
+          <>
+            {mode !== 'camera' ? (
+              <Button type="button" variant="secondary" size="sm" onClick={startCamera} icon={<Camera className="h-4 w-4" />}>
+                Use camera
+              </Button>
+            ) : null}
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-ink-950/10 bg-white px-3 text-sm font-semibold text-ink-900 hover:bg-mist-100">
+              <Upload className="h-4 w-4" /> Upload photo
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="user"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) readFile(file);
+                }}
+              />
+            </label>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

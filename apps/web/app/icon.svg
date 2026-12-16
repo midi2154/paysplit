@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PaySplit">
+  <rect width="64" height="64" rx="16" fill="#07120f"/>
+  <path d="M14 46 27 20l9 17 14-23" fill="none" stroke="#68d6a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 34h9M41 46h11" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+</svg>

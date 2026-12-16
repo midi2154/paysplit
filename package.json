@@ -1,0 +1,43 @@
+{
+  "name": "paysplit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PaySplit — automated salary splitting with a double-entry ledger",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @paysplit/api\" \"npm run dev -w @paysplit/web\"",
+    "build": "npm run build -w @paysplit/shared && npm run build -w @paysplit/api && npm run build -w @paysplit/web",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck -w @paysplit/shared && npm run typecheck -w @paysplit/api && npm run typecheck -w @paysplit/web",
+    "test": "npm run test -w @paysplit/api",
+    "test:watch": "npm run test:watch -w @paysplit/api",
+    "db:generate": "npm run db:generate -w @paysplit/api",
+    "db:migrate": "npm run db:migrate -w @paysplit/api",
+    "db:start": "npm run db:start -w @paysplit/api",
+    "db:stop": "npm run db:stop -w @paysplit/api",
+    "seed:demo": "npm run seed:demo -w @paysplit/api",
+    "seed:admin": "npm run seed:admin -w @paysplit/api",
+    "ledger:verify": "npm run ledger:verify -w @paysplit/api",
+    "openapi:export": "npm run openapi:export -w @paysplit/api",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run ledger:verify"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.4.2",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.1"
+  }
+}

@@ -1,0 +1,171 @@
+# Dojah Inc
+
+- [What do you want to do?](https://docs.dojah.io/get-started.md): Find the task you need across the dashboard and the API — start typing, or browse by area.
+- [Dojah API reference](https://docs.dojah.io/api-reference/get-started/introduction.md): Dojah API reference — verify identities and prevent fraud across Africa with a REST API, Widget SDKs, and no-code hosted flows.
+- [Quickstart](https://docs.dojah.io/api-reference/get-started/quickstart.md): Make your first Dojah API call in minutes — get your keys, hit a sandbox endpoint with test data, or drop in the hosted widget.
+- [Environments](https://docs.dojah.io/api-reference/get-started/environments.md): Dojah sandbox vs production — base URLs, what each returns, and the checklist for going live.
+- [Authentication](https://docs.dojah.io/api-reference/get-started/authentication.md): Authenticate Dojah API requests with your AppId and secret key — key types, headers, the Bearer gotcha, and keeping secrets safe.
+- [Sandbox & test data](https://docs.dojah.io/api-reference/get-started/sandbox-test-data.md): Test Dojah end-to-end in the sandbox — mock responses, the test OTP, no wallet charges, and moving to production.
+- [Errors & status codes](https://docs.dojah.io/api-reference/core-concepts/errors-status-codes.md): Every Dojah API status code explained — 400, 401, 402, 424, 429 and more — plus how to handle each.
+- [Webhooks & signatures](https://docs.dojah.io/api-reference/core-concepts/webhooks-signatures.md): Receive real-time Dojah events, subscribe to services, and verify webhook authenticity with HMAC SHA256 signatures.
+- [Wallet & billing](https://docs.dojah.io/api-reference/core-concepts/wallet-billing.md): How Dojah billing works — a prepaid pay-as-you-go wallet, the 402 low-balance response, and checking your balance.
+- [File links & expiry](https://docs.dojah.io/api-reference/core-concepts/file-links-expiry.md): File URLs returned by Dojah (selfies, documents) are temporary and expire within about an hour — copy them to your own storage.
+- [Verification statuses](https://docs.dojah.io/api-reference/core-concepts/verification-statuses.md): What each Dojah verification status means — Ongoing, Pending, Completed, Failed, and Abandoned — across the verification lifecycle.
+- [Glossary](https://docs.dojah.io/api-reference/core-concepts/glossary.md): Common Dojah terms in one place — authentication, verification, business checks, fraud signals and platform mechanics, defined plainly.
+- [How hosted flows work](https://docs.dojah.io/api-reference/hosted-flows-easyonboard/how-hosted-flows-work.md): How Dojah EasyOnboard hosted flows work — build a verification flow in the dashboard, embed the widget, and receive the result.
+- [Launch a flow — web widget](https://docs.dojah.io/api-reference/hosted-flows-easyonboard/launch-a-flow.md): Embed the Dojah Connect web widget — load the script, initialize with your keys and widget_id, and handle the callbacks.
+- [Verification link](https://docs.dojah.io/api-reference/hosted-flows-easyonboard/verification-link.md): Start an EasyOnboard session from your server, send the user a hosted link with the returned ucode, and fetch the result by reference ID.
+- [Integrate Vouch](https://docs.dojah.io/api-reference/hosted-flows-easyonboard/integrate-vouch.md): Let an end user grant your app access to an identity they already hold — publish a Vouch flow in EasyOnboard, launch it with the KYC widget, and exchange the share code for claims.
+- [Flow results & webhooks](https://docs.dojah.io/api-reference/hosted-flows-easyonboard/flow-results-webhooks.md): Receive hosted-flow results the right way — client callbacks for UX, webhooks for the authoritative outcome, confirmed via reference_id.
+- [Lookup NIN](https://docs.dojah.io/api-reference/individual-verification/nigeria/lookup-nin.md): Look up a Nigerian National Identity Number (NIN) and return the holder's identity record.
+- [Lookup NIN Slip](https://docs.dojah.io/api-reference/individual-verification/nigeria/nin-slip.md): Fetch a person's NIN slip data and identity record from NIMC using their National Identity Number.
+- [Advanced NIN Lookup](https://docs.dojah.io/api-reference/individual-verification/nigeria/advanced-nin.md): A richer NIN lookup — the standard identity data plus birth, residence, origin and next-of-kin details, for compliance and risk.
+- [Premium NIN Lookup](https://docs.dojah.io/api-reference/individual-verification/nigeria/premium-nin.md): The fullest NIN record — everything Advanced returns plus demographics, profession, next of kin, previous details, and the holder's signature.
+- [Lookup BVN](https://docs.dojah.io/api-reference/individual-verification/nigeria/lookup-bvn.md): Look up a Nigerian Bank Verification Number (BVN) and return the holder's record.
+- [Validate BVN](https://docs.dojah.io/api-reference/individual-verification/nigeria/validate-bvn.md): Match a name and date of birth against a BVN record and get per-field confidence scores.
+- [Verify BVN or NIN with a selfie](https://docs.dojah.io/api-reference/individual-verification/nigeria/bvn-nin-selfie.md): Match a selfie against the photo on file for a Nigerian BVN or NIN, and pull the identity record in the same call.
+- [Phone number](https://docs.dojah.io/api-reference/individual-verification/nigeria/phone-number.md): Look up the identity linked to a Nigerian phone number.
+- [Age & identity verification](https://docs.dojah.io/api-reference/individual-verification/nigeria/age-identity-verification.md): Verify a person's age and identity in one call using their phone number, account number, or BVN.
+- [Lookup Ghana Card](https://docs.dojah.io/api-reference/individual-verification/ghana/ghana-card.md): Verify a Ghana Card (national ID) and fetch the holder's details from the national identity database.
+- [Advanced Ghana Card](https://docs.dojah.io/api-reference/individual-verification/ghana/advanced-ghana-card.md): Look up a Ghana Card and match a selfie against the photo on the national identity record in the same call.
+- [Lookup Ghana Passport](https://docs.dojah.io/api-reference/individual-verification/ghana/passport.md): Verify a Ghanaian international passport and fetch the holder's details from the immigration database.
+- [Validate a Ghana Digital Address](https://docs.dojah.io/api-reference/individual-verification/ghana/digital-address.md): Validate a Ghana digital address (GhanaPost GPS code) and return its location details.
+- [Lookup Kenya National ID](https://docs.dojah.io/api-reference/individual-verification/kenya/national-id.md): Verify a Kenyan national ID number and fetch the holder's details from the national database.
+- [Lookup Kenya Passport](https://docs.dojah.io/api-reference/individual-verification/kenya/passport.md): Verify a Kenyan international passport and fetch the holder's details from the immigration database.
+- [Lookup Kenya KRA PIN](https://docs.dojah.io/api-reference/individual-verification/kenya/kra-pin.md): Verify a Kenya Revenue Authority (KRA) PIN and return the taxpayer's registration and obligation details.
+- [Lookup Uganda NIN](https://docs.dojah.io/api-reference/individual-verification/uganda/nin.md): Verify a Ugandan National Identification Number (NIN) and fetch the holder's details from the NIRA database.
+- [Lookup Uganda Voter ID](https://docs.dojah.io/api-reference/individual-verification/uganda/voter-id.md): Verify a Ugandan voter and return their polling details from the electoral register.
+- [Lookup Uganda Telco Subscriber](https://docs.dojah.io/api-reference/individual-verification/uganda/telco-subscriber.md): Verify a Ugandan mobile phone subscriber's registered name against the telco database.
+- [Lookup South Africa National ID](https://docs.dojah.io/api-reference/individual-verification/south-africa/national-id.md): Verify a South African national ID number and fetch the holder's details from the Home Affairs database.
+- [Lookup Angola National ID](https://docs.dojah.io/api-reference/individual-verification/angola/national-id.md): Verify an Angolan national ID number and return the holder's name and registration status.
+- [Lookup Zambia NRC](https://docs.dojah.io/api-reference/individual-verification/zambia/national-id.md): Verify a Zambian National Registration Card (NRC) and return the taxpayer's status and TPIN.
+- [Lookup Zimbabwe National ID](https://docs.dojah.io/api-reference/individual-verification/zimbabwe/national-id.md): Verify a Zimbabwean national ID number and return the holder's civil-registry record.
+- [Zimbabwe Credit Check (FCB)](https://docs.dojah.io/api-reference/individual-verification/zimbabwe/credit-check.md): Run an FCB credit check for a Zimbabwean individual and return their credit score and status.
+- [Canada eKYC](https://docs.dojah.io/api-reference/individual-verification/canada/ekyc.md): Verify a Canadian individual against credit-reference and telephony data sources and return a match decision.
+- [United Kingdom eKYC](https://docs.dojah.io/api-reference/individual-verification/united-kingdom/ekyc.md): Verify a UK individual against multiple identity data sources and return an aggregated match result.
+- [Lookup CAC](https://docs.dojah.io/api-reference/business-verification/lookup-cac.md): Verify a Nigerian company with its CAC registration (RC) number — confirm its name, status, registration details, and (advanced) its directors and shareholders.
+- [Lookup CAC Affiliate](https://docs.dojah.io/api-reference/business-verification/lookup-cac-affiliate.md): Find the CAC companies a person is affiliated with, and the roles they hold on a given RC number.
+- [Lookup TIN](https://docs.dojah.io/api-reference/business-verification/lookup-tin.md): Look up a Nigerian company's Tax Identification Number (TIN) from its CAC registration (RC) number.
+- [Global business search](https://docs.dojah.io/api-reference/business-verification/global-business-search.md): Search global commercial registries for a company by name.
+- [Lookup Kenya Business](https://docs.dojah.io/api-reference/business-verification/lookup-kenya-business.md): Verify a Kenyan business by its registration number and retrieve its company name, status, registration details, directors and shareholders.
+- [Lookup Zambia Business](https://docs.dojah.io/api-reference/business-verification/lookup-zambia-business.md): Verify a Zambian business by its registration number and name, and retrieve its registered company details and nature of business.
+- [Create Collection](https://docs.dojah.io/api-reference/face-auth/collections/create-collection.md): Create a face collection to group enrolled faces for 1:1 authentication and 1:N search.
+- [Fetch Collections](https://docs.dojah.io/api-reference/face-auth/collections/fetch-collections.md): List every face collection on your app.
+- [Fetch Single Collection](https://docs.dojah.io/api-reference/face-auth/collections/fetch-single-collection.md): Retrieve one face collection by collection_id.
+- [Delete Collection](https://docs.dojah.io/api-reference/face-auth/collections/delete-collection.md): Delete a face collection and the faces enrolled in it.
+- [Fetch Faces of a Collection](https://docs.dojah.io/api-reference/face-auth/collections/fetch-faces.md): List the faces enrolled in a collection.
+- [Enroll User](https://docs.dojah.io/api-reference/face-auth/enroll-user.md): Enroll a face into a collection so you can authenticate (1:1) or search (1:N) against it later.
+- [Authenticate User (1:1)](https://docs.dojah.io/api-reference/face-auth/authenticate-user.md): Match a live face against one enrolled subject in a collection.
+- [Search User (1:N)](https://docs.dojah.io/api-reference/face-auth/search-user.md): Search a collection for enrolled faces that match a live face.
+- [Face Compare](https://docs.dojah.io/api-reference/face-auth/face-compare.md): Compare two face images and return a match score — no enrollment required.
+- [Face - Doc Compare](https://docs.dojah.io/api-reference/face-auth/face-doc-compare.md): Match a selfie against a government-issued photo ID and return a match score, quality flags, and the detected ID type.
+- [Liveness Check](https://docs.dojah.io/api-reference/face-auth/liveness-check.md): Detect whether a selfie image is of a real, live person — and read face attributes like age range, gender, emotion, and image quality.
+- [Analyse an identity document](https://docs.dojah.io/api-reference/document-analysis/document-analysis.md): Analyse an ID document — passport, driver's licence, national ID — for authenticity and extract every field, across 11,000+ document types in 200 countries.
+- [Generic OCR](https://docs.dojah.io/api-reference/document-analysis/generic-ocr.md): Run OCR on any image with the Dojah Generic OCR service and get back the raw text it contains, line by line.
+- [Utility Bill analysis](https://docs.dojah.io/api-reference/document-analysis/utility-bill.md): Extract the name, address, provider and issue date from a utility bill, and check whether the bill is recent, with the Dojah Document Analysis API.
+- [Analyse a business document](https://docs.dojah.io/api-reference/document-analysis/business-document.md): Analyse a business registration certificate or other business document and extract its registration number, legal name, entity type and registered address.
+- [Verify an individual's address](https://docs.dojah.io/api-reference/address-verification/individual-address.md): Submit and retrieve a Nigerian individual address verification — an async POST that returns a reference_id you poll for the agent-visited result.
+- [Verify a business address](https://docs.dojah.io/api-reference/address-verification/business-address.md): Submit and retrieve a Nigerian business address verification — an async POST that returns a reference_id you poll for the result.
+- [Fetch address verification data](https://docs.dojah.io/api-reference/address-verification/fetch-address-verification-data.md): Fetch the result of a submitted address verification using its reference ID.
+- [Location reverse geocoding](https://docs.dojah.io/api-reference/address-verification/location-reverse-geocoding.md): Convert a latitude and longitude coordinate into a structured street address.
+- [AML screening](https://docs.dojah.io/api-reference/aml-background/aml-screening.md): Screen an individual against global PEP, sanctions, warning and adverse-media lists. Match details come back on the same response.
+- [Business AML screening](https://docs.dojah.io/api-reference/aml-background/business-screening.md): Screen a business against sanctions, watchlists, PEP and adverse media. Match details come back on the same response.
+- [User Screening](https://docs.dojah.io/api-reference/fraud-risk/user-screening.md): Screen a user by name, date of birth, email, phone and IP against AML, phone, email and IP-risk signals before onboarding.
+- [Email Check](https://docs.dojah.io/api-reference/fraud-risk/email-check.md): Submit an email address to receive a risk profile — reputation, breach exposure, disposable-email detection, domain analysis and deliverability signals.
+- [IP Screening](https://docs.dojah.io/api-reference/fraud-risk/ip-screening.md): Submit an IP address to receive a risk profile — blacklist score, geolocation, and proxy or VPN detection for fraud and access decisions.
+- [Phone Check](https://docs.dojah.io/api-reference/fraud-risk/phone-check.md): Screen a phone number for fraud risk — carrier, country, and fraud signals before you onboard or approve high-value actions.
+- [EasyAuthentication](https://docs.dojah.io/api-reference/easyauthentication.md): Re-authenticate returning users with a liveness check — register a liveness record, then match new captures against it with the EasyAuthentication widget.
+- [Send Events](https://docs.dojah.io/api-reference/easydetect/send-events.md): Push banking, payment, or onboarding events to Dojah EasyDetect and get a real-time Allow, Block, or Review verdict from rules, behaviour, and ML.
+- [Backfill Events](https://docs.dojah.io/api-reference/easydetect/backfill-events.md): Upload historical banking, payment, or onboarding events to Dojah EasyDetect so fraud models learn normal behaviour before you switch to real-time scoring.
+- [Resolve NUBAN](https://docs.dojah.io/api-reference/financial-credit/resolve-nuban.md): Resolve a Nigerian NUBAN account number to the registered account holder's name with the Dojah API — pass an account number and bank code.
+- [NUBAN KYC status](https://docs.dojah.io/api-reference/financial-credit/nuban-kyc-status.md): Check the KYC status and identity details tied to a Nigerian bank account (NUBAN).
+- [Fetch Banks](https://docs.dojah.io/api-reference/financial-credit/fetch-banks.md): Fetch the list of supported Nigerian banks and their bank codes with the Dojah API — use the codes for NUBAN resolution and statement analysis.
+- [Account Statement Analysis](https://docs.dojah.io/api-reference/financial-credit/account-statement.md): Analyse a customer's bank-statement PDF with the Dojah API — upload the statement to get an account ID, then fetch income, expense and cash-flow insight.
+- [Credit Score & Credit Summary](https://docs.dojah.io/api-reference/financial-credit/credit-score.md): Pull a Nigerian customer's credit profile by BVN with the Dojah API — a FICO-style credit score with rating, or a full multi-bureau credit summary.
+- [Credit summary](https://docs.dojah.io/api-reference/financial-credit/credit-bureau.md): Pull a consolidated credit report for a customer from the Nigerian credit bureaus using their BVN.
+- [Send OTP](https://docs.dojah.io/api-reference/messaging/send-otp.md): Send a one-time passcode over SMS, WhatsApp, voice, or email with the Dojah Messaging API, then validate it with the returned reference_id.
+- [Validate OTP](https://docs.dojah.io/api-reference/messaging/validate-otp.md): Confirm a one-time passcode against the reference_id returned by Send OTP with the Dojah Messaging API.
+- [Send SMS](https://docs.dojah.io/api-reference/messaging/send-sms.md): Send a plain text message over SMS or WhatsApp to one or more recipients with the Dojah Messaging API.
+- [Message Status](https://docs.dojah.io/api-reference/messaging/message-status.md): Check the delivery status of a message using its message_id with the Dojah Messaging API.
+- [Register a Sender ID](https://docs.dojah.io/api-reference/messaging/sender-id.md): Register a custom SMS sender ID and fetch the sender IDs registered on your app.
+- [Buy Airtime](https://docs.dojah.io/api-reference/airtime-data/buy-airtime.md): Send airtime to any mobile number across all major networks in a single Dojah API call.
+- [Get wallet balance](https://docs.dojah.io/api-reference/wallet-utilities/get-balance.md): Fetch your Dojah wallet balance — a simple GET that returns the funds available to your app, so you can monitor spend and avoid 402 errors.
+- [States & LGAs](https://docs.dojah.io/api-reference/wallet-utilities/states-lgas.md): Nigerian geography lookups — fetch all states, then the Local Government Areas within a state. For address forms, validation, and location-based logic.
+- [List verifications](https://docs.dojah.io/api-reference/verifications/list-verifications.md): Retrieve a paginated list of every verification run on your account, with optional search, date, and status filters.
+- [Get verification](https://docs.dojah.io/api-reference/verifications/get-verification.md): Fetch the complete result of a single verification — by reference ID for EasyOnboard, or by authentication ID for Easy Authentication.
+- [Subscribe to a webhook](https://docs.dojah.io/api-reference/webhook-management/subscribe.md): Register a callback URL so Dojah POSTs verification, SMS, address, and AML events to your server in real time.
+- [Fetch webhook subscriptions](https://docs.dojah.io/api-reference/webhook-management/fetch-subscriptions.md): List every webhook registered for your Dojah app — callback URL, service, environment, and last delivery status.
+- [Delete a webhook subscription](https://docs.dojah.io/api-reference/webhook-management/delete-subscription.md): Remove a webhook subscription by service name to stop Dojah from delivering its events.
+- [Choosing an SDK](https://docs.dojah.io/api-reference/widget-sdks/choosing-an-sdk.md): Pick between Dojah's widget SDKs, which render the hosted verification UI inside your app, and the API clients that call the REST endpoints from your server.
+- [Web (JavaScript)](https://docs.dojah.io/api-reference/widget-sdks/web-javascript.md): Drop Dojah's hosted verification flow into any web page with the Connect widget — a single script tag, no framework required.
+- [React](https://docs.dojah.io/api-reference/widget-sdks/react.md): Launch Dojah's hosted verification flow inside a React app with the Dojah React SDK.
+- [React Native](https://docs.dojah.io/api-reference/widget-sdks/react-native.md): Launch Dojah's verification flow in a React Native app — with the bare CLI package or the Expo package, including EAS Build for iOS without Xcode.
+- [Flutter](https://docs.dojah.io/api-reference/widget-sdks/flutter.md): Launch Dojah's verification flow in a Flutter app with the dojah_kyc_sdk_flutter package.
+- [iOS (Swift)](https://docs.dojah.io/api-reference/widget-sdks/ios-swift.md): Present Dojah's verification flow in an iOS app with the Dojah Swift SDK, added through Swift Package Manager.
+- [Android (Kotlin)](https://docs.dojah.io/api-reference/widget-sdks/android-kotlin.md): Launch Dojah's verification flow in an Android app with the Dojah Android SDK, distributed via JitPack. Minimum SDK 21.
+- [Theming in EasyOnboard](https://docs.dojah.io/api-reference/widget-sdks/theming-in-easyonboard.md)
+- [PHP](https://docs.dojah.io/api-reference/api-clients/php.md): Call the Dojah REST API from PHP with the konfig/dojah-php-sdk client, which wraps authentication and every endpoint group.
+- [Java](https://docs.dojah.io/api-reference/api-clients/java.md): Call the Dojah REST API from a JVM backend with the Dojah Java client — Java 8 and above, via Maven or Gradle.
+- [Python](https://docs.dojah.io/api-reference/api-clients/python.md): Call the Dojah REST API from Python 3.6+ with the official Dojah client, using your secret key server-side.
+- [Go](https://docs.dojah.io/api-reference/api-clients/go.md): Call the Dojah REST API from Go with the official Dojah client — server-side, with authentication handled for you.
+- [TypeScript](https://docs.dojah.io/api-reference/api-clients/typescript.md): Call the Dojah REST API from Node.js or TypeScript with the typed Dojah client.
+- [Create your account](https://docs.dojah.io/dashboard-guide/getting-started/create-your-account.md): Signing up takes a couple of minutes. Fill in a short form, confirm your email, set a password — and you’re in the dashboard, ready to explore.
+- [Compliance](https://docs.dojah.io/dashboard-guide/getting-started/compliance.md): Submit your business details so Dojah can approve your account to go live. It’s the first thing to do once you’re inside the dashboard.
+- [Getting around the dashboard](https://docs.dojah.io/dashboard-guide/getting-started/getting-around-the-dashboard.md): A quick tour of the two things that are always on screen — the top bar you’ll use everywhere, and the sidebar that organizes every feature.
+- [Fund your wallet](https://docs.dojah.io/dashboard-guide/getting-started/fund-your-wallet.md): Live verifications are charged to your Dojah wallet. Add funds to keep them running, and turn on auto top-up so you never run dry.
+- [Dashboard](https://docs.dojah.io/dashboard-guide/home/dashboard.md): Your home screen — a snapshot of your account, with quick links to everything else.
+- [Fraud Signals](https://docs.dojah.io/dashboard-guide/home/fraud-signals.md): See how the people you verify compare across the wider Dojah network — advisory signals that help you spot risk.
+- [Dojah Intelligence](https://docs.dojah.io/dashboard-guide/home/fraud-signals/dojah-intelligence.md): Network signals — how the identities you verify compare across the wider Dojah network.
+- [My Signals](https://docs.dojah.io/dashboard-guide/home/fraud-signals/my-signals.md): The fraud signals raised by your own verifications and workflows, over the period you choose.
+- [Customers](https://docs.dojah.io/dashboard-guide/home/customers.md): A directory of everyone you’ve verified, in one searchable place.
+- [Individual Verification](https://docs.dojah.io/dashboard-guide/verify/individual-verification.md): Verify and manage individual identities across multiple countries — government ID lookups, address checks, credit reports, AML screening, and document analysis, one at a time or in bulk.
+- [Business Verification](https://docs.dojah.io/dashboard-guide/verify/business-verification.md): Verify and manage business entities and corporate registrations — CAC lookups, directors and shareholders, global company checks, AML screening, and document analysis, one at a time or in bulk.
+- [Face Authentication](https://docs.dojah.io/dashboard-guide/verify/face-authentication.md): Check who someone is by looking at their face, and keep a record of every check your business makes.
+- [EasyOnboard](https://docs.dojah.io/dashboard-guide/workflows/easyonboard.md): Build no-code customer onboarding flows — assemble the verification steps you need in a visual builder, share a hosted link or embed the SDK, and review every session in one place.
+- [Overview](https://docs.dojah.io/dashboard-guide/workflows/easyonboard/overview.md): Track how your onboarding is performing — conversion, status and country distribution, top failure reasons, and where users drop off.
+- [Workflows](https://docs.dojah.io/dashboard-guide/workflows/easyonboard/workflows.md): Create and edit reusable onboarding flows in the no-code builder — branding, verification steps, fraud rules, settings, and integration.
+- [Verifications](https://docs.dojah.io/dashboard-guide/workflows/easyonboard/verifications.md): Every session users have run through your workflows, with its status, submitted data, per-step results, and cost.
+- [Verification link](https://docs.dojah.io/dashboard-guide/workflows/easyonboard/verification-link.md): Generate a personal EasyOnboard link for one person from Verifications, then share it so they can complete the check.
+- [Retry a verification](https://docs.dojah.io/dashboard-guide/workflows/easyonboard/retry.md): Recover an EasyOnboard session that is Pending because a government check, such as NIN or BVN, was temporarily unavailable.
+- [EasyAuthentication](https://docs.dojah.io/dashboard-guide/workflows/easyauthentication.md): Re-authenticate returning users in seconds — build auth flows using OTP, PIN, biometrics, or magic links, then monitor every authentication and the customers behind them.
+- [Overview](https://docs.dojah.io/dashboard-guide/workflows/easyauthentication/overview.md): Monitor authentication performance across all your flows — success rate, attempts over time, and recent authentications.
+- [AuthFlows](https://docs.dojah.io/dashboard-guide/workflows/easyauthentication/authflows.md): Pair an authentication method — OTP, PIN, biometric, or magic link — with a delivery channel, then brand and publish it.
+- [Authentications](https://docs.dojah.io/dashboard-guide/workflows/easyauthentication/authentications.md): Every authentication attempt, with its status, the liveness match behind it, and device and IP detail.
+- [Customers](https://docs.dojah.io/dashboard-guide/workflows/easyauthentication/customers.md): Everyone who has authenticated through your flows, with their registered liveness and authentication history.
+- [EasyDetect](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect.md): Real-time fraud detection and risk scoring — build detection flows, score every event as it happens, review the ones that look risky, and watch risk build up per customer.
+- [Overview](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect/overview.md): Your fraud dashboard — total events, active cases, blocked events, pass rate, and the rules firing most often.
+- [Profiles](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect/profiles.md): One customer’s aggregated risk — a score and tier built up from every event they’ve generated.
+- [Cases](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect/cases.md): Events flagged for human review — work them with AI assistance or resolve them manually.
+- [Events](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect/events.md): Every action you sent to EasyDetect, with the score it received, the rules that fired, and the decision returned.
+- [Flows](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect/flows.md): Reusable sets of rules applied to a kind of event, built in a visual Rule Builder with score thresholds you control.
+- [Configuration](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect/configuration.md): Global fraud-detection settings — your reporting entity details and the boundaries between risk tiers.
+- [Reporting](https://docs.dojah.io/dashboard-guide/fraud-risk/easydetect/reporting.md): Compliance-ready PDF reports built from your events, profiles, and cases — for internal audits and regulatory filings.
+- [Developers](https://docs.dojah.io/dashboard-guide/integrations/developers.md): Your integration hub — manage API keys and apps, create and revoke API tokens, and subscribe to webhooks, all in one place.
+- [API Status](https://docs.dojah.io/dashboard-guide/integrations/api-status.md): See the real-time health of every Dojah service — KYC, KYB, and messaging — with per-service status, recent uptime, and incident banners.
+- [Custom Lists](https://docs.dojah.io/dashboard-guide/integrations/custom-lists.md): Build reusable sets of values — countries, emails, phone numbers, IPs, BVNs, NINs — to block or monitor across your fraud prevention rules.
+- [Support](https://docs.dojah.io/dashboard-guide/account/support.md): Reach the Dojah team without leaving your dashboard — start a chat, attach what you need, and your conversation is waiting when you come back.
+- [Usage](https://docs.dojah.io/dashboard-guide/account/usage.md): Track every API call you make — volumes, success rates, costs, and where your traffic comes from.
+- [Billings](https://docs.dojah.io/dashboard-guide/account/billings.md): Everything money-related in one place — your wallet, payments, receipts, and transaction history all in one place.
+- [Settings](https://docs.dojah.io/dashboard-guide/account/settings.md): Manage your organization — your profile, your team and their access, security, notifications, and your activity records.
+- [Profile](https://docs.dojah.io/dashboard-guide/account/settings/profile.md): Your personal account details and security — name, email, phone, password, and two-factor authentication.
+- [Email Notifications](https://docs.dojah.io/dashboard-guide/account/settings/email-notifications.md): Choose which email alerts you and your team receive, so the right people stay informed without inbox noise.
+- [Team](https://docs.dojah.io/dashboard-guide/account/settings/team.md): Manage who has access to your organization — invite members, assign roles, and set per-module permissions.
+- [Enterprise Login](https://docs.dojah.io/dashboard-guide/account/settings/enterprise-login.md): Let team members sign in to Dojah with your company's identity provider — LDAP, SAML, or OIDC.
+- [Audit](https://docs.dojah.io/dashboard-guide/account/settings/audit.md): A record of every action taken in your account — who did what and when — filterable and exportable for reviews.
+- [Exports](https://docs.dojah.io/dashboard-guide/account/settings/exports.md): Request and download data exports — your lookup history, address verification records, and more.
+- [Messaging](https://docs.dojah.io/dashboard-guide/account/settings/messaging.md): A log of every SMS and WhatsApp message sent through Dojah, with its delivery status.
+- [Use cases](https://docs.dojah.io/use-cases.md): Verification stacks by industry — the same Dojah building blocks, ordered for what you are regulated for. Fintech, lending, crypto and betting.
+- [Fintech & Neobanks](https://docs.dojah.io/use-cases/fintech.md): The recommended Dojah verification stack for fintech and neobanks — government ID, biometrics, AML screening, and real-time transaction monitoring.
+- [Lending & Credit](https://docs.dojah.io/use-cases/lending.md): The recommended Dojah verification stack for lenders — BVN lookup, biometrics, credit bureau history, and AML screening before you disburse.
+- [Crypto & Web3](https://docs.dojah.io/use-cases/crypto.md): The recommended Dojah verification stack for exchanges and wallets — government ID, biometrics, sanctions screening, IP risk, and transaction monitoring.
+- [Betting & Gaming](https://docs.dojah.io/use-cases/betting.md): The recommended Dojah verification stack for betting and gaming — age and identity checks, biometrics, self-exclusion lists, and fraud signals at signup.
+- [Changelog](https://docs.dojah.io/changelog/all_updates.md): What's new across the Dojah API, SDKs, and dashboard.
+- [Changelog — 2026](https://docs.dojah.io/changelog/2026.md): Dojah product updates shipped in 2026.
+- [Changelog — 2025](https://docs.dojah.io/changelog/2025.md): Dojah product updates shipped in 2025.
+- [Changelog — 2024](https://docs.dojah.io/changelog/2024.md): Dojah product updates shipped in 2024.
+- [Changelog — 2023](https://docs.dojah.io/changelog/2023.md): Dojah product updates shipped in 2023.
+- [Status page](https://docs.dojah.io/changelog/status.md): Check the real-time operational status of Dojah's services.
+- [Get help with Dojah](https://docs.dojah.io/support.md): Four ways to reach Dojah — Help Centre, Slack community, technical support, and dashboard live chat — plus what to include so an integration issue can be traced quickly.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

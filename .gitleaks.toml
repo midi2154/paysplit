@@ -1,0 +1,18 @@
+title = "PaySplit secret scan"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documentation copies of provider examples, fixtures and test placeholders are not secrets."
+paths = [
+  '''docs/provider-docs/.*''',
+  '''apps/api/test/.*''',
+  '''.env.example''',
+  '''docs/openapi.json''',
+]
+regexes = [
+  '''hp_test_sk_test_secret_do_not_use''',
+  '''hp_test_sk_ci_placeholder''',
+  '''whsec_test_secret''',
+  '''whsec_ci_placeholder''',
+]
