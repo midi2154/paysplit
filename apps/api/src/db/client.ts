@@ -3,8 +3,11 @@ import postgres from 'postgres';
 import { config } from '../config.js';
 import { schema } from './schema.js';
 
+const needsSsl = /neon\.tech|sslmode=require/i.test(config.databaseUrl);
+
 export const sqlClient = postgres(config.databaseUrl, {
   max: config.databasePoolMax,
+  ...(needsSsl ? { ssl: 'require' as const } : {}),
   idle_timeout: 30,
   connect_timeout: 15,
   prepare: false,

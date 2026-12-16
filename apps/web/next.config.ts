@@ -5,15 +5,6 @@ const apiBase = process.env.API_PROXY_TARGET ?? 'http://localhost:4000';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@paysplit/shared'],
-  webpack(config) {
-    // The shared package is authored in TypeScript with NodeNext-style .js specifiers.
-    config.resolve.extensionAlias = {
-      ...(config.resolve.extensionAlias ?? {}),
-      '.js': ['.ts', '.tsx', '.js'],
-      '.jsx': ['.tsx', '.jsx'],
-    };
-    return config;
-  },
   async rewrites() {
     return [
       {

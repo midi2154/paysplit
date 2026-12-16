@@ -9,10 +9,14 @@ paths = [
   '''apps/api/test/.*''',
   '''.env.example''',
   '''docs/openapi.json''',
+  '''.github/workflows/ci.yml''',
+  '''apps/api/vitest.config.ts''',
+  '''apps/api/test/setup.ts''',
 ]
 regexes = [
   '''hp_test_sk_test_secret_do_not_use''',
   '''hp_test_sk_ci_placeholder''',
   '''whsec_test_secret''',
   '''whsec_ci_placeholder''',
+  '''hp_test_sk_[A-Za-z0-9_]{0,40}(test|ci)[A-Za-z0-9_]*''',
 ]

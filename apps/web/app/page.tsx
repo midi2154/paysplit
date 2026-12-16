@@ -243,7 +243,7 @@ export default function LandingPage() {
                   <div key={name} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
                     <div>
                       <p className="text-sm font-semibold">{name}</p>
-                      <p className="text-xs text-white/45">{rule}</p>
+                      <p className="text-xs text-white/65">{rule}</p>
                     </div>
                     <span className="text-sm font-semibold tabular-nums">{amount}</span>
                   </div>

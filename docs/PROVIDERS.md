@@ -20,6 +20,7 @@
 - Payout: `POST /v1/transfers` with `sourceWallet` = wallet reference; amount + fee leaves that wallet; failures/reversals return funds to it.
 - **Admin test pay-in:** `POST /v1/wallets/{wallet}/credits` moves money from our organisation balance into the customer's wallet, settles in-request, **no webhook** (response is confirmation). Docs describe this as the salary/earnings primitive. Requires an organisation test balance.
 - No provider API exists to simulate an incoming bank credit; real test bank credits use Monnify's Bank Simulator (manual, see webhooks doc). Our admin path uses credit-wallet instead (see DECISIONS).
+- **Test balance:** credit-wallet salary pay-ins and transfers debit the organisation's test balance. Fund it in the console before demoing. Reconciliation compares `wallet.balance.available + inTransit` with the ledger's provider holding.
 
 ### Transfers / banks / balances
 - `GET /v1/banks` — supported transfer banks + codes (cached a day).

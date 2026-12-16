@@ -14,6 +14,12 @@ function csvEscape(value: string): string {
   return value;
 }
 
+/** Prevent spreadsheet formula injection from user-controlled destination names. */
+function csvCell(value: string): string {
+  const text = String(value);
+  return csvEscape(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text);
+}
+
 function renderPdf(build: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 48, info: { Producer: 'PaySplit' } });
@@ -246,7 +252,7 @@ export class TransactionService {
           TRANSACTION_STATUS_LABELS[row.status],
           row.providerRef ?? '',
         ]
-          .map((value) => csvEscape(String(value)))
+          .map((value) => csvCell(String(value)))
           .join(','),
       );
     }

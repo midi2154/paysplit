@@ -139,6 +139,7 @@ export class SalaryService {
         email: {
           template: 'salary_received',
           data: { amount: input.amountMinor, reference: input.providerRef },
+          category: 'transactions',
         },
       });
     }
@@ -285,6 +286,7 @@ export class SalaryService {
         email: {
           template: 'salary_received',
           data: { amount: credit.amountMinor, reference: credit.providerRef },
+          category: 'transactions',
         },
       });
       await audit(tx, {

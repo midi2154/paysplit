@@ -10,7 +10,8 @@ import {
   verificationTokenFor,
 } from '../helpers/harness.js';
 import { db } from '../../src/db/client.js';
-import { users } from '../../src/db/schema.js';
+import { emailVerificationTokens, passwordResetTokens, sessions, users } from '../../src/db/schema.js';
+import { sha256 } from '../../src/application/crypto.js';
 
 let harness: Harness;
 
@@ -231,6 +232,79 @@ describe('authentication', () => {
       payload: { token, password: 'Another-Password-2026!', confirmPassword: 'Another-Password-2026!' },
     });
     expect(reuse.statusCode).toBe(400);
+  });
+
+  it('rejects expired email-verification, password-reset and session credentials', async () => {
+    // Expired verification token
+    const email = 'expired@example.com';
+    await register(email, '10.0.0.60');
+    const token = await verificationTokenFor(email);
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    await db
+      .update(emailVerificationTokens)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(emailVerificationTokens.userId, user!.id));
+    const verify = await harness.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/verify-email',
+      payload: { token },
+    });
+    expect(verify.statusCode).toBe(400);
+
+    // Expired reset token
+    const seeded = await seedUser(harness, { email: 'expired-reset@example.com', password });
+    await harness.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/forgot-password',
+      payload: { email: seeded.email },
+      remoteAddress: '10.0.0.61',
+    });
+    const resetEmail = await latestEmail(seeded.email);
+    const resetToken = /reset-password\?token=([A-Za-z0-9_-]+)/.exec(resetEmail.html)![1]!;
+    await db
+      .update(passwordResetTokens)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(passwordResetTokens.userId, seeded.userId));
+    const reset = await harness.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/reset-password',
+      payload: { token: resetToken, password: 'Expired-Password-2026!', confirmPassword: 'Expired-Password-2026!' },
+    });
+    expect(reset.statusCode).toBe(400);
+
+    // Expired session
+    await db
+      .update(sessions)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(sessions.tokenHash, sha256(seeded.session.token)));
+    const me = await harness.app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: seeded.headers,
+    });
+    expect(me.statusCode).toBe(401);
+  });
+
+  it('only reflects the configured CORS origin', async () => {
+    const allowed = await harness.app.inject({
+      method: 'OPTIONS',
+      url: '/api/v1/auth/login',
+      headers: {
+        origin: 'http://localhost:3000',
+        'access-control-request-method': 'POST',
+      },
+    });
+    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+
+    const denied = await harness.app.inject({
+      method: 'OPTIONS',
+      url: '/api/v1/auth/login',
+      headers: {
+        origin: 'https://evil.example',
+        'access-control-request-method': 'POST',
+      },
+    });
+    expect(denied.headers['access-control-allow-origin']).toBeUndefined();
   });
 
   it('returns a consistent error envelope with a request id', async () => {

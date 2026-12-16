@@ -1,48 +1,97 @@
-# Human-only tasks (Claude Code cannot do these) — keep this file updated
+# Human-only tasks — current blockers and handoff
 
-> Status key: **[BLOCKER]** stops real-provider verification; **[DEPLOY]** needed for the live URL; **[SUBMISSION]** needed to submit.
-> Never paste secret values into chat or commit them. Put them only in local `.env` / host env settings.
+> Status: the product is built, tested and running locally. These are the steps only you can do
+> (accounts, credentials, deployment, recording). **Never paste secret values into chat or commit
+> them.** Put them only in local `.env` / host environment settings. I have not read `.env` and cannot
+> verify its contents.
 
-## Now — provider credentials & accounts
+## 1. Provider credentials — blocks live sandbox verification
 
-- [ ] **[BLOCKER] Create local `.env`** from `.env.example` and fill:
-  - `HEPAID_SECRET_KEY` (HePaid test secret key, `hp_test_sk_…`)
-  - `HEPAID_WEBHOOK_SECRET` (the `whsec_…` shown once when you create the webhook endpoint)
-  - `DOJAH_APP_ID`, `DOJAH_PUBLIC_KEY`, `DOJAH_SECRET_KEY` (Dojah sandbox app → Developers → Configuration)
+- [ ] Create/confirm local `.env` from `.env.example` and fill:
+  - `HEPAID_SECRET_KEY` (`hp_test_sk_…`, HePaid test console → Products → API keys)
+  - `HEPAID_WEBHOOK_SECRET` (`whsec_…`, shown once when the webhook endpoint is created)
+  - `DOJAH_APP_ID`, `DOJAH_SECRET_KEY` (Dojah sandbox app → Developers → Configuration)
   - `SMTP_PASSWORD` (ZeptoMail `emailapikey` password from the brief)
-  - Generate `SESSION_SECRET`, `JWT_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET` with `openssl rand -base64 48` (32 bytes for `FIELD_ENCRYPTION_KEY`).
-  - Tell me when the file exists and which providers are configured; I will verify with real calls without reading the values.
-- [ ] **[BLOCKER] HePaid webhook endpoint** in the HePaid console → Products → Webhooks → Add endpoint, mode **Test**:
-  - Local: run `cloudflared tunnel --url http://localhost:4000` (or ngrok) and register `https://<tunnel>/api/v1/webhooks/hepaid`.
-  - Production: register `https://<render-api-host>/api/v1/webhooks/hepaid`.
-  - Copy the one-time `whsec_…` into `HEPAID_WEBHOOK_SECRET`.
-- [ ] **[BLOCKER] HePaid test balance.** The admin pay-in path uses HePaid's real "Credit a wallet" salary API, which debits your organization's test balance. Fund it via the HePaid test console (or tell me the mechanism if the console only exposes a hosted-checkout top-up). Tell me the available test balance shown.
-- [ ] **[BLOCKER] Dojah sandbox app** created; confirm sandbox is enabled and the test identifiers work (`BVN 22222222222`, `NIN 70123456789`).
-- [ ] **[BLOCKER] ZeptoMail sender domain** `@talentnation.ai` verified; confirm the SMTP password is current.
-- [ ] **Rotate the HePaid/ZeptoMail credentials after the assessment** — they were shared in the brief document.
+  - Stable secrets: `SESSION_SECRET` (`openssl rand -base64 48`), `CRON_SECRET`
+    (`openssl rand -base64 32`), and `FIELD_ENCRYPTION_KEY` (`openssl rand -base64 32` — exactly 32 bytes).
+  - `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` (strong, local only).
+- [ ] Tell me when `.env` exists and which keys are set; I can then run `npm run hepaid:check` and the
+  real KYC/pay-in flow without reading the values.
+- [ ] **Rotate the HePaid/ZeptoMail credentials after the assessment** — they were shared in the brief.
 
-## Design & Figma
+### HePaid setup
 
-- [ ] **[BLOCKER for pixel fidelity]** Figma file access. Either add the Figma MCP server to Claude Code and open
-  https://www.figma.com/design/lvhOGOmnrBQYJDRNdbIP9D/PaySplit?node-id=1-8 , or export PNGs of the key screens into
-  `docs/design/` (dashboard, onboarding/KYC, rule builder, split history, wallets, beneficiaries, transactions, settings).
-  Until then I am building to the PRD's layout/content requirements and the described visual hierarchy.
+- [ ] Create a **Test-mode webhook endpoint**:
+  - Local: `cloudflared tunnel --url http://localhost:4000` (or ngrok), register
+    `https://<tunnel>/api/v1/webhooks/hepaid`, choose **Test** mode, copy `whsec_…`.
+  - Production: `https://<render-api-host>/api/v1/webhooks/hepaid`.
+  - Send the console **test ping** and confirm a 200 delivery.
+- [ ] **Fund the HePaid test balance.** Admin pay-ins use HePaid's real credit-wallet salary API;
+  payouts also debit the organisation balance. If the console exposes only hosted-checkout top-up, run
+  a test checkout once to fund the balance. Tell me the available balance; `GET /v1/balances` is
+  surfaced by `npm run hepaid:check`.
+- [ ] Confirm the sandbox supports **account-name lookup** (`GET /v1/banks/resolve`). Beneficiary
+  creation intentionally requires it. If test-mode has no lookup gateway, tell me and I will add a
+  documented manual-name fallback.
 
-## Deploy (live URL)
+### Dojah setup
 
-- [ ] **[DEPLOY]** Push the repo to a **public** GitHub repository.
-- [ ] **[DEPLOY]** Neon free Postgres → copy the pooled connection string into Render env `DATABASE_URL`.
-- [ ] **[DEPLOY]** Render free web service (API) from `render.yaml`; set all env vars there (never in the repo); note the URL.
-- [ ] **[DEPLOY]** Vercel project for `apps/web`; set `NEXT_PUBLIC_API_BASE_URL` (or use the provided rewrite to the Render URL).
-- [ ] **[DEPLOY]** Register the production HePaid webhook URL (above) and verify a `ping` delivery.
-- [ ] **[DEPLOY]** GitHub Actions secrets `CRON_SECRET` and `API_BASE_URL` so the 15-minute scheduler workflow can call `/internal/cron/tick`.
-- [ ] **[DEPLOY]** Run the seed script against production (`seed:demo` + `seed:admin`) and give me the demo/admin emails you want.
+- [ ] Sandbox app created; confirm `https://sandbox.dojah.io` is enabled.
+- [ ] Test with BVN `22222222222` or NIN `70123456789` and a real webcam selfie. Sandbox results are
+  mock data; expect approval if the selfie/liveness check passes.
+- [ ] If liveness fails on a still image, use a live camera capture (the UI supports getUserMedia and
+  upload).
 
-## Submission
+### Email
 
-- [ ] **[SUBMISSION]** Record the 3–5 minute demo using `docs/DEMO_SCRIPT.md` (I will write the script and seed data).
-- [ ] **[SUBMISSION]** Submit repo URL, live URL, video link and `docs/TOOL_CHOICES.md`.
+- [ ] ZeptoMail sender domain `talentnation.ai` verified; `MAIL_FROM` matches it.
+- [ ] Until then `MAIL_TRANSPORT=console` writes rendered emails to `.dev-mail/*.eml`; open the file to
+  get the verification/reset link.
 
-## Notes / answers needed
+## 2. Design / Figma — blocks pixel-perfect parity only
 
-- [ ] Confirm any product ambiguity I raise in `docs/DECISIONS.md` marked **OPEN**.
+- [ ] Give me Figma access (Figma MCP server, or export key screens to `docs/design/`): dashboard,
+  onboarding/KYC, rule builder, split history, wallets, beneficiaries, transactions, settings.
+- [ ] The UI is otherwise complete and passes axe WCAG 2.2 AA checks on 12 pages. I will refine spacing,
+  colour and component details against the Figma when available.
+
+## 3. Deploy the live URL
+
+- [ ] Push this local repo to a **public** GitHub repository (`main` is deployable; CI is configured).
+- [ ] **Neon** free Postgres → copy `DATABASE_URL` (pooled) into Render.
+- [ ] **Render** → New Blueprint from `render.yaml` (API). Set all `sync:false` vars:
+  `DATABASE_URL`, `API_BASE_URL` (Render URL), `APP_BASE_URL` (Vercel URL), `CORS_ORIGIN` (Vercel
+  URL), `FIELD_ENCRYPTION_KEY` (32-byte base64), `HEPAID_SECRET_KEY`, `HEPAID_WEBHOOK_SECRET`,
+  `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`, `SMTP_PASSWORD`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`.
+  Copy the generated `CRON_SECRET`.
+  - Start command applies migrations then boots the API; `/health` must pass.
+- [ ] **Vercel** → project rooted at `apps/web`; set `API_PROXY_TARGET=https://<render-api-host>`.
+  Build command/install are in `apps/web/vercel.json`.
+- [ ] Register the production HePaid webhook endpoint (above) and send a test ping.
+- [ ] Run the seeds in a Render shell (with the same env):
+  - `npm run seed:admin`
+  - `npm run seed:demo`
+- [ ] GitHub repo → Settings → Secrets: `API_BASE_URL` (Render URL) and `CRON_SECRET`. The
+  `Scheduler tick` workflow calls `/internal/cron/tick` every 15 minutes.
+- [ ] Final smoke from a clean browser: signup → verify email → KYC → salary account → wallet +
+  beneficiary + rules → admin pay-in → split/history/receipt/statement.
+- [ ] Tell me the final URLs; update the README live-URL placeholder and `docs/TOOL_CHOICES.md` if
+  hosting differs.
+
+## 4. Submit
+
+- [ ] Record the 3–5 minute video using `docs/DEMO_SCRIPT.md` (seed data and timings are prepared).
+- [ ] Submit the public repo URL, live URL, video link, README and `docs/TOOL_CHOICES.md`.
+- [ ] Confirm the first CI run is green, including the gitleaks job (local full-history scan already passed).
+- [ ] Run `npm run verify` once more against the deployed commit if you change anything.
+
+## Local verification already performed (no action needed)
+
+- `npm run lint`, `npm run typecheck`, `npm test` → 69 tests passing.
+- `npm run ledger:verify` → balanced ledger.
+- `node scripts/a11y.mjs` → 0 serious/critical WCAG 2.2 AA violations on 12 pages.
+- `node scripts/ui-smoke.mjs` → 23 page views, screenshots in `docs/screens/`, no console errors.
+- `npm audit --omit=dev` → 0 vulnerabilities.
+- Local browser flow with the seeded demo/admin accounts and CSRF-protected mutations.
+- Real provider calls (HePaid/Dojah/SMTP) are **not** verified because no credentials were available —
+  see section 1.

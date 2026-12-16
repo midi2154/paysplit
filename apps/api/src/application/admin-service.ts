@@ -61,7 +61,7 @@ export class AdminService {
     const [salaryTotal] = await db
       .select({ total: sql<string>`coalesce(sum(${salaryPayments.amountMinor}), 0)` })
       .from(salaryPayments)
-      .where(eq(salaryPayments.status, 'confirmed'));
+      .where(and(eq(salaryPayments.status, 'confirmed'), eq(salaryPayments.source, 'provider')));
     const [executionCount] = await db
       .select({ count: sql<string>`count(*)` })
       .from(splitExecutions);

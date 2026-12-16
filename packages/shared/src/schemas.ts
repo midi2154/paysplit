@@ -8,8 +8,8 @@ import {
   TRANSACTION_STATUSES,
   TRANSACTION_TYPES,
   WALLET_CATEGORIES,
-} from './constants.js';
-import { parseAmountToMinor, parseMinorString, MAX_AMOUNT_MINOR } from './money.js';
+} from './constants';
+import { parseAmountToMinor, parseMinorString, MAX_AMOUNT_MINOR } from './money';
 
 /* ------------------------------------------------------------------ *
  * primitives

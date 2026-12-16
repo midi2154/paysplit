@@ -87,6 +87,14 @@ function requireInProduction(name: string, value: string | undefined): void {
   }
 }
 
+if (isProduction) {
+  if (env.CORS_ORIGIN.includes('*')) {
+    throw new Error('CORS_ORIGIN must be an explicit allowlist in production (wildcards are refused)');
+  }
+  if (!process.env.API_BASE_URL || !process.env.APP_BASE_URL || !process.env.CORS_ORIGIN) {
+    throw new Error('API_BASE_URL, APP_BASE_URL and CORS_ORIGIN must be set explicitly in production');
+  }
+}
 requireInProduction('SESSION_SECRET', env.SESSION_SECRET);
 requireInProduction('FIELD_ENCRYPTION_KEY', env.FIELD_ENCRYPTION_KEY);
 requireInProduction('CRON_SECRET', env.CRON_SECRET);

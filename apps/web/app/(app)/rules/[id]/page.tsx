@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -42,7 +42,7 @@ import {
   StatusBadge,
 } from '@/components/ui';
 
-export default function RuleDetailPage() {
+function RuleDetail() {
   const params = useParams<{ id: string }>();
   const search = useSearchParams();
   const ruleQuery = useRule(params.id);
@@ -431,5 +431,19 @@ export default function RuleDetailPage() {
         <p className="text-sm text-ink-600">Deletion is soft: the rule is removed from future runs but its history is retained.</p>
       </Dialog>
     </div>
+  );
+}
+
+export default function RuleDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center gap-2 py-20 text-sm text-ink-600">
+          Loading rule…
+        </div>
+      }
+    >
+      <RuleDetail />
+    </Suspense>
   );
 }

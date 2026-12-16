@@ -75,3 +75,58 @@ Status legend: **Accepted**, **Open**, **Superseded**.
 - **OPEN:** HePaid test-balance funding mechanism (console). Needed for admin pay-in.
 - **OPEN:** Figma access (screenshots) for pixel-fidelity refinement.
 - **OPEN:** Dojah liveness-check endpoint semantics on a still selfie vs the combined selfie verification; will use the combined endpoint as the primary signal and map `match=false` to `rejected`, provider errors to `action_required`.
+
+## 2026-12-16 · Provider-native errors replaced with a port-level `ProviderError`
+
+**Decision:** Adapters throw a provider-neutral `ProviderError` (kind: http/network/configuration,
+stable code, status, redacted message). Application/domain code catches only that type; it imports no
+adapter module or provider SDK.
+**Why:** The architecture rule says the split engine, ledger, scheduler and application services must
+not depend on providers. A grep now shows zero adapter imports in `application/`, `domain/` or the
+worker.
+**Alternatives:** Keep catching HePaid/Dojah error classes (violates the boundary and couples retry
+classification to one vendor).
+
+## 2026-12-16 · Reconciliation compares the whole provider wallet balance
+
+**Decision:** HePaid reconciliation uses `wallet.balance.available + wallet.balance.inTransit` against
+the ledger's `provider_holding` balance. The ledger holds in-flight funds as a user liability until the
+provider settles or releases them, so `available` alone would show a false mismatch during every
+pending transfer.
+**Why:** Verified HePaid wallet DTO: `inTransit` is already deducted from `available` and includes the
+withdrawal fee. Total balance is the correct like-for-like comparison.
+
+## 2026-12-16 · Dependency security upgrades
+
+**Decision:** Next.js 16.5.2 (Turbopack), React 19, Zod 4.6.7 + fastify-type-provider-zod 7,
+nodemailer 10, @fastify/swagger-ui 6. Removed the webpack-only `.js` → `.ts` extension alias; shared
+package imports are extensionless so Turbopack resolves them, while the API uses bundler resolution
+and tsup.
+**Why:** `npm audit --omit=dev` now reports **0 vulnerabilities** (previously PostCSS, Zod,
+@fastify/static and nodemailer advisories). Next 16 required migrating the build to Turbopack; the web
+build, browser smoke test and accessibility audit pass.
+**Trade-off:** A webpack-specific extension alias is no longer needed, but shared source imports must
+stay extensionless for Turbopack; the API's TypeScript config uses `moduleResolution: Bundler` while
+tsup bundles for production.
+
+## 2026-12-16 · Notification email preferences are enforced in the outbox
+
+**Decision:** Transactional emails are tagged `transactions` or `summaries`; the notification service
+checks the user's preference before enqueueing. Security, verification and KYC emails are mandatory.
+**Why:** FR-24 distinguishes mandatory service/security notices from optional preferences. In-app
+notifications remain available regardless.
+
+## 2026-12-16 · Admin "total salary paid" excludes administrative test credits
+
+**Decision:** The admin overview sums only `source = provider` confirmed salary receipts. Admin test
+pay-ins appear in their own run history.
+**Why:** FR-32 requires administrative test activity not to be represented as live customer salary.
+
+## 2026-12-16 · UI source and fidelity
+
+**Decision:** Build the web UI to the PRD/scope screen descriptions and measured modern fintech
+patterns (dashboard, rule builder, history, settings, onboarding/KYC, wallets, beneficiaries,
+transactions, admin). Record the Figma file as inaccessible in `HUMAN_TODO.md`.
+**Why:** The Figma URL requires account access that was not available in this environment. Claiming
+pixel parity would be dishonest; the UX covers every required screen/state and passes axe WCAG 2.2 AA
+checks on 12 key pages.

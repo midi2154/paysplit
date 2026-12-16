@@ -89,7 +89,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <p className="flex items-center gap-2 text-xs font-semibold text-brand-200">
           <ShieldCheck className="h-4 w-4" /> Restricted access
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+        <p className="mt-1 text-[11px] leading-relaxed text-white/60">
           All administrative actions are audit-logged.
         </p>
       </div>
@@ -106,7 +106,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 active ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white',
               )}
             >
-              <item.icon className={cn('h-[18px] w-[18px]', active ? 'text-brand-300' : 'text-white/45')} aria-hidden />
+              <item.icon className={cn('h-[18px] w-[18px]', active ? 'text-brand-300' : 'text-white/60')} aria-hidden />
               {item.label}
             </Link>
           );
@@ -115,7 +115,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className="space-y-1 border-t border-white/10 p-3">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white/55 hover:bg-white/5 hover:text-white"
+          className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:bg-white/5 hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" /> Back to customer app
         </Link>
@@ -128,7 +128,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <p className="truncate text-sm font-medium text-white">
               {user.firstName} {user.lastName}
             </p>
-            <p className="truncate text-xs text-white/45">{user.email}</p>
+            <p className="truncate text-xs text-white/60">{user.email}</p>
           </div>
           <button
             type="button"

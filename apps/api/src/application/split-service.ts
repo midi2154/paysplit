@@ -601,6 +601,7 @@ export class SplitService {
       dedupeKey: `split-outcome:${execution.id}`,
       email: {
         template: 'split_executed',
+        category: 'transactions',
         data: {
           status: execution.status,
           salary: execution.baseMinor,

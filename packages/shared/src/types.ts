@@ -16,7 +16,7 @@ import type {
   TransactionStatus,
   TransactionType,
   WalletCategory,
-} from './constants.js';
+} from './constants';
 
 /** Every money value crosses the wire as a base-10 integer string of minor units. */
 export type MinorString = string;

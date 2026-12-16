@@ -1,29 +1,340 @@
-# PaySplit — Claude Code build kit
+# PaySplit
 
-Everything Claude Code needs to build the PaySplit Full Stack assessment.
+PaySplit receives a confirmed salary into a dedicated collection account, then executes the user's
+salary-splitting rules in priority order into internal savings **Wallets** and external
+**Beneficiaries**. Anything that cannot be fully funded is skipped whole; the remainder stays in the
+salary account. Every movement is recorded in an append-only, double-entry ledger, with receipts,
+statements, notifications and an administrator console.
 
-## Use
-1. `unzip` → `cd paysplit-claude-kit` → `git init` (or copy these files into your new repo root).
-2. Do the "Before starting" items in `docs/HUMAN_TODO.md` (copy `.env.example` → `.env`, fill keys, Dojah signup, Figma access).
-3. Start Claude Code in this folder (`claude`) and paste the prompt from `PROMPT_START_HERE.md`.
-4. Drive with `/phase 0` … `/phase 7`, `/verify`, `/security-review`, `/finalize`.
+> **Sandbox product.** No real money moves. All provider calls use test/sandbox credentials.
+> **Live URL:** _pending deployment — see [`docs/HUMAN_TODO.md`](docs/HUMAN_TODO.md)_. The app runs
+> locally end to end with the commands below.
 
-## Contents
-| Path | Purpose |
+## Demo credentials (local seed)
+
+| Role | Email | Password |
+|---|---|---|
+| Customer | `demo@paysplit.test` | `Demo-Passw0rd!2026` |
+| Admin | `admin@paysplit.test` | `Admin-Password-2026!` |
+
+The demo customer is seeded with a profile, two wallets, two beneficiaries and four active rules
+(10%, ₦100,000, ₦50,000 and ₦200,000 on a ₦600,000 sample salary). KYC is intentionally **not**
+pre-approved: run the real Dojah sandbox flow to provision the salary account, then use an admin
+pay-in for the live demo. The admin password is only seeded when you run the command yourself; never
+commit it.
+
+## What is implemented
+
+**P0 — complete in code and covered by automated tests**
+
+- Registration, real SMTP email verification (console outbox in dev), login/logout, password reset,
+  password change, Argon2id hashing, session rotation, CSRF protection and rate limits.
+- Nigeria KYC through Dojah: BVN **or** NIN plus a selfie/liveness check. Backend-only KYC gating on
+  rule activation, Run Now, wallet movements, transfers and pay-ins.
+- Dedicated salary collection account provisioned through HePaid after KYC approval (bank, account
+  number and account name shown and copyable).
+- Wallets (categories, optional target, derived balance), beneficiaries (bank list, account-name
+  lookup, encrypted account numbers, masking), and one split rule per destination.
+- Deterministic allocation engine: fixed + percentage rules, priorities 1–10, tie-break by creation,
+  floor rounding, original-salary percentage base, whole-rule insufficient-funds skips, remainder.
+- Automatic execution on a confirmed pay-in webhook, manual Run Now with review, execution breakdowns
+  and links to every resulting transaction.
+- Immutable double-entry ledger with database-enforced balanced entries and no UPDATE/DELETE;
+  balances derived from lines; `npm run ledger:verify` checks invariants.
+- Idempotent salary credits and transfers, reconciliation before retry, webhook signature verification,
+  duplicate/out-of-order tolerance, terminal-state protection, scheduler tick and missed-run recovery.
+- Dashboard, wallet and beneficiary detail, rule builder with live preview, split history/detail,
+  transaction search/filter/pagination, per-transaction PDF receipts, CSV and PDF statements.
+- In-app notifications and transactional emails (verification, KYC result, salary received, split
+  outcome, failed transfer, per-disbursement receipt, security notice).
+- Audit log, structured redacted logs, `/health`, `/ready`, OpenAPI at `/docs`.
+- Admin console: overview, user search/detail, eligibility, rule review, sandbox pay-in with split
+  breakdown, salary transactions, pay-in history, reconciliation findings and audit log.
+
+**P1 — implemented**
+
+- Wallet → salary account movement (internal ledger movement; no external provider movement).
+- Pay-cycle scheduler and missed-run recovery, upcoming expected-salary reminder.
+- Admin area, reconciliation surfacing, data export (JSON).
+- Monthly summary email and tiered limits are documented as future work.
+
+**P2 / not implemented**
+
+- International KYC adapter: the port + region router ship with a documented `unsupported_region`
+  stub (no fake approval).
+- Push/SMS notifications, MFA, Sentry, advanced notification preference UI, account closure.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    W[Next.js web app<br/>App Router + TanStack Query]
+  end
+  subgraph API["Fastify API (hexagonal)"]
+    R[HTTP routes / OpenAPI]
+    A[Application use cases]
+    D[PURE domain<br/>money · allocation · ledger postings · status]
+    P[Ports<br/>PaymentProvider · VerificationProvider · Mailer]
+    I[Infrastructure<br/>Postgres · jobs · sessions · logging]
+  end
+  subgraph Adapters
+    H[HePaid payments]
+    J[Dojah KYC]
+    Z[ZeptoMail SMTP]
+  end
+  DB[(PostgreSQL<br/>Drizzle migrations)]
+  W -->|same-origin /api/v1 rewrite| R
+  R --> A --> D
+  A --> P
+  P -.implemented by.-> H & J & Z
+  A --> I --> DB
+  H -->|signed webhooks| R
+```
+
+- **Domain** (`apps/api/src/domain`) is pure: integer money, allocation rules, balanced posting
+  specifications and status transitions. It imports no provider SDK or HTTP client.
+- **Ports** (`apps/api/src/ports`) define `PaymentProvider`, `VerificationProvider`, `Mailer` and the
+  provider-neutral `ProviderError`.
+- **Adapters** (`apps/api/src/adapters`) implement HePaid, Dojah, ZeptoMail and the international KYC
+  stub. A region router selects the verification provider by country.
+- **Application** use cases and **infrastructure** (Fastify, Drizzle, jobs, auth) depend only on the
+  ports. `apps/api/src/container.ts` is the composition root.
+- Shared zod schemas, money helpers and the allocation engine live in `packages/shared` so the web
+  preview uses exactly the same math as the API.
+
+```
+apps/
+  api/    Fastify + TypeScript + Drizzle; domain/application/ports/adapters/infra
+  web/    Next.js App Router + Tailwind + TanStack Query + react-hook-form
+packages/
+  shared/ money, basis points, allocation engine, zod schemas, API types
+docs/     architecture, providers, decisions, checklist, demo script, OpenAPI
+```
+
+## How money is handled
+
+- Every amount is an integer number of **minor units (kobo)** stored as PostgreSQL `bigint` and
+  handled as JavaScript `BigInt` server-side. Money is never a float. JSON wire values are integer
+  strings (`"60000000"` = ₦600,000.00).
+- Percentages are **basis points** (10% = `1000`). The allocation is
+  `floor(originalSalaryMinor × bps / 10000)` using integer arithmetic only.
+- The percentage **base is the original confirmed salary payment**, never the running remainder.
+- Rules run in ascending priority (1 highest), ties by earliest creation.
+- If the remaining funds cannot cover a rule's full requested amount, the **whole rule is skipped**
+  (`skipped_insufficient_funds`, with requested and available recorded). Later rules still run.
+- Allocations never exceed available funds. The **remainder stays in the salary account** and is never
+  moved automatically.
+- Fixture vectors in `docs/fixtures/allocation-test-vectors.json` are executed verbatim, plus
+  property tests for `Σ allocated ≤ available`, deterministic ordering and percentage-base behaviour.
+
+## Ledger design
+
+Tables: `ledger_accounts`, `journal_entries`, `ledger_lines`. Directions are `debit`/`credit` with
+positive amounts. Each user has a `provider_holding` asset account, `user_salary` and `in_flight`
+liability accounts, `user_wallet` liability accounts per wallet, and a `fees` account for provider
+fees charged against that user's balance.
+
+| Movement | Posting |
 |---|---|
-| `CLAUDE.md` | Master instructions + non-negotiable rules (auto-loaded by Claude Code) |
-| `docs/SCOPE_DECISIONS.md` | Reconciles brief / scope / PRD; P0–P2 priorities |
-| `docs/ARCHITECTURE.md` | Stack, ports & adapters, data model, ledger postings, split algorithm |
-| `docs/BUILD_PLAN.md` | 7 phases with exit criteria |
-| `docs/PROVIDERS.md` | HePaid, Dojah, ZeptoMail notes (to be verified in Phase 0) |
-| `docs/ACCEPTANCE_CHECKLIST.md` | Definition of done |
-| `docs/DELIVERABLES.md` | README / tool-choice writeup / demo script requirements |
-| `docs/HUMAN_TODO.md` | What only you can do |
-| `docs/fixtures/allocation-test-vectors.json` | Unit-test cases for the split engine |
-| `docs/source/` | Original brief, scope and PRD as Markdown (credentials redacted) |
-| `.claude/commands/` | `/phase`, `/verify`, `/security-review`, `/finalize` |
-| `.claude/settings.json` | Denies Claude reading `.env` files |
-| `.env.example`, `.gitignore` | Placeholders only — no real secrets in this kit |
+| Salary confirmed | DR `provider_holding` / CR `user_salary` |
+| Wallet allocation | DR `user_salary` / CR `user_wallet(w)` |
+| Beneficiary transfer initiated | DR `user_salary` / CR `in_flight` |
+| Transfer succeeded | DR `in_flight` + DR `fees` / CR `provider_holding` (amount + fee) |
+| Transfer definitively failed | DR `in_flight` / CR `user_salary` (release) |
+| Transfer reversed after success | DR `provider_holding` / CR `user_salary` (compensating entry) |
+| Wallet → salary | DR `user_wallet` / CR `user_salary` |
 
-## Security note
-The original brief contained a live-looking HePaid test key and a ZeptoMail SMTP password. They were **removed** from this kit. Put them only in your local `.env`, and rotate them after the assessment.
+Database enforcement:
+
+- A deferred constraint trigger verifies that every journal entry has at least two lines and
+  `Σ debits = Σ credits` at commit.
+- Triggers reject `UPDATE`/`DELETE` on `journal_entries` and `ledger_lines`; corrections are new
+  compensating entries.
+- Line amounts must be positive, directions valid and currencies must match the account.
+- `npm run ledger:verify` checks per-entry balance, global debits = credits, and per user
+  `provider_holding + fees = salary + wallets + in_flight`, with no negative user balances.
+
+Balances are always derived with `SUM` over lines; there is no mutable balance column.
+
+## Idempotency, retries and reconciliation
+
+- **Salary payments** are unique on the provider transaction reference and webhook event id. Replayed
+  webhooks (including parallel deliveries) create one payment, one salary ledger entry and one
+  execution.
+- **Automatic executions** are unique per salary payment and per `(user, pay_cycle_key)`; a second
+  salary in the same month does not auto-split again (Run Now can allocate the remainder).
+- **Manual executions** require an `Idempotency-Key`; a stored response is replayed for the same
+  key/body, a different body is rejected, and concurrent in-flight duplicates get `409`.
+- Money is locked per user with Postgres advisory locks and `SELECT … FOR UPDATE` on the salary
+  payment. Allocated-so-far is recomputed inside the transaction, so concurrent auto/manual runs
+  cannot allocate the same funds twice.
+- **Transfers** use a deterministic reference/idempotency key derived from the execution + rule and
+  send it to HePaid. The provider also enforces idempotency.
+- A timeout or uncertain provider response becomes `unknown`, held in `in_flight`; it is reconciled
+  with `GET /v1/transfers/{reference}` before any retry. It is never shown as failed prematurely.
+- Definite 4xx failures release the hold with a compensating ledger entry; transient 429/5xx errors
+  retry with the same key; returns from the bank (`Reversed`) post a compensating entry and never
+  rewrite history.
+- Terminal transaction states never regress. Webhook delivery order is not relied upon.
+- A Postgres-backed job table with `FOR UPDATE SKIP LOCKED`, exponential backoff, an in-process worker
+  and an idempotent `POST /internal/cron/tick` drive transfers, email, wallet polling, missed splits
+  and periodic provider-vs-ledger reconciliation.
+
+## Security model
+
+- **Authentication:** Argon2id password hashes (OWASP parameters), opaque 256-bit session tokens stored
+  as SHA-256 hashes, `httpOnly` + `Secure` (prod) + `SameSite=Lax` cookies, session rotation on login,
+  revocation on logout/password reset, single-use expiring email/reset tokens.
+- **CSRF:** double-submit cookie + `X-CSRF-Token` checked against the session hash on every unsafe
+  method; the web app talks to the API through a same-origin Next rewrite.
+- **Authorization:** every query is scoped by the authenticated user; IDOR tests cover wallets,
+  beneficiaries, rules, transactions, receipts, splits and salary payments. Admin routes require the
+  `admin` role and are separately guarded.
+- **KYC enforcement:** backend middleware/service checks block rule activation, Run Now, wallet moves,
+  transfers and pay-ins until approval — direct API calls fail with `403 kyc_required`.
+- **Input validation:** zod schemas on every endpoint; consistent `{error:{code,message,details,requestId}}`
+  envelope; rate limits on auth, verification, reset, KYC, Run Now, pay-ins and cron.
+- **Webhooks:** raw-body HMAC-SHA256 with timestamp tolerance and constant-time comparison; events
+  stored once by provider event id; duplicates and retries are safe.
+- **Secrets/PII:** secrets only in environment variables; `.env` is gitignored; CI runs gitleaks.
+  BVN/NIN is never logged, is encrypted only until provider provisioning and then wiped; beneficiary
+  account numbers are AES-256-GCM encrypted with only last-4 masked values returned. Request logs
+  strip query strings and redact auth/cookies/passwords/tokens/identifiers; provider error messages are
+  redacted before storage.
+- **Audit:** logins, email verification, password changes/resets, KYC, rule/destination changes,
+  disbursements, admin pay-ins and admin profile actions.
+
+See `docs/SECURITY_REVIEW.md` for the review, residual risks and dependency audit result.
+
+## Providers (verified against live docs on 2026-12-15)
+
+Details and saved source pages are in [`docs/PROVIDERS.md`](docs/PROVIDERS.md) and
+[`docs/provider-docs/`](docs/provider-docs/).
+
+- **HePaid** (test base `https://hepaid-be-dev-14573850302.europe-west1.run.app/v1`): the user's
+  collection account is a HePaid **wallet funding account** (dedicated bank account number). Incoming
+  bank transfers fire `wallet.credited`; payouts use `POST /v1/transfers` with `sourceWallet`, so each
+  user's provider balance is isolated. All writes carry an `Idempotency-Key`. Webhook signatures are
+  `HMAC-SHA256(whsec, "{t}.{raw body}")`.
+- **Admin test pay-in** uses HePaid's real `POST /v1/wallets/{wallet}/credits` salary primitive. It
+  settles synchronously and emits no webhook, so the API response is the confirmation; real bank
+  pay-ins use the signed `wallet.credited` webhook. This provider constraint is documented in
+  `docs/DECISIONS.md`.
+- **Dojah** sandbox: BVN `22222222222`, NIN `70123456789`, OTP `1234`. The adapter calls the liveness
+  endpoint and `POST /api/v1/kyc/{bvn|nin}/verify` with the selfie, mapping the provider result to the
+  internal status model. Pending/technical errors never become approval.
+
+## Run locally
+
+Prerequisites: Node 20+ (tested on Node 26), npm 10+. Docker is **not** required: an embedded real
+PostgreSQL is included for development and tests.
+
+```bash
+npm install
+npm run db:start        # embedded PostgreSQL 19 on :55432, data in ./.pgdata
+npm run db:migrate      # apply Drizzle SQL migrations + ledger triggers
+npm run seed:admin      # requires ADMIN_SEED_EMAIL / ADMIN_SEED_PASSWORD in env
+npm run seed:demo
+npm run dev             # API :4000 + web :3000
+```
+
+Open http://localhost:3000. The API docs are at http://localhost:4000/docs (also proxied at
+http://localhost:3000/docs).
+
+### Environment
+
+Copy `.env.example` to `.env` (gitignored) and fill:
+
+- `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY` (32 bytes, base64/hex — e.g. `openssl rand -base64 32`),
+  `CRON_SECRET`.
+- `HEPAID_SECRET_KEY`, `HEPAID_WEBHOOK_SECRET`, `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`, `SMTP_PASSWORD`
+  for real sandbox integrations.
+- `DATABASE_URL` for Neon/CI instead of the embedded database.
+- `MAIL_TRANSPORT=console` writes rendered emails to `.dev-mail/*.eml` (open the file to get the
+  verification/reset link); `smtp` sends via ZeptoMail.
+- `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` for the admin seed.
+
+The config loader validates the environment with zod and fails fast in production if a required
+secret is missing. Development generates ephemeral fallbacks only when a secret is absent; set stable
+values so encrypted fields and sessions survive restarts.
+
+### Webhooks locally
+
+Run a tunnel and register the endpoint in the HePaid console (Products → Webhooks, Test mode):
+
+```bash
+cloudflared tunnel --url http://localhost:4000
+# register https://<tunnel-host>/api/v1/webhooks/hepaid
+```
+
+Copy the `whsec_…` value into `HEPAID_WEBHOOK_SECRET`. Send a test `ping` from the console, then use
+the admin pay-in or a real bank transfer to the collection account.
+
+### Tests and verification
+
+```bash
+npm run lint
+npm run typecheck
+npm test                # 69 unit + integration tests against real PostgreSQL
+npm run ledger:verify   # invariants after any run
+node scripts/a11y.mjs   # axe WCAG 2.2 AA checks in Chrome (12 pages)
+node scripts/ui-smoke.mjs # browser screenshots + console-error smoke
+```
+
+The integration suite uses injected test doubles **inside tests only**; the running application always
+uses the real HePaid/Dojah/SMTP adapters. It covers fixture vectors, property tests, DB-enforced ledger
+immutability, concurrent executions, replayed webhooks, transfer timeout → reconcile, out-of-order
+terminal states, IDOR, KYC gating, admin protection and a full API-level end-to-end story.
+
+## Deployment
+
+Free-tier deployment is prepared in the repo but requires your accounts/keys:
+
+1. **Neon** Postgres → set `DATABASE_URL`.
+2. **Render** web service using `render.yaml` (API). Set the secrets marked `sync:false`; copy the
+   separately generated `CRON_SECRET` (or set your own) and the base URLs.
+3. **Vercel** project rooted at `apps/web`; set `API_PROXY_TARGET=https://<render-api-host>`.
+4. Register the Render webhook URL in HePaid; run the admin/demo seed scripts in a Render shell.
+5. Add GitHub Actions secrets `API_BASE_URL` and `CRON_SECRET`; the cron workflow calls the idempotent
+   tick every 15 minutes.
+
+The API start command applies migrations first and then boots. See `docs/HUMAN_TODO.md` for the exact
+remaining manual steps.
+
+## API
+
+- OpenAPI UI: `/docs` (JSON at `/docs/json`, exported at [`docs/openapi.json`](docs/openapi.json)).
+- Base path `/api/v1`. Errors use `{ "error": { code, message, details?, requestId } }`.
+- Cursor pagination on history endpoints; all money fields are integer minor-unit strings.
+- Money-mutating endpoints require `Idempotency-Key`: `POST /splits/run-now`,
+  `POST /wallets/:id/move-to-salary`, `POST /admin/pay-ins`.
+- `/health` is liveness; `/ready` checks the database and reports provider configuration.
+
+## Known limitations / what I would do next
+
+- **Live provider calls are unverified in this environment.** No HePaid/Dojah/SMTP credentials were
+  available to me, so the adapters are verified against the providers' current documentation and their
+  contract behaviour is exercised with test doubles. Run `npm run hepaid:check`, complete the Dojah
+  sandbox flow and register the webhook to validate the live path (see `docs/HUMAN_TODO.md`).
+- HePaid provides no API to simulate an incoming bank credit. Admin pay-ins therefore use the real
+  credit-wallet salary primitive (synchronous, no webhook). Real salary pay-ins use `wallet.credited`.
+- A HePaid **test balance** is required for credit-wallet pay-ins and payouts.
+- HePaid test-mode account-name lookup may depend on an available sandbox gateway; beneficiary creation
+  intentionally requires a successful lookup.
+- No MFA, tiered limits, monthly summary email, Sentry, push/SMS, international KYC adapter, account
+  closure or automated PII retention.
+- Rate limiting is in-process per API instance (Render free runs one instance).
+- Cookie auth is designed for the same-origin Next rewrite; direct cross-site API calls may be blocked
+  by browser third-party cookie policies.
+- The UI is built to the PRD/screens described in the brief; the Figma file was not accessible to me,
+  so pixel-level parity is not claimed.
+- Lighthouse was not run; axe reports no serious/critical WCAG 2.2 AA issues on the 12 key pages.
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- [`docs/PROVIDERS.md`](docs/PROVIDERS.md) · [`docs/provider-docs/`](docs/provider-docs/)
+- [`docs/ACCEPTANCE_CHECKLIST.md`](docs/ACCEPTANCE_CHECKLIST.md) · [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md)
+- [`docs/TOOL_CHOICES.md`](docs/TOOL_CHOICES.md) · [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+- [`docs/HUMAN_TODO.md`](docs/HUMAN_TODO.md) · screenshots in [`docs/screens/`](docs/screens/)

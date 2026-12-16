@@ -37,7 +37,7 @@ export const logger = pino({
       return {
         id: request.id,
         method: request.method,
-        url: request.url,
+        url: String(request.url).split('?')[0],
         remoteAddress: request.ip,
       };
     },

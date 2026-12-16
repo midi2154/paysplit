@@ -381,6 +381,7 @@ export class TransferService {
           dedupeKey: `transfer-receipt:${txn.id}`,
           email: {
             template: 'receipt',
+            category: 'transactions',
             data: {
               reference: txn.reference,
               amount: txn.amountMinor,
@@ -428,6 +429,7 @@ export class TransferService {
           dedupeKey: `transfer-failed:${txn.id}`,
           email: {
             template: 'transfer_failed',
+            category: 'transactions',
             data: {
               amount: txn.amountMinor,
               destination: txn.destination,

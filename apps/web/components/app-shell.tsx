@@ -64,7 +64,7 @@ function NavLink({
           : 'text-white/65 hover:bg-white/5 hover:text-white',
       )}
     >
-      <Icon className={cn('h-[18px] w-[18px]', active ? 'text-brand-300' : 'text-white/45 group-hover:text-white/70')} aria-hidden />
+      <Icon className={cn('h-[18px] w-[18px]', active ? 'text-brand-300' : 'text-white/60 group-hover:text-white/70')} aria-hidden />
       {label}
       {active ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-400" aria-hidden /> : null}
     </Link>
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-4 scrollbar-thin" aria-label="Main">
         <div>
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
+          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
             Money
           </p>
           <div className="space-y-0.5">
@@ -167,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div>
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
+          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
             Account
           </p>
           <div className="space-y-0.5">
@@ -202,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p className="truncate text-sm font-medium text-white">
               {user.firstName} {user.lastName}
             </p>
-            <p className="truncate text-xs text-white/45">{user.email}</p>
+            <p className="truncate text-xs text-white/60">{user.email}</p>
           </div>
           <button
             type="button"

@@ -1,4 +1,4 @@
-import { applyBpsFloor } from './money.js';
+import { applyBpsFloor } from './money';
 
 export type EngineMethod = 'fixed' | 'percentage';
 

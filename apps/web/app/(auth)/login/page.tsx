@@ -29,7 +29,11 @@ function LoginForm() {
     defaultValues: { email: '', password: '' },
   });
 
-  const next = searchParams.get('next');
+  const requestedNext = searchParams.get('next');
+  const next =
+    requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//')
+      ? requestedNext
+      : null;
 
   useEffect(() => {
     if (!me.data) return;
