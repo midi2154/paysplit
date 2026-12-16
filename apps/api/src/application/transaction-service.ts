@@ -36,6 +36,11 @@ function renderPdf(build: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
   });
 }
 
+function pdfMoney(value: string | bigint | number | null | undefined): string {
+  if (value === null || value === undefined) return 'NGN —';
+  return `NGN ${formatMinor(value, { symbol: false })}`;
+}
+
 function formatDate(value: Date | string): string {
   const date = typeof value === 'string' ? new Date(value) : value;
   return new Intl.DateTimeFormat('en-GB', {
@@ -122,7 +127,7 @@ export class TransactionService {
       doc.moveDown(0.2);
       doc.fillColor('#6b7b75').fontSize(10).text('Transaction receipt');
       doc.moveDown(1.4);
-      doc.fillColor('#0b1a16').fontSize(28).text(formatMinor(row.amountMinor));
+      doc.fillColor('#0b1a16').fontSize(28).text(pdfMoney(row.amountMinor));
       doc.moveDown(0.4);
       doc.fillColor('#0b1a16').fontSize(12).text(TRANSACTION_TYPE_LABELS[row.type as keyof typeof TRANSACTION_TYPE_LABELS]);
       doc.moveDown(1.2);
@@ -132,7 +137,7 @@ export class TransactionService {
         ['Date', formatDate(row.createdAt)],
         ['Source', row.source],
         ['Destination', row.destination],
-        ['Fees', formatMinor(row.feeMinor)],
+        ['Fees', pdfMoney(row.feeMinor)],
         ['Provider reference', row.providerRef ?? '—'],
         ['Account holder', `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()],
         ['Account email', maskEmail(user?.email ?? '')],
@@ -312,10 +317,10 @@ export class TransactionService {
         .fillColor('#0b1a16')
         .fontSize(10)
         .text(
-          `Opening salary balance: ${formatMinor(statement.openingBalance)}    Closing salary balance: ${formatMinor(statement.closingBalance)}`,
+          `Opening salary balance: ${pdfMoney(statement.openingBalance)}    Closing salary balance: ${pdfMoney(statement.closingBalance)}`,
         );
       doc.text(
-        `Salary received: ${formatMinor(statement.totalSalaryReceived)}   Allocated to wallets: ${formatMinor(statement.totalAllocatedToWallets)}   Beneficiary transfers: ${formatMinor(statement.totalTransferredToBeneficiaries)}   Moved to salary: ${formatMinor(statement.totalMovedToSalary)}`,
+        `Salary received: ${pdfMoney(statement.totalSalaryReceived)}   Allocated to wallets: ${pdfMoney(statement.totalAllocatedToWallets)}   Beneficiary transfers: ${pdfMoney(statement.totalTransferredToBeneficiaries)}   Moved to salary: ${pdfMoney(statement.totalMovedToSalary)}`,
       );
       doc.moveDown(1);
       const headers = ['Date', 'Reference', 'Type', 'Amount', 'Status'];
@@ -338,7 +343,7 @@ export class TransactionService {
           formatDate(row.date).slice(0, 17),
           row.reference.slice(0, 24),
           TRANSACTION_TYPE_LABELS[row.type].slice(0, 22),
-          formatMinor(row.amount),
+          pdfMoney(row.amount),
           TRANSACTION_STATUS_LABELS[row.status].slice(0, 16),
         ];
         cells.forEach((cell, i) =>
