@@ -1,6 +1,6 @@
 # Acceptance checklist (tick only when verified by test or by running it)
 
-Evidence commands: `npm test` (69 passing), `npm run ledger:verify`, `node scripts/a11y.mjs`,
+Evidence commands: `npm test` (86 passing), `npm run ledger:verify`, `node scripts/a11y.mjs`,
 `node scripts/ui-smoke.mjs`, `npm audit --omit=dev`, Lighthouse 12 (accessibility). Live provider
 items require valid sandbox credentials and are marked blocked.
 
@@ -46,6 +46,8 @@ items require valid sandbox credentials and are marked blocked.
 - [x] Split history + breakdown (FR-20); dashboard (FR-21); history filters/search/pagination (FR-22)
 - [x] Transaction detail + PDF receipt (FR-23); CSV + PDF statements reconcile with transactions
 - [x] In-app + email notifications for key events, deduped (FR-24); profile/settings (FR-25)
+- [x] Monthly split summary notification + email (one per user per completed month in their timezone; deduped; respects summary-email preference) (`test/integration/limits.test.ts`)
+- [x] Tiered disbursement limits by KYC status: unverified tier cannot disburse; verified tier capped per transfer (₦1,000,000) and per pay cycle (₦5,000,000); breach holds the split whole (`test/unit/limits.test.ts`, `test/integration/limits.test.ts`)
 - [x] Audit log · structured logs · health checks · rate limiting · data export (P1)
 - [x] (P1) Wallet→salary move (internal ledger), scheduler, admin area, reconciliation view
 

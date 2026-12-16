@@ -26,9 +26,13 @@ export class NotificationService {
     private readonly executor: Database = db,
   ) {}
 
-  /** Create an in-app notification (deduped) and optionally enqueue an email. */
-  async notify(tx: DbExecutor, input: NotifyInput): Promise<void> {
-    await tx
+  /**
+   * Create an in-app notification (deduped) and optionally enqueue an email.
+   * Returns true when a new notification was created (false for a deduped repeat).
+   * The in-app notification is always created; the email respects user preferences.
+   */
+  async notify(tx: DbExecutor, input: NotifyInput): Promise<boolean> {
+    const inserted = await tx
       .insert(notifications)
       .values({
         userId: input.userId,
@@ -38,7 +42,8 @@ export class NotificationService {
         link: input.link ?? null,
         dedupeKey: input.dedupeKey,
       })
-      .onConflictDoNothing({ target: notifications.dedupeKey });
+      .onConflictDoNothing({ target: notifications.dedupeKey })
+      .returning({ id: notifications.id });
 
     if (input.email) {
       const [row] = await tx
@@ -64,6 +69,7 @@ export class NotificationService {
         });
       }
     }
+    return inserted.length > 0;
   }
 
   async markRead(userId: string, notificationId: string): Promise<boolean> {

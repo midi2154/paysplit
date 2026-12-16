@@ -56,7 +56,11 @@ commit it.
 - Wallet → salary account movement (internal ledger movement; no external provider movement).
 - Pay-cycle scheduler and missed-run recovery, upcoming expected-salary reminder.
 - Admin area, reconciliation surfacing, data export (JSON).
-- Monthly summary email and tiered limits are documented as future work.
+- Monthly summary notification + email (one per user per completed month in their timezone, deduped,
+  respects the summary-email preference).
+- Tiered disbursement limits by KYC status (unverified: no disbursement; verified: ₦1,000,000 per
+  beneficiary transfer and ₦5,000,000 allocated per pay cycle). A split that would breach a cap is
+  held whole (manual: `422 limit_exceeded`; automatic: notification + email), never partially paid.
 
 **P2 / not implemented**
 
@@ -276,7 +280,7 @@ the admin pay-in or a real bank transfer to the collection account.
 ```bash
 npm run lint
 npm run typecheck
-npm test                # 69 unit + integration tests against real PostgreSQL
+npm test                # 86 unit + integration tests against real PostgreSQL
 npm run ledger:verify   # invariants after any run
 node scripts/a11y.mjs   # axe WCAG 2.2 AA checks in Chrome (12 pages)
 node scripts/ui-smoke.mjs # browser screenshots + console-error smoke
@@ -323,7 +327,7 @@ remaining manual steps.
 - A HePaid **test balance** is required for credit-wallet pay-ins and payouts.
 - HePaid test-mode account-name lookup may depend on an available sandbox gateway; beneficiary creation
   intentionally requires a successful lookup.
-- No MFA, tiered limits, monthly summary email, Sentry, push/SMS, international KYC adapter, account
+- No MFA, configurable/admin-managed limits, Sentry, push/SMS, international KYC adapter, account
   closure or automated PII retention.
 - Rate limiting is in-process per API instance (Render free runs one instance).
 - Cookie auth is designed for the same-origin Next rewrite; direct cross-site API calls may be blocked

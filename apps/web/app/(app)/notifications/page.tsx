@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   BellRing,
+  CalendarDays,
   CheckCheck,
   ChevronRight,
   Landmark,
@@ -36,9 +37,11 @@ const icons: Record<string, any> = {
   transfer_retrying: ShieldAlert,
   transfer_receipt: Wallet,
   upcoming_split: BellRing,
+  monthly_summary: CalendarDays,
   security: ShieldAlert,
   wallet_moved: Wallet,
   admin_payin: Landmark,
+  limit_exceeded: ShieldAlert,
 };
 
 export default function NotificationsPage() {

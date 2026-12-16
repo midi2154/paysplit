@@ -256,6 +256,47 @@ export function renderTemplate(template: string, data: Data): TemplateResult {
         text: `Your expected salary date is ${String(data.date ?? '')}. This is an estimate, not a confirmed payment.`,
       };
     }
+    case 'monthly_summary': {
+      const month = String(data.month ?? 'last month');
+      return {
+        subject: `Your ${month} PaySplit summary`,
+        html: layout(
+          `${month} summary`,
+          paragraph('Here is what happened on PaySplit last month.') +
+            detailTable([
+              ['Salary received', money(data.salary)],
+              ['Saved to wallets', money(data.wallets)],
+              ['Sent to beneficiaries', money(data.beneficiaries)],
+              ['Successful transfers', String(data.transfers ?? 0)],
+              ['Failed or reversed transfers', String(data.transfersFailed ?? 0)],
+              ['Left unallocated after splits', money(data.remainder)],
+            ]) +
+            button('View transactions', `${app}/transactions`),
+          `Your ${month} PaySplit summary`,
+        ),
+        text: `${month} summary — salary ${money(data.salary)}, wallets ${money(
+          data.wallets,
+        )}, beneficiaries ${money(data.beneficiaries)}, ${String(data.transfers ?? 0)} successful transfers, remaining ${money(
+          data.remainder,
+        )}.`,
+      };
+    }
+    case 'limit_exceeded': {
+      return {
+        subject: 'Your salary split is waiting on your limits',
+        html: layout(
+          'Split held by your account limits',
+          paragraph('Your salary arrived, but the active split rules exceed your current disbursement limits. No money was moved; it remains in your collection account.') +
+            detailTable([
+              ['Salary', money(data.amount)],
+              ['Reason', String(data.reason ?? '')],
+            ]) +
+            button('Review rules and limits', `${app}/settings`),
+          'Your salary split was held by account limits',
+        ),
+        text: `Your salary arrived but the split exceeded your limits: ${String(data.reason ?? '')}. No money moved; it remains in your collection account. Review: ${app}/settings`,
+      };
+    }
     default:
       return {
         subject: 'PaySplit notification',

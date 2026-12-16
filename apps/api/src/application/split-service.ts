@@ -15,6 +15,7 @@ import {
 import { formatMinor } from '@paysplit/shared';
 import { runAllocation, type EngineRule } from '../domain/allocation-engine.js';
 import { deriveExecutionStatus } from '../domain/status.js';
+import { evaluateSplitLimits, limitsForKyc, type LimitViolation } from '../domain/limits.js';
 import {
   transferHoldPosting,
   walletAllocationPosting,
@@ -71,6 +72,25 @@ function cycleKey(date: Date, timezone: string): string {
   const year = parts.find((p) => p.type === 'year')?.value ?? '1970';
   const month = parts.find((p) => p.type === 'month')?.value ?? '01';
   return `${year}-${month}`;
+}
+
+function limitMessage(violation: LimitViolation): string {
+  if (violation.code === 'transfer_limit_exceeded') {
+    return `A beneficiary transfer of ${formatMinor(violation.requestedMinor)} exceeds your ${formatMinor(
+      violation.limitMinor,
+    )} per-transfer limit`;
+  }
+  return `This split would allocate ${formatMinor(
+    violation.requestedMinor,
+  )} in the pay cycle, above your ${formatMinor(violation.limitMinor)} per-cycle limit`;
+}
+
+function limitDetails(violation: LimitViolation) {
+  return {
+    reason: violation.code,
+    requested: violation.requestedMinor.toString(),
+    limit: violation.limitMinor.toString(),
+  };
 }
 
 export class SplitService {
@@ -189,13 +209,44 @@ export class SplitService {
     const byId = new Map(rules.map((r) => [r.rule.id, r]));
     const kycApproved = await isKycApproved(userId);
     const account = await getActiveSalaryAccount(userId);
+    const [profile] = await db
+      .select({ timezone: profiles.timezone })
+      .from(profiles)
+      .where(eq(profiles.userId, userId))
+      .limit(1);
+    const payCycleKey = cycleKey(
+      payment.confirmedAt ?? payment.createdAt,
+      profile?.timezone ?? PAY_CYCLE_TIMEZONE_DEFAULT,
+    );
+    const [cycleRow] = await db
+      .select({ total: sql<string>`coalesce(sum(${splitExecutions.totalAllocatedMinor}), 0)` })
+      .from(splitExecutions)
+      .where(
+        and(
+          eq(splitExecutions.userId, userId),
+          eq(splitExecutions.payCycleKey, payCycleKey),
+        ),
+      );
+    const violation = evaluateSplitLimits({
+      limits: limitsForKyc(kycApproved ? 'approved' : 'not_started'),
+      transferAmountsMinor: result.allocations
+        .filter(
+          (allocation) =>
+            byId.get(allocation.ruleId)?.rule.destinationType === 'beneficiary' &&
+            allocation.status !== 'skipped_insufficient_funds',
+        )
+        .map((allocation) => allocation.allocated),
+      executionTotalMinor: result.totalAllocated,
+      cycleAllocatedMinor: BigInt(cycleRow?.total ?? '0'),
+    });
+    const limitReason = violation ? limitMessage(violation) : null;
     const blockedReason = !kycApproved
       ? 'Complete identity verification before running a split'
       : !account
         ? 'Your salary account is not active yet'
         : rules.length === 0
           ? 'Create and activate at least one split rule'
-          : null;
+          : limitReason;
     return {
       salaryPaymentId: payment.id,
       baseAmount: payment.amountMinor.toString(),
@@ -341,6 +392,49 @@ export class SplitService {
         return { executionId: null, reason: 'nothing_to_split' };
       }
 
+      const byId = new Map(rules.map((r) => [r.rule.id, r]));
+      const [cycleRow] = await tx
+        .select({ total: sql<string>`coalesce(sum(${splitExecutions.totalAllocatedMinor}), 0)` })
+        .from(splitExecutions)
+        .where(
+          and(
+            eq(splitExecutions.userId, input.userId),
+            eq(splitExecutions.payCycleKey, payCycleKey),
+          ),
+        );
+      const violation = evaluateSplitLimits({
+        limits: limitsForKyc(kycApproved ? 'approved' : 'not_started'),
+        transferAmountsMinor: engine.allocations
+          .filter(
+            (allocation) =>
+              byId.get(allocation.ruleId)?.rule.destinationType === 'beneficiary' &&
+              allocation.status !== 'skipped_insufficient_funds',
+          )
+          .map((allocation) => allocation.allocated),
+        executionTotalMinor: engine.totalAllocated,
+        cycleAllocatedMinor: BigInt(cycleRow?.total ?? '0'),
+      });
+      if (violation) {
+        const message = limitMessage(violation);
+        if (input.trigger === 'manual') {
+          throw Errors.limitExceeded(message, limitDetails(violation));
+        }
+        await this.deps.notifications.notify(tx, {
+          userId: input.userId,
+          type: 'limit_exceeded',
+          title: 'Salary received — split held by limits',
+          body: `${message}. Your salary remains in the collection account; adjust your rules or limits and run the split again.`,
+          link: '/settings',
+          dedupeKey: `split-limit:${payment.id}`,
+          email: {
+            template: 'limit_exceeded',
+            data: { amount: payment.amountMinor, reason: message },
+            category: 'transactions',
+          },
+        });
+        return { executionId: null, reason: 'limit_exceeded' };
+      }
+
       let executionId: string;
       try {
         const [execution] = await tx
@@ -370,7 +464,6 @@ export class SplitService {
         throw error;
       }
 
-      const byId = new Map(rules.map((r) => [r.rule.id, r]));
       let totalAllocated = 0n;
       let totalWallet = 0n;
       let totalBeneficiary = 0n;

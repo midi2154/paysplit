@@ -17,7 +17,7 @@ import {
   Save,
   ShieldCheck,
 } from 'lucide-react';
-import { normalisePhone, phoneSchema } from '@paysplit/shared';
+import { formatMinor, normalisePhone, phoneSchema } from '@paysplit/shared';
 import { api, errorMessage, saveBlob } from '@/lib/api';
 import { useMe } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
@@ -314,6 +314,29 @@ export default function SettingsPage() {
               <InfoRow label="Email verified" value={data.user.emailVerified ? 'Yes' : 'No'} />
               <InfoRow label="KYC status" value={<span className="capitalize">{data.kyc.status.replaceAll('_', ' ')}</span>} />
             </dl>
+          </Card>
+
+          <Card className="p-6">
+            <SectionHeading
+              title="Disbursement limits"
+              description="Verified-tier controls applied before every split runs."
+            />
+            <dl className="mt-3">
+              <InfoRow label="Tier" value={<span className="capitalize">{data.limits.tier}</span>} />
+              <InfoRow
+                label="Per beneficiary transfer"
+                value={<span className="tabular-nums">{formatMinor(data.limits.maxPerTransfer)}</span>}
+              />
+              <InfoRow
+                label="Per pay cycle"
+                value={<span className="tabular-nums">{formatMinor(data.limits.maxPerCycle)}</span>}
+              />
+            </dl>
+            <p className="mt-3 text-xs leading-relaxed text-ink-600">
+              {data.limits.canDisburse
+                ? 'KYC-approved tier. A split above these caps is held whole in your salary account and never partially paid.'
+                : 'Complete KYC to unlock disbursement. Unverified accounts can configure wallets, beneficiaries and rules but cannot move money.'}
+            </p>
           </Card>
 
           <Card className="p-6">

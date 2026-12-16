@@ -17,6 +17,7 @@ import {
 } from '../db/schema.js';
 import { audit } from './audit.js';
 import { profileDto, salaryAccountDto } from './dto.js';
+import { limitsForKyc } from '../domain/limits.js';
 import { Errors } from './errors.js';
 import type { KycService } from './kyc-service.js';
 
@@ -47,6 +48,7 @@ export class ProfileService {
       .where(eq(salaryAccounts.userId, userId))
       .limit(1);
     const kyc = await this.deps.kyc.get(userId);
+    const limits = limitsForKyc(kyc.status);
     return {
       user: sessionUser(user),
       profile: profileDto(profile),
@@ -63,6 +65,12 @@ export class ProfileService {
         nextStep: kyc.nextStep,
       },
       salaryAccount: account ? salaryAccountDto(account, true) : null,
+      limits: {
+        tier: limits.tier,
+        canDisburse: limits.canDisburse,
+        maxPerTransfer: limits.maxPerTransferMinor.toString(),
+        maxPerCycle: limits.maxPerCycleMinor.toString(),
+      },
       notificationPreferences: {
         notifyTransactions: profile?.notifyTransactions ?? true,
         notifySummaries: profile?.notifySummaries ?? true,
@@ -80,6 +88,11 @@ export class ProfileService {
     if (!parsed.success) throw Errors.validation('Enter a valid phone number');
     const phone = normalisePhone(country, input.phone);
     const timezone = input.timezone?.trim() || 'Africa/Lagos';
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+    } catch {
+      throw Errors.validation('Select a valid timezone');
+    }
     await db.transaction(async (tx) => {
       await tx
         .insert(profiles)

@@ -130,3 +130,22 @@ transactions, admin). Record the Figma file as inaccessible in `HUMAN_TODO.md`.
 **Why:** The Figma URL requires account access that was not available in this environment. Claiming
 pixel parity would be dishonest; the UX covers every required screen/state and passes axe WCAG 2.2 AA
 checks on 12 key pages.
+
+## 2026-12-16 · KYC-tiered disbursement limits and monthly summary
+
+**Decision:** KYC status selects a tier: unverified accounts cannot disburse (enforced by the existing
+KYC gate); approved accounts have a verified tier capped at ₦1,000,000 per beneficiary transfer and
+₦5,000,000 allocated per pay cycle (`domain/limits.ts`, integer minor units). Limits are evaluated on
+the proposed allocation before anything is written: manual runs fail `422 limit_exceeded` with
+`{reason, requested, limit}`; automatic runs leave the salary unallocated and notify the user once
+(in-app + email). A breach holds the split whole and never partially pays. A monthly summary
+notification and email are sent for the last completed calendar month in the user's profile timezone,
+deduped per user + month; the in-app notification is always created and the email respects
+`notifySummaries` (`NotificationService.notify` returns whether a new row was inserted, so the
+scheduler's count reflects real deliveries).
+**Why:** PROJECT_SCOPE requires tiered verified/unverified limits, PRD FR-24 lists a monthly split
+summary, and a failed split must not leave money partially moved. `maxPerTransfer` / `maxPerCycle`
+are exposed on `/auth/me` and shown in Settings.
+**Trade-off:** Caps are code constants (not admin-configurable). The monthly summary's "left
+unallocated after splits" figure is the unallocated amount computed at split time, not a live salary
+balance, and is labelled that way.

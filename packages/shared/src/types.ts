@@ -50,10 +50,19 @@ export interface MeResponse {
   profile: Profile;
   kyc: KycVerification;
   salaryAccount: SalaryAccount | null;
+  limits: AccountLimits;
   notificationPreferences: {
     notifyTransactions: boolean;
     notifySummaries: boolean;
   };
+}
+
+export interface AccountLimits {
+  tier: 'unverified' | 'verified';
+  canDisburse: boolean;
+  /** Integer minor-unit strings. Zero for the unverified tier. */
+  maxPerTransfer: string;
+  maxPerCycle: string;
 }
 
 export interface Profile {

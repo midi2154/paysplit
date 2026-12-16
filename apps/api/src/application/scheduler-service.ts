@@ -1,4 +1,5 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { formatMinor, PAY_CYCLE_TIMEZONE_DEFAULT } from '@paysplit/shared';
 import { db } from '../db/client.js';
 import {
   profiles,
@@ -15,6 +16,9 @@ import type { ReconciliationService } from './reconciliation-service.js';
 import type { SplitService } from './split-service.js';
 import type { NotificationService } from './notification-service.js';
 import { logger } from '../logger.js';
+
+/** Throttle: the monthly-summary scan runs at most once an hour per process. */
+let monthlySummaryCheckedAt = 0;
 
 export class JobRunner {
   constructor(
@@ -142,7 +146,16 @@ export class SchedulerService {
     // (c) upcoming split reminders (deduped per user + cycle)
     result.reminders = await this.sendUpcomingReminders();
 
-    // (d) periodic ledger/provider reconciliation (at most every 6 hours)
+    // (d) monthly summaries — at most once an hour per process; deduped per user + month
+    if (Date.now() - monthlySummaryCheckedAt > 60 * 60 * 1000) {
+      monthlySummaryCheckedAt = Date.now();
+      result.monthlySummaries = await this.sendMonthlySummaries();
+      if (result.monthlySummaries > 0) {
+        result.emails += (await this.deps.emails.processOutbox(50)).sent;
+      }
+    }
+
+    // (e) periodic ledger/provider reconciliation (at most every 6 hours)
     const [lastRun] = await db
       .select({ startedAt: reconciliationRuns.startedAt })
       .from(reconciliationRuns)
@@ -157,6 +170,121 @@ export class SchedulerService {
       }
     }
     return result;
+  }
+
+  /**
+   * Send one monthly summary per user per completed calendar month, in the user's timezone.
+   * Safe to call repeatedly: the notification dedupe key is the real guard.
+   */
+  async sendMonthlySummaries(now = new Date()): Promise<number> {
+    const rows = await db
+      .select({
+        userId: profiles.userId,
+        timezone: profiles.timezone,
+      })
+      .from(profiles)
+      .innerJoin(users, eq(users.id, profiles.userId))
+      .where(isNull(users.disabledAt));
+
+    let sent = 0;
+    for (const row of rows) {
+      try {
+        const timezone = row.timezone?.trim() || PAY_CYCLE_TIMEZONE_DEFAULT;
+        let year: number;
+        let month: number;
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: timezone,
+            year: 'numeric',
+            month: '2-digit',
+          }).formatToParts(now);
+          year = Number(parts.find((p) => p.type === 'year')?.value);
+          month = Number(parts.find((p) => p.type === 'month')?.value);
+        } catch {
+          continue;
+        }
+        if (!year || !month) continue;
+
+        // The summary covers the last completed month in the user's timezone.
+        const previousMonth = new Date(Date.UTC(year, month - 2, 15, 12));
+        const monthKey = `${previousMonth.getUTCFullYear()}-${String(
+          previousMonth.getUTCMonth() + 1,
+        ).padStart(2, '0')}`;
+        const monthLabel = new Intl.DateTimeFormat('en-NG', {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }).format(previousMonth);
+
+        const summaryRows = (await db.execute(sql`
+          select
+            (select coalesce(sum(amount_minor), 0) from salary_payments
+              where user_id = ${row.userId} and status = 'confirmed'
+                and to_char(coalesce(confirmed_at, created_at) at time zone ${timezone}, 'YYYY-MM') = ${monthKey}) as salary_minor,
+            coalesce(sum(case when type = 'wallet_allocation' and status = 'success' then amount_minor else 0 end), 0) as wallet_minor,
+            coalesce(sum(case when type = 'beneficiary_transfer' and status = 'success' then amount_minor else 0 end), 0) as beneficiary_minor,
+            count(*) filter (where type = 'beneficiary_transfer' and status = 'success') as transfers_ok,
+            count(*) filter (where type = 'beneficiary_transfer' and status in ('failed','reversed')) as transfers_failed
+          from transactions
+          where user_id = ${row.userId}
+            and to_char(created_at at time zone ${timezone}, 'YYYY-MM') = ${monthKey}
+        `)) as unknown as Array<{
+          salary_minor: string;
+          wallet_minor: string;
+          beneficiary_minor: string;
+          transfers_ok: string;
+          transfers_failed: string;
+        }>;
+        const executionRows = (await db.execute(sql`
+          select coalesce(sum(remainder_minor), 0) as remainder_minor, count(*) as executions
+          from split_executions
+          where user_id = ${row.userId}
+            and to_char(created_at at time zone ${timezone}, 'YYYY-MM') = ${monthKey}
+        `)) as unknown as Array<{ remainder_minor: string; executions: string }>;
+
+        const summary = summaryRows[0];
+        const salary = BigInt(summary?.salary_minor ?? 0);
+        const wallets = BigInt(summary?.wallet_minor ?? 0);
+        const beneficiaries = BigInt(summary?.beneficiary_minor ?? 0);
+        const transfersOk = Number(summary?.transfers_ok ?? 0);
+        const transfersFailed = Number(summary?.transfers_failed ?? 0);
+        const remainder = BigInt(executionRows[0]?.remainder_minor ?? 0);
+        const executions = Number(executionRows[0]?.executions ?? 0);
+        if (salary === 0n && wallets === 0n && beneficiaries === 0n && executions === 0) {
+          continue;
+        }
+
+        const created = await this.deps.notifications.notify(db, {
+          userId: row.userId,
+          type: 'monthly_summary',
+          title: `Your ${monthLabel} PaySplit summary`,
+          body: `${formatMinor(salary)} salary received · ${formatMinor(
+            wallets,
+          )} saved to wallets · ${formatMinor(beneficiaries)} sent in ${transfersOk} transfer(s) · ${formatMinor(
+            remainder,
+          )} left unallocated after your splits.`,
+          link: '/transactions',
+          dedupeKey: `monthly-summary:${row.userId}:${monthKey}`,
+          email: {
+            template: 'monthly_summary',
+            data: {
+              month: monthLabel,
+              salary,
+              wallets,
+              beneficiaries,
+              transfers: transfersOk,
+              transfersFailed,
+              remainder,
+            },
+            category: 'summaries',
+          },
+        });
+        if (created) sent += 1;
+      } catch (error) {
+        logger.warn({ err: error, userId: row.userId }, 'monthly summary failed');
+      }
+    }
+    return sent;
   }
 
   private async sendUpcomingReminders(): Promise<number> {

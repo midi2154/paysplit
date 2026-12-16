@@ -103,6 +103,8 @@ export const NOTIFICATION_TYPES = [
   'transfer_retrying',
   'transfer_receipt',
   'upcoming_split',
+  'monthly_summary',
+  'limit_exceeded',
   'security',
   'wallet_moved',
   'admin_payin',

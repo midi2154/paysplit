@@ -46,6 +46,8 @@ export const Errors = {
     ),
   insufficientFunds: (message = 'Insufficient available funds') =>
     new AppError(422, 'insufficient_funds', message),
+  limitExceeded: (message: string, details?: unknown) =>
+    new AppError(422, 'limit_exceeded', message, details),
   nothingToSplit: () =>
     new AppError(422, 'nothing_to_split', 'There are no unallocated salary funds to split'),
   unsupportedRegion: (country: string) =>
