@@ -150,6 +150,20 @@ are exposed on `/auth/me` and shown in Settings.
 unallocated after splits" figure is the unallocated amount computed at split time, not a live salary
 balance, and is labelled that way.
 
+## 2026-12-16 · No WebSocket/SSE client for HePaid — webhooks + reconciliation polling
+
+**Decision:** Do not build a WebSocket (or SSE) channel. HePaid event delivery stays on signed HTTP
+webhooks (`POST /api/v1/webhooks/hepaid`) plus the existing reconciliation job polling
+`GET /v1/transfers/{reference}` for pending/unknown transfers.
+**Why:** Checked the HePaid docs (`/webhooks`, the full `llms.txt` page index and
+`hepaid-openapi.json`) on 2026-12-16 — HePaid exposes no WebSocket, SSE or streaming endpoint; its
+only push mechanism is signed webhooks and its documented fallback is polling. The PRD/scope ask for
+webhook reconciliation, not realtime sockets. Building or simulating a socket would be a mock and add
+surface with no provider behind it.
+**Alternatives:** Client-side polling of our own API only (already covered by TanStack Query refetch);
+fabricating a local socket fed by our webhook handler (rejected: no provider support, extra attack
+surface).
+
 ## 2026-12-16 · Figma is now the UI source of truth (supersedes "UI source and fidelity")
 
 **Decision:** The PaySplit duplicate Figma file (`SSkAXuZpJfvYI8PqcDI1CO`) is the visual source of

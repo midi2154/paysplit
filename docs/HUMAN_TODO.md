@@ -111,12 +111,14 @@
 
 ## Local verification already performed (no action needed)
 
-- `npm run lint`, `npm run typecheck`, `npm test` → 69 tests passing.
+- `npm run lint`, `npm run typecheck`, `npm test` → 86 tests passing.
 - `npm run ledger:verify` → balanced ledger.
 - `node scripts/a11y.mjs` → 0 serious/critical WCAG 2.2 AA violations on 12 pages.
 - Lighthouse 12 accessibility → **100** on landing, login and signup (2026-12-16).
 - `node scripts/ui-smoke.mjs` → 23 page views, screenshots in `docs/screens/`, no console errors.
 - `npm audit --omit=dev` → 0 vulnerabilities.
 - Local browser flow with the seeded demo/admin accounts and CSRF-protected mutations.
-- Real provider calls (HePaid/Dojah/SMTP) are **not** verified because no credentials were available —
-  see section 1.
+- HePaid live sandbox adapter smoke passed with the supplied Test key (see section 1). Dojah and
+  ZeptoMail live calls are still blocked on credentials, and the HePaid webhook delivery is pending
+  endpoint registration — see section 1. HePaid has no WebSocket/SSE API; webhooks + reconciliation
+  polling are the integration (see `docs/DECISIONS.md` 2026-12-16).

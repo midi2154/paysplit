@@ -318,10 +318,15 @@ remaining manual steps.
 
 ## Known limitations / what I would do next
 
-- **Live provider calls are unverified in this environment.** No HePaid/Dojah/SMTP credentials were
-  available to me, so the adapters are verified against the providers' current documentation and their
-  contract behaviour is exercised with test doubles. Run `npm run hepaid:check`, complete the Dojah
-  sandbox flow and register the webhook to validate the live path (see `docs/HUMAN_TODO.md`).
+- **Live provider calls are partially verified.** The HePaid sandbox adapter was exercised against the
+  real test API (wallet → credit → balance → resolve → transfer → status) with the supplied Test key,
+  and `npm run hepaid:check` passed. Dojah, ZeptoMail and live HePaid webhook delivery still need real
+  sandbox credentials/endpoint registration; until then their contract behaviour is exercised with
+  test doubles. Run `npm run hepaid:check`, complete the Dojah sandbox flow and register the webhook to
+  validate the remaining live paths (see `docs/HUMAN_TODO.md`).
+- **No WebSocket/SSE client.** HePaid has no socket or streaming API (verified against its docs and
+  OpenAPI): event delivery is signed HTTP webhooks plus reconciliation polling of
+  `GET /v1/transfers/{reference}`. The UI reads through TanStack Query; there is no realtime push channel.
 - HePaid provides no API to simulate an incoming bank credit. Admin pay-ins therefore use the real
   credit-wallet salary primitive (synchronous, no webhook). Real salary pay-ins use `wallet.credited`.
 - A HePaid **test balance** is required for credit-wallet pay-ins and payouts.
@@ -332,8 +337,9 @@ remaining manual steps.
 - Rate limiting is in-process per API instance (Render free runs one instance).
 - Cookie auth is designed for the same-origin Next rewrite; direct cross-site API calls may be blocked
   by browser third-party cookie policies.
-- The UI is built to the PRD/screens described in the brief; the Figma file was not accessible to me,
-  so pixel-level parity is not claimed.
+- The UI follows the shared PaySplit duplicate Figma file (`SSkAXuZpJfvYI8PqcDI1CO`) for its design
+  system and layouts; the original file is not shared with the connected account, so exact parity with
+  it is not claimed.
 - Lighthouse 12 **accessibility 100** on landing, login and signup; the authenticated pages (dashboard,
   wallets, rules, transactions, settings, KYC, admin) are covered by the axe run with no
   serious/critical violations. Performance was not tuned for free-tier hosting.

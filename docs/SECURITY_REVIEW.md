@@ -8,7 +8,7 @@ gitleaks configuration, log/secret greps). Findings were fixed and regression-te
 ## Summary
 
 - **High / Medium findings:** all fixed (see below) except the explicitly accepted residual risks.
-- **Automated evidence:** 69 tests pass, including explicit IDOR, KYC-gate, admin-role, CSRF,
+- **Automated evidence:** 86 tests pass, including explicit IDOR, KYC-gate, admin-role, CSRF,
   rate-limit, webhook-replay, terminal-state, concurrency and uncertain-transfer tests.
 - **Dependency audit:** `npm audit --omit=dev` reports **0 vulnerabilities** after upgrading
   Next.js to 16.5.2, Zod to 4.6.7 / fastify-type-provider-zod 7, nodemailer 10, and

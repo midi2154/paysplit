@@ -31,6 +31,10 @@
 - **Status mapping:** `Succeeded → success`, `Failed → failed`, `Reversed → failed/reversed (compensating)`, `Pending|Processing → pending`, transport error/non-JSON/5xx → `unknown`.
 
 ### Webhooks
+- **No WebSocket/SSE/streaming API.** Verified 2026-12-16 against `https://hepaid-docs.tobee.dev/webhooks`,
+  the full page index (`hepaid-llms.txt`) and `hepaid-openapi.json`: zero WebSocket/SSE references.
+  Signed HTTP webhooks are the only push channel; the polling fallback is `GET /v1/transfers/{reference}`
+  (docs: "Prefer webhooks to polling"). No realtime socket is built or needed.
 - Headers: `HePaid-Signature: t=<unix>,v1=<hex>`, `HePaid-Event-Id`, `HePaid-Event-Type`.
 - **Signature:** `hex(HMAC-SHA256(secret, "{t}.{raw body}"))`, constant-time compare, reject stale `t` (we use 300s). Sign raw bytes — never re-serialise JSON.
 - Body: `{ id, type, createdAt, mode, data }`. Duplicates/retries keep the same `id`; deliveries can be out of order. Answer 2xx within 10s; up to 8 attempts over ~10 minutes.

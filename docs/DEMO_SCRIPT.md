@@ -57,7 +57,7 @@ transfer failure/reversal, open it and show that funds returned safely and termi
 regress. Otherwise show the automated failure-path test output (`npm test -- transfers`) as evidence.
 
 **4:15–4:35 — Ledger, tests, CI (20s).** Terminal: `npm run ledger:verify` → every entry balanced,
-global debits = credits, user funds reconcile. Show `npm test` (69 passing, including concurrent
+global debits = credits, user funds reconcile. Show `npm test` (86 passing, including concurrent
 execution and replayed webhook tests), and the green GitHub Actions run with gitleaks. Open
 `/docs` briefly to show the OpenAPI documentation.
 
