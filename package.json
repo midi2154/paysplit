@@ -26,6 +26,7 @@
     "seed:demo": "npm run seed:demo -w @paysplit/api",
     "seed:admin": "npm run seed:admin -w @paysplit/api",
     "ledger:verify": "npm run ledger:verify -w @paysplit/api",
+    "hepaid:check": "npm run hepaid:check -w @paysplit/api",
     "openapi:export": "npm run openapi:export -w @paysplit/api",
     "verify": "npm run lint && npm run typecheck && npm test && npm run ledger:verify"
   },

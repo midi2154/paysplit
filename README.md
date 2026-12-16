@@ -12,10 +12,10 @@ statements, notifications and an administrator console.
 
 ## Demo credentials (local seed)
 
-| Role | Email | Password |
-|---|---|---|
-| Customer | `demo@paysplit.test` | `Demo-Passw0rd!2026` |
-| Admin | `admin@paysplit.test` | `Admin-Password-2026!` |
+| Role     | Email                 | Password               |
+| -------- | --------------------- | ---------------------- |
+| Customer | `demo@paysplit.test`  | `Demo-Passw0rd!2026`   |
+| Admin    | `admin@paysplit.test` | `Admin-Password-2026!` |
 
 The demo customer is seeded with a profile, two wallets, two beneficiaries and four active rules
 (10%, ₦100,000, ₦50,000 and ₦200,000 on a ₦600,000 sample salary). KYC is intentionally **not**
@@ -135,15 +135,15 @@ positive amounts. Each user has a `provider_holding` asset account, `user_salary
 liability accounts, `user_wallet` liability accounts per wallet, and a `fees` account for provider
 fees charged against that user's balance.
 
-| Movement | Posting |
-|---|---|
-| Salary confirmed | DR `provider_holding` / CR `user_salary` |
-| Wallet allocation | DR `user_salary` / CR `user_wallet(w)` |
-| Beneficiary transfer initiated | DR `user_salary` / CR `in_flight` |
-| Transfer succeeded | DR `in_flight` + DR `fees` / CR `provider_holding` (amount + fee) |
-| Transfer definitively failed | DR `in_flight` / CR `user_salary` (release) |
-| Transfer reversed after success | DR `provider_holding` / CR `user_salary` (compensating entry) |
-| Wallet → salary | DR `user_wallet` / CR `user_salary` |
+| Movement                        | Posting                                                           |
+| ------------------------------- | ----------------------------------------------------------------- |
+| Salary confirmed                | DR `provider_holding` / CR `user_salary`                          |
+| Wallet allocation               | DR `user_salary` / CR `user_wallet(w)`                            |
+| Beneficiary transfer initiated  | DR `user_salary` / CR `in_flight`                                 |
+| Transfer succeeded              | DR `in_flight` + DR `fees` / CR `provider_holding` (amount + fee) |
+| Transfer definitively failed    | DR `in_flight` / CR `user_salary` (release)                       |
+| Transfer reversed after success | DR `provider_holding` / CR `user_salary` (compensating entry)     |
+| Wallet → salary                 | DR `user_wallet` / CR `user_salary`                               |
 
 Database enforcement:
 
@@ -280,6 +280,7 @@ npm test                # 69 unit + integration tests against real PostgreSQL
 npm run ledger:verify   # invariants after any run
 node scripts/a11y.mjs   # axe WCAG 2.2 AA checks in Chrome (12 pages)
 node scripts/ui-smoke.mjs # browser screenshots + console-error smoke
+npx lighthouse http://localhost:3000 --only-categories=accessibility  # 100 on public pages
 ```
 
 The integration suite uses injected test doubles **inside tests only**; the running application always
@@ -329,7 +330,9 @@ remaining manual steps.
   by browser third-party cookie policies.
 - The UI is built to the PRD/screens described in the brief; the Figma file was not accessible to me,
   so pixel-level parity is not claimed.
-- Lighthouse was not run; axe reports no serious/critical WCAG 2.2 AA issues on the 12 key pages.
+- Lighthouse 12 **accessibility 100** on landing, login and signup; the authenticated pages (dashboard,
+  wallets, rules, transactions, settings, KYC, admin) are covered by the axe run with no
+  serious/critical violations. Performance was not tuned for free-tier hosting.
 
 ## Documentation
 

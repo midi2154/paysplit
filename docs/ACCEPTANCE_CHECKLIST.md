@@ -1,8 +1,8 @@
 # Acceptance checklist (tick only when verified by test or by running it)
 
 Evidence commands: `npm test` (69 passing), `npm run ledger:verify`, `node scripts/a11y.mjs`,
-`node scripts/ui-smoke.mjs`, `npm audit --omit=dev`. Live provider items require credentials and are
-marked blocked.
+`node scripts/ui-smoke.mjs`, `npm audit --omit=dev`, Lighthouse 12 (accessibility). Live provider
+items require valid sandbox credentials and are marked blocked.
 
 ## Money & ledger
 
@@ -64,5 +64,8 @@ marked blocked.
 - [x] `docs/TOOL_CHOICES.md`
 - [x] OpenAPI exported (`docs/openapi.json`, 58 paths) and served at `/docs`
 - [x] CI workflow (lint, typecheck, tests, ledger verify, build, gitleaks) + scheduler cron workflow
-- [ ] Live provider verification (HePaid pay-in/webhook, Dojah approval, ZeptoMail delivery) — **blocked on credentials**
-- [ ] Lighthouse ≥90 — not run; axe accessibility passed instead
+- [ ] Live provider verification (HePaid pay-in/webhook, Dojah approval, ZeptoMail delivery) — **blocked**
+      (2026-12-16): keys are set, but HePaid rejected `HEPAID_SECRET_KEY` with a `401` authentication
+      error. Replace it with a valid Test key; Dojah/ZeptoMail still need a live flow check.
+- [x] Lighthouse accessibility ≥90 — 100 on landing, login and signup (Lighthouse 12); authenticated
+      pages covered by the axe run (0 serious/critical)

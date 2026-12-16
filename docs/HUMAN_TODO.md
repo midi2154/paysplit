@@ -15,8 +15,12 @@
   - Stable secrets: `SESSION_SECRET` (`openssl rand -base64 48`), `CRON_SECRET`
     (`openssl rand -base64 32`), and `FIELD_ENCRYPTION_KEY` (`openssl rand -base64 32` — exactly 32 bytes).
   - `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` (strong, local only).
-- [ ] Tell me when `.env` exists and which keys are set; I can then run `npm run hepaid:check` and the
-  real KYC/pay-in flow without reading the values.
+- [~] **Status 2026-12-16:** `.env` exists and `/ready` reports all provider keys as present, but
+  `npm run hepaid:check` is rejected by HePaid with **`401 Authentication required.`** — the configured
+  `HEPAID_SECRET_KEY` is not a working Test key (most likely still the placeholder). Replace it with a
+  fresh **Test / Secret** key from the console and re-run `npm run hepaid:check` before recording.
+- [ ] Confirm the Dojah and ZeptoMail values are real sandbox credentials (presence in `/ready` only
+      proves they are set, not valid) by completing the KYC flow and receiving a verification email.
 - [ ] **Rotate the HePaid/ZeptoMail credentials after the assessment** — they were shared in the brief.
 
 ### HePaid setup
@@ -27,56 +31,56 @@
   - Production: `https://<render-api-host>/api/v1/webhooks/hepaid`.
   - Send the console **test ping** and confirm a 200 delivery.
 - [ ] **Fund the HePaid test balance.** Admin pay-ins use HePaid's real credit-wallet salary API;
-  payouts also debit the organisation balance. If the console exposes only hosted-checkout top-up, run
-  a test checkout once to fund the balance. Tell me the available balance; `GET /v1/balances` is
-  surfaced by `npm run hepaid:check`.
+      payouts also debit the organisation balance. If the console exposes only hosted-checkout top-up, run
+      a test checkout once to fund the balance. Tell me the available balance; `GET /v1/balances` is
+      surfaced by `npm run hepaid:check`.
 - [ ] Confirm the sandbox supports **account-name lookup** (`GET /v1/banks/resolve`). Beneficiary
-  creation intentionally requires it. If test-mode has no lookup gateway, tell me and I will add a
-  documented manual-name fallback.
+      creation intentionally requires it. If test-mode has no lookup gateway, tell me and I will add a
+      documented manual-name fallback.
 
 ### Dojah setup
 
 - [ ] Sandbox app created; confirm `https://sandbox.dojah.io` is enabled.
 - [ ] Test with BVN `22222222222` or NIN `70123456789` and a real webcam selfie. Sandbox results are
-  mock data; expect approval if the selfie/liveness check passes.
+      mock data; expect approval if the selfie/liveness check passes.
 - [ ] If liveness fails on a still image, use a live camera capture (the UI supports getUserMedia and
-  upload).
+      upload).
 
 ### Email
 
 - [ ] ZeptoMail sender domain `talentnation.ai` verified; `MAIL_FROM` matches it.
 - [ ] Until then `MAIL_TRANSPORT=console` writes rendered emails to `.dev-mail/*.eml`; open the file to
-  get the verification/reset link.
+      get the verification/reset link.
 
 ## 2. Design / Figma — blocks pixel-perfect parity only
 
 - [ ] Give me Figma access (Figma MCP server, or export key screens to `docs/design/`): dashboard,
-  onboarding/KYC, rule builder, split history, wallets, beneficiaries, transactions, settings.
+      onboarding/KYC, rule builder, split history, wallets, beneficiaries, transactions, settings.
 - [ ] The UI is otherwise complete and passes axe WCAG 2.2 AA checks on 12 pages. I will refine spacing,
-  colour and component details against the Figma when available.
+      colour and component details against the Figma when available.
 
 ## 3. Deploy the live URL
 
 - [ ] Push this local repo to a **public** GitHub repository (`main` is deployable; CI is configured).
 - [ ] **Neon** free Postgres → copy `DATABASE_URL` (pooled) into Render.
 - [ ] **Render** → New Blueprint from `render.yaml` (API). Set all `sync:false` vars:
-  `DATABASE_URL`, `API_BASE_URL` (Render URL), `APP_BASE_URL` (Vercel URL), `CORS_ORIGIN` (Vercel
-  URL), `FIELD_ENCRYPTION_KEY` (32-byte base64), `HEPAID_SECRET_KEY`, `HEPAID_WEBHOOK_SECRET`,
-  `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`, `SMTP_PASSWORD`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`.
-  Copy the generated `CRON_SECRET`.
+      `DATABASE_URL`, `API_BASE_URL` (Render URL), `APP_BASE_URL` (Vercel URL), `CORS_ORIGIN` (Vercel
+      URL), `FIELD_ENCRYPTION_KEY` (32-byte base64), `HEPAID_SECRET_KEY`, `HEPAID_WEBHOOK_SECRET`,
+      `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`, `SMTP_PASSWORD`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`.
+      Copy the generated `CRON_SECRET`.
   - Start command applies migrations then boots the API; `/health` must pass.
 - [ ] **Vercel** → project rooted at `apps/web`; set `API_PROXY_TARGET=https://<render-api-host>`.
-  Build command/install are in `apps/web/vercel.json`.
+      Build command/install are in `apps/web/vercel.json`.
 - [ ] Register the production HePaid webhook endpoint (above) and send a test ping.
 - [ ] Run the seeds in a Render shell (with the same env):
   - `npm run seed:admin`
   - `npm run seed:demo`
 - [ ] GitHub repo → Settings → Secrets: `API_BASE_URL` (Render URL) and `CRON_SECRET`. The
-  `Scheduler tick` workflow calls `/internal/cron/tick` every 15 minutes.
+      `Scheduler tick` workflow calls `/internal/cron/tick` every 15 minutes.
 - [ ] Final smoke from a clean browser: signup → verify email → KYC → salary account → wallet +
-  beneficiary + rules → admin pay-in → split/history/receipt/statement.
+      beneficiary + rules → admin pay-in → split/history/receipt/statement.
 - [ ] Tell me the final URLs; update the README live-URL placeholder and `docs/TOOL_CHOICES.md` if
-  hosting differs.
+      hosting differs.
 
 ## 4. Submit
 
@@ -90,6 +94,7 @@
 - `npm run lint`, `npm run typecheck`, `npm test` → 69 tests passing.
 - `npm run ledger:verify` → balanced ledger.
 - `node scripts/a11y.mjs` → 0 serious/critical WCAG 2.2 AA violations on 12 pages.
+- Lighthouse 12 accessibility → **100** on landing, login and signup (2026-12-16).
 - `node scripts/ui-smoke.mjs` → 23 page views, screenshots in `docs/screens/`, no console errors.
 - `npm audit --omit=dev` → 0 vulnerabilities.
 - Local browser flow with the seeded demo/admin accounts and CSRF-protected mutations.
