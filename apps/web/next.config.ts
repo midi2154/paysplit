@@ -24,11 +24,6 @@ const nextConfig: NextConfig = {
     'pdfkit',
     'fontkit',
   ],
-  outputFileTracingIncludes: {
-    // Swagger UI static assets are read from disk at runtime to serve /docs.
-    // Route keys are picomatch globs: the brackets in [[...path]] must be escaped.
-    '/docs/\\[\\[...path\\]\\]': ['../../node_modules/swagger-ui-dist/**/*'],
-  },
   async rewrites() {
     if (!apiProxyTarget) return [];
     return [
