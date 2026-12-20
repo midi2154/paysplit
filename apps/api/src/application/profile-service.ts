@@ -249,7 +249,19 @@ export class ProfileService {
           }
         : null,
       salaryAccount: account ? salaryAccountDto(account, true) : null,
-      wallets: walletRows,
+      // BigInt columns must be serialised as decimal strings (Fastify's JSON
+      // serialiser rejects raw BigInt, which previously made this endpoint 500
+      // for any wallet with a target amount).
+      wallets: walletRows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        targetMinor: row.targetMinor === null ? null : row.targetMinor.toString(),
+        description: row.description,
+        archivedAt: row.archivedAt,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      })),
       beneficiaries: beneficiaryRows.map((row) => ({
         id: row.id,
         name: row.name,

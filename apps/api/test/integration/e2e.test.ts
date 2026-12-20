@@ -291,6 +291,19 @@ describe('API end-to-end', () => {
     expect(skipped.requested).toBe('5000000');
     expect(skipped.availableAtEvaluation).toBe('2000000');
 
+    // Data export must serialise every bigint money column as a decimal string.
+    const exported = await harness.app.inject({
+      method: 'GET',
+      url: '/api/v1/profile/export',
+      headers,
+    });
+    expect(exported.statusCode).toBe(200);
+    const exportBody = exported.json();
+    expect(exportBody.user.email).toBe(email);
+    expect(exportBody.wallets).toHaveLength(1);
+    expect(exportBody.wallets[0].targetMinor).toBe('50000000');
+    expect(JSON.stringify(exportBody).includes('idNumber')).toBe(false);
+
     // An unverified user calling a restricted endpoint directly is rejected.
     const unverified = await seedUser(harness, { kyc: 'not_started', withAccount: false });
     const blocked = await harness.app.inject({
