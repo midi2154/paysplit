@@ -23,15 +23,10 @@ const nextConfig: NextConfig = {
     'nodemailer',
     'pdfkit',
     'fontkit',
-    '@fastify/swagger-ui',
   ],
   outputFileTracingIncludes: {
-    // Swagger UI static assets are read from disk at runtime by @fastify/swagger-ui.
-    '/docs/[[...path]]': [
-      '../../node_modules/@fastify/swagger-ui/static/**/*',
-      '../../node_modules/@fastify/swagger-ui/static/**/*.*',
-    ],
-    '/docs': ['../../node_modules/@fastify/swagger-ui/static/**/*'],
+    // Swagger UI static assets are read from disk at runtime to serve /docs.
+    '/docs/[[...path]]': ['../../node_modules/swagger-ui-dist/**/*'],
   },
   async rewrites() {
     if (!apiProxyTarget) return [];

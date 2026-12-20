@@ -5,7 +5,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
-import swaggerUi from '@fastify/swagger-ui';
+import { registerDocsUi } from './infra/docs-ui.js';
 import {
   serializerCompiler,
   validatorCompiler,
@@ -141,10 +141,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<{
     },
     transform: jsonSchemaTransform,
   });
-  await app.register(swaggerUi, {
-    routePrefix: '/docs',
-    uiConfig: { docExpansion: 'list', deepLinking: true, persistAuthorization: false },
-  });
+  registerDocsUi(app);
 
   registerErrorHandler(app as any);
   await app.register(authPlugin as any, { container });

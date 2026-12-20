@@ -37,7 +37,6 @@
     "@fastify/helmet": "^13.0.1",
     "@fastify/rate-limit": "^10.2.2",
     "@fastify/swagger": "^9.4.0",
-    "@fastify/swagger-ui": "^6.1.5",
     "@node-rs/argon2": "^2.0.2",
     "@paysplit/shared": "*",
     "dotenv": "^16.4.7",
@@ -49,6 +48,7 @@
     "pdfkit": "^0.15.1",
     "pino": "^9.6.0",
     "postgres": "^3.4.5",
+    "swagger-ui-dist": "^5.36.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
