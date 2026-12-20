@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    "./serverless": {
+      "types": "./serverless.d.ts",
+      "default": "./dist/serverless.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsup",
