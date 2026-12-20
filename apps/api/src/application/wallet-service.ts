@@ -249,7 +249,7 @@ export class WalletService {
     idempotencyKey: string;
     ip?: string | null;
     userAgent?: string | null;
-  }): Promise<{ transactionId: string; reference: string }> {
+  }): Promise<{ transactionId: string; reference: string; replayed: boolean }> {
     if (!(await isKycApproved(input.userId))) throw Errors.kycRequired();
     return runIdempotent({
       userId: input.userId,
@@ -328,6 +328,6 @@ export class WalletService {
           body: { transactionId: transaction.id, reference: transaction.reference },
         };
       },
-    }).then((result) => result.body);
+    }).then((result) => ({ ...result.body, replayed: result.replayed }));
   }
 }

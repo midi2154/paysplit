@@ -115,8 +115,10 @@ export function registerWalletRoutes(app: any, container: Container): void {
         idempotencyKey: idempotencyKey(request),
         ...requestMeta(request),
       });
+      reply.header('Idempotent-Replayed', result.replayed ? 'true' : 'false');
       reply.status(201);
-      return result;
+      const { replayed: _replayed, ...body } = result;
+      return body;
     },
   );
 }

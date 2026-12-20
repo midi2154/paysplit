@@ -233,3 +233,15 @@ split again; the ledger is the source of truth for every balance in the product.
 **Trade-off:** Availability is read from the ledger inside the advisory-locked transaction, adding
 one aggregate query per preview/execution; the alternative (tracking a mutable counter) would
 violate the ledger-derived-balances rule.
+
+## 2026-12-20 · `move-to-salary` replay signalling matches the other idempotent mutations
+
+**Decision:** `POST /wallets/:id/move-to-salary` now sends `Idempotent-Replayed: true|false` on the
+response (like admin pay-in and Run Now) and the `replayed` flag stays out of the JSON body, which
+keeps the documented `{ transactionId, reference }` contract. Covered by an integration test
+(`split.test.ts`) that replays the same `Idempotency-Key` and asserts the header, identical body,
+`idempotency_conflict` on a changed amount, and a single ledger movement.
+**Why:** The live E2E (`scripts/e2e-live.mjs`) asserts the replay header on this endpoint; without
+it the retry path was indistinguishable from a fresh move in the API response.
+**Trade-off:** The service method's return type carries `replayed` internally so the route can set
+the header and strip it from the body; callers that ignore the header are unaffected.

@@ -263,6 +263,64 @@ describe('split execution', () => {
     expect((await verifyLedger(db)).ok).toBe(true);
   });
 
+  it('wallet move-to-salary replays by Idempotency-Key and signals replay via header only', async () => {
+    const user = await seedUser(harness);
+    const wallet = await createWallet(user.userId, { name: 'Savings' });
+    await createRule(user.userId, {
+      name: 'Savings',
+      destinationType: 'wallet',
+      destinationId: wallet.id,
+      method: 'fixed',
+      value: 10_000_000n,
+      priority: 1,
+    });
+    const paymentId = await createSalaryPayment(harness, user.userId, 60_000_000n);
+    await harness.container.splits.execute({
+      userId: user.userId,
+      salaryPaymentId: paymentId,
+      trigger: 'auto',
+    });
+
+    const url = `/api/v1/wallets/${wallet.id}/move-to-salary`;
+    const headers = { ...user.headers, 'idempotency-key': 'move-replay-key-1' };
+
+    const first = await harness.app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { amount: '50000' },
+    });
+    expect(first.statusCode).toBe(201);
+    expect(first.headers['idempotent-replayed']).toBe('false');
+    const firstBody = first.json();
+    expect(firstBody.transactionId).toBeTruthy();
+    expect(firstBody.reference).toBeTruthy();
+    expect(firstBody).not.toHaveProperty('replayed');
+
+    const replay = await harness.app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { amount: '50000' },
+    });
+    expect(replay.statusCode).toBe(201);
+    expect(replay.headers['idempotent-replayed']).toBe('true');
+    expect(replay.json()).toEqual(firstBody);
+
+    const conflict = await harness.app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { amount: '60000' },
+    });
+    expect(conflict.statusCode).toBe(409);
+    expect(conflict.json().error.code).toBe('idempotency_conflict');
+
+    const balances = await harness.container.ledger.getUserBalances(db, user.userId);
+    expect(balances.wallets.get(wallet.id)).toBe(10_000_000n - 50_000n);
+    expect((await verifyLedger(db)).ok).toBe(true);
+  });
+
   it('blocks manual execution for an unverified user', async () => {
     const user = await seedUser(harness, { kyc: 'not_started', withAccount: false });
     const wallet = await createWallet(user.userId, { name: 'Savings' });
