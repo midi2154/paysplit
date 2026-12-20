@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/drizzle/**',
       'docs/**',
+      // Vendored Swagger UI bundle copied from swagger-ui-dist (minified).
+      'apps/web/public/docs/static/**',
       '**/*.config.js',
       '**/*.config.mjs',
       '**/next-env.d.ts',
