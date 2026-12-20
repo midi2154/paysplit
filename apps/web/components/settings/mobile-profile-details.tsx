@@ -6,13 +6,13 @@ import { Camera } from 'lucide-react';
 import { normalisePhone, phoneSchema, type MeResponse } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/toast';
-import { MobileHeader } from '@/components/mobile';
 import {
   COUNTRIES,
   MobileButton,
   MobileCanvas,
   MobileField,
   MobileInput,
+  MobilePageHeader,
   MobileSelect,
   PAY_DAYS,
   dialFor,
@@ -72,7 +72,7 @@ export function MobileProfileDetails({ data }: { data: MeResponse }) {
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Profile Details" backHref="/settings" />
+      <MobilePageHeader title="Profile Details" backHref="/settings" />
       <MobileCanvas>
         <div className="flex flex-col items-center pb-5 pt-1">
           <div className="relative">
@@ -132,7 +132,7 @@ export function MobileProfileDetails({ data }: { data: MeResponse }) {
               >
                 {COUNTRIES.map((item) => (
                   <option key={item.code} value={item.code}>
-                    {item.dial} {item.code}
+                    {item.dial}
                   </option>
                 ))}
               </select>

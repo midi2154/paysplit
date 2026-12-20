@@ -5,11 +5,11 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowRight,
-  ArrowUpRight,
   Banknote,
   CheckCircle2,
   Eye,
   Scale,
+  Upload,
 } from 'lucide-react';
 import {
   useAdminOverview,
@@ -19,28 +19,24 @@ import {
   useAdminUsers,
   useMe,
 } from '@/lib/hooks';
-import {
-  Badge,
-  ButtonLink,
-  ErrorState,
-  PageSkeleton,
-  Skeleton,
-  StatusBadge,
-  cn,
-} from '@/components/ui';
+import { ButtonLink, ErrorState, PageSkeleton, Skeleton, cn } from '@/components/ui';
 import { AdminMetric, AdminPanel, AdminTable } from '@/components/admin-shell';
 import {
   AdminPanelLink,
+  AdminPill,
   AdminSearch,
+  AdminStatusPill,
   AdminTablePanel,
-  adminTdClass,
-  adminThClass,
-  adminTrClass,
   formatDateTime,
   formatMoney,
   formatShortDate,
 } from '@/components/admin/admin-ui';
 import type { AdminUserRow, KycStatus } from '@paysplit/shared';
+
+const adminTh = 'px-3.5 py-3 text-left text-[13px] font-normal leading-[19px] text-[#555653]';
+const adminThSm = 'px-3.5 py-3 text-left text-xs font-normal text-[#555653]';
+const adminTd = 'px-3.5 align-middle text-sm text-ink-950';
+const adminTdBuddy = 'border-b border-line last:border-0';
 
 function greetingFor(date: Date): string {
   const hour = date.getHours();
@@ -96,6 +92,7 @@ export default function AdminOverviewPage() {
   const [today, setToday] = useState<{ greeting: string; weekday: string; rest: string } | null>(null);
   const [userQuery, setUserQuery] = useState('');
   const [salaryQuery, setSalaryQuery] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const now = new Date();
@@ -130,33 +127,52 @@ export default function AdminOverviewPage() {
   const verificationRate =
     data.totalUsers > 0 ? Math.round((data.verifiedUsers / data.totalUsers) * 100) : 0;
 
-  const shownUsers = recentUsers.slice(0, 6);
-  const shownSalary = recentSalary.slice(0, 6);
+  const shownUsers = recentUsers.slice(0, 7);
+  const shownSalary = recentSalary.slice(0, 7);
+  const allChecked = shownUsers.length > 0 && shownUsers.every((user) => selected.has(user.id));
+  const toggleAll = () => {
+    setSelected(() => {
+      if (allChecked) return new Set();
+      return new Set(shownUsers.map((user) => user.id));
+    });
+  };
+  const toggleOne = (id: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   return (
     <div>
-      <header className="mb-5 px-4">
-        <h1 className="font-display text-[34px] font-normal leading-[44px] tracking-[-0.01em] text-ink-950 sm:text-[38px]">
-          {today
-            ? `${today.greeting}, ${firstName ?? 'Admin'}!`
-            : `Welcome${firstName ? `, ${firstName}` : ''}!`}
-        </h1>
-        <p className="mt-3 text-base leading-[19px] text-ink-600">
-          {today ? (
-            <>
-              <span className="font-medium text-ink-950">{today.weekday},</span> {today.rest}
-            </>
-          ) : (
-            '\u00A0'
-          )}
-        </p>
+      <header className="px-4 pb-0 pt-5 lg:px-9">
+        <div className="px-4">
+          <h1 className="font-display text-[38px] font-normal leading-[44px] tracking-[-0.01em] text-black">
+            {today
+              ? `${today.greeting}, ${firstName ?? 'Admin'}!`
+              : `Welcome${firstName ? `, ${firstName}` : ''}!`}
+          </h1>
+          <p className="mt-3 text-base leading-[19px]">
+            {today ? (
+              <>
+                <span className="font-medium text-black">{today.weekday},</span>{' '}
+                <span className="text-[#555653]">{today.rest}</span>
+              </>
+            ) : (
+              '\u00A0'
+            )}
+          </p>
+        </div>
       </header>
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 px-4 pb-5 pt-5 sm:grid-cols-2 lg:px-9 xl:grid-cols-4">
         <AdminMetric
           label="Total Users"
           value={data.totalUsers}
-          hint="Enrolled employees"
+          hint="Enrolled Employees"
+          action="Browse/view all"
           href="/admin/users"
         />
         <AdminMetric
@@ -174,43 +190,45 @@ export default function AdminOverviewPage() {
         <AdminMetric
           label="Total Salary Paid"
           value={formatMoney(data.totalSalaryPaid)}
-          hint={`across ${data.totalExecutions} split execution${data.totalExecutions === 1 ? '' : 's'}`}
+          hint={`disbursed to ${data.totalExecutions} employee${data.totalExecutions === 1 ? '' : 's'}`}
           href="/admin/salary"
         />
       </div>
 
-      {unresolved.length > 0 ? (
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden />
-            <div>
-              <p className="text-sm font-semibold text-amber-950">
-                {unresolved.length} unresolved reconciliation finding
-                {unresolved.length === 1 ? '' : 's'}
-              </p>
-              <p className="mt-0.5 text-sm text-amber-900">
-                Review provider-versus-ledger differences and stuck transfers.
-              </p>
+      <div className="mx-4 lg:mx-5">
+        {unresolved.length > 0 ? (
+          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#FFE2BD] bg-[#FFF4E5] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#8A4B0F]" aria-hidden />
+              <div>
+                <p className="text-sm font-semibold text-ink-950">
+                  {unresolved.length} unresolved reconciliation finding
+                  {unresolved.length === 1 ? '' : 's'}
+                </p>
+                <p className="mt-0.5 text-sm text-[#6E3B0C]">
+                  Review provider-versus-ledger differences and stuck transfers.
+                </p>
+              </div>
             </div>
+            <ButtonLink href="/admin/reconciliation" size="sm" variant="secondary">
+              Review now
+            </ButtonLink>
           </div>
-          <ButtonLink href="/admin/reconciliation" size="sm" variant="secondary">
-            Review now
-          </ButtonLink>
-        </div>
-      ) : (
-        <div className="mt-5 flex items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-ink-800">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />
-          <span>
-            No unresolved reconciliation findings
-            {recon.data?.runs.length
-              ? ` (last run ${formatDateTime(recon.data.runs[0]!.startedAt)})`
-              : ''}
-            .
-          </span>
-        </div>
-      )}
+        ) : (
+          <div className="mb-4 flex items-center gap-2 rounded-2xl border border-[#D6E8F5] bg-[#EAF6FF] px-4 py-3 text-sm text-ink-800">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />
+            <span>
+              No unresolved reconciliation findings
+              {recon.data?.runs.length
+                ? ` (last run ${formatDateTime(recon.data.runs[0]!.startedAt)})`
+                : ''}
+              .
+            </span>
+          </div>
+        )}
+      </div>
 
-      <section className="mt-5 rounded-[32px] border border-line bg-white p-4">
+      <section className="mx-4 rounded-[32px] border border-line bg-white p-4 lg:mx-5">
         <div className="grid gap-4 xl:grid-cols-2">
           <AdminTablePanel
             title="Recent Users"
@@ -224,9 +242,10 @@ export default function AdminOverviewPage() {
             }
             footer={
               <>
-                <span>
-                  Showing {shownUsers.length} of {recentUsers.length} user
-                  {recentUsers.length === 1 ? '' : 's'}
+                <span className="text-sm text-[#6B6B6B]">
+                  {selected.size > 0
+                    ? `${selected.size} selected`
+                    : `Showing ${shownUsers.length} of ${recentUsers.length} activity entries`}
                 </span>
                 <AdminPanelLink href="/admin/users">View Full List</AdminPanelLink>
               </>
@@ -254,41 +273,61 @@ export default function AdminOverviewPage() {
                 {userQuery ? 'No users match this search.' : 'No users have signed up yet.'}
               </p>
             ) : (
-              <AdminTable minWidth={560} caption="Recent users">
+              <AdminTable minWidth={600} caption="Recent users" className="text-sm">
                 <thead>
-                  <tr>
-                    <th className={adminThClass}>Employee</th>
-                    <th className={adminThClass}>Joined</th>
-                    <th className={adminThClass}>Verification</th>
-                    <th className={adminThClass}>Status</th>
-                    <th className={cn(adminThClass, 'text-right')}>Action</th>
+                  <tr className="border-b border-line">
+                    <th className={cn(adminTh, 'w-[42px] pr-0')}>
+                      <input
+                        type="checkbox"
+                        aria-label="Select all recent users"
+                        checked={allChecked}
+                        onChange={toggleAll}
+                        className="h-3.5 w-3.5 rounded-[3px] border-line accent-brand-700"
+                      />
+                    </th>
+                    <th className={adminTh}>Employee</th>
+                    <th className={adminThSm}>Joined</th>
+                    <th className={adminThSm}>Verification</th>
+                    <th className={adminThSm}>Status</th>
+                    <th className={cn(adminThSm, 'text-right')}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {shownUsers.map((user) => (
-                    <tr key={user.id} className={adminTrClass}>
-                      <td className={adminTdClass}>
-                        <p className="font-medium text-ink-950">{user.name}</p>
-                        <p className="mt-1 text-xs text-ink-600">{user.email}</p>
+                    <tr key={user.id} className={cn(adminTdBuddy, 'hover:bg-[#FBFDFF]')}>
+                      <td className={cn(adminTd, 'w-[42px] py-[13px] pr-0')}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${user.name}`}
+                          checked={selected.has(user.id)}
+                          onChange={() => toggleOne(user.id)}
+                          className="h-3.5 w-3.5 rounded-[3px] border-line accent-brand-700"
+                        />
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap')}>
+                      <td className={cn(adminTd, 'py-[13px]')}>
+                        <p className="text-sm leading-[17px] text-ink-950">{user.name}</p>
+                        <p className="mt-1.5 truncate text-xs leading-[15px] text-[#6B6B6B]">
+                          {user.email}
+                        </p>
+                      </td>
+                      <td className={cn(adminTd, 'whitespace-nowrap py-[13px]')}>
                         {formatShortDate(user.createdAt)}
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap')}>
+                      <td className={cn(adminTd, 'whitespace-nowrap py-[13px]')}>
                         {kycText(user.kycStatus)}
                       </td>
-                      <td className={adminTdClass}>
-                        <Badge tone={user.eligibleForPayIn ? 'success' : 'neutral'} dot>
-                          {user.eligibleForPayIn ? 'Active' : 'Not eligible'}
-                        </Badge>
+                      <td className={cn(adminTd, 'py-[13px]')}>
+                        <AdminPill tone={user.eligibleForPayIn ? 'success' : 'neutral'}>
+                          {user.eligibleForPayIn ? 'Active' : 'Inactive'}
+                        </AdminPill>
                       </td>
-                      <td className={cn(adminTdClass, 'text-right')}>
+                      <td className={cn(adminTd, 'py-[13px] text-right')}>
                         <Link
                           href={`/admin/users/${user.id}`}
                           aria-label={`View ${user.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-700 hover:bg-ink-50 hover:text-ink-950"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#464646] hover:bg-ink-50 hover:text-ink-950"
                         >
-                          <Eye className="h-[18px] w-[18px]" aria-hidden />
+                          <Eye className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
                         </Link>
                       </td>
                     </tr>
@@ -310,9 +349,8 @@ export default function AdminOverviewPage() {
             }
             footer={
               <>
-                <span>
-                  Showing {shownSalary.length} of {recentSalary.length} payment
-                  {recentSalary.length === 1 ? '' : 's'}
+                <span className="text-sm text-[#6B6B6B]">
+                  Showing {shownSalary.length} of {recentSalary.length} activity entries
                 </span>
                 <AdminPanelLink href="/admin/salary">View Full Ledger</AdminPanelLink>
               </>
@@ -342,56 +380,63 @@ export default function AdminOverviewPage() {
                   : 'No confirmed salary payments yet.'}
               </p>
             ) : (
-              <AdminTable minWidth={600} caption="Recent salary payments">
+              <AdminTable minWidth={620} caption="Recent salary payments" className="text-sm">
                 <thead>
-                  <tr>
-                    <th className={adminThClass}>Employee</th>
-                    <th className={adminThClass}>Pay ID</th>
-                    <th className={adminThClass}>Status</th>
-                    <th className={adminThClass}>Amount</th>
-                    <th className={cn(adminThClass, 'text-right')}>Action</th>
+                  <tr className="border-b border-line">
+                    <th className={adminTh}>Employee</th>
+                    <th className={adminTh}>Pay ID</th>
+                    <th className={adminThSm}>Status</th>
+                    <th className={adminThSm}>Amount</th>
+                    <th className={cn(adminThSm, 'text-right')}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {shownSalary.map((payment) => (
-                    <tr key={payment.id} className={adminTrClass}>
-                      <td className={adminTdClass}>
-                        <div className="flex items-center gap-3">
+                    <tr key={payment.id} className="border-b border-line last:border-0 hover:bg-[#FBFDFF]">
+                      <td className={cn(adminTd, 'py-[13px]')}>
+                        <div className="flex items-center gap-2.5">
                           <span
-                            className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700"
+                            className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-brand-500"
                             aria-hidden
                           >
-                            <Banknote className="h-3.5 w-3.5" />
+                            <Banknote className="h-[18px] w-[18px]" strokeWidth={1.75} />
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-ink-950">{payment.userName}</p>
-                            <p className="truncate text-xs text-ink-600">{payment.userEmail}</p>
+                            <p className="truncate text-sm leading-[17px] text-ink-950">
+                              {payment.userName}
+                            </p>
+                            <p className="mt-1.5 truncate text-xs leading-[15px] text-[#6B6B6B]">
+                              {payment.userEmail}
+                            </p>
                           </div>
                         </div>
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap font-mono text-xs')}>
-                        {payment.providerRef}
+                      <td
+                        className={cn(adminTd, 'whitespace-nowrap py-[13px] text-sm')}
+                        title={payment.providerRef}
+                      >
+                        {payment.providerRef.length > 18
+                          ? `${payment.providerRef.slice(0, 16)}…`
+                          : payment.providerRef}
                       </td>
-                      <td className={adminTdClass}>
-                        <StatusBadge
-                          status={payment.status === 'confirmed' ? 'success' : payment.status}
-                        />
+                      <td className={cn(adminTd, 'py-[13px]')}>
+                        <AdminStatusPill status={payment.status} />
                       </td>
                       <td
                         className={cn(
-                          adminTdClass,
-                          'whitespace-nowrap font-medium text-brand-700',
+                          adminTd,
+                          'whitespace-nowrap py-[13px] font-medium text-brand-700',
                         )}
                       >
-                        {formatMoney(payment.amount)}
+                        -{formatMoney(payment.amount)}
                       </td>
-                      <td className={cn(adminTdClass, 'text-right')}>
+                      <td className={cn(adminTd, 'py-[13px] text-right')}>
                         <Link
                           href={`/admin/users/${payment.userId}`}
                           aria-label={`View ${payment.userName}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-700 hover:bg-ink-50 hover:text-ink-950"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#464646] hover:bg-ink-50 hover:text-ink-950"
                         >
-                          <ArrowUpRight className="h-[18px] w-[18px]" aria-hidden />
+                          <Upload className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
                         </Link>
                       </td>
                     </tr>
@@ -403,7 +448,7 @@ export default function AdminOverviewPage() {
         </div>
       </section>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="mx-4 mt-4 grid gap-4 lg:mx-5 xl:grid-cols-[1.4fr_1fr]">
         <AdminPanel
           title="Recent admin pay-in runs"
           description="Sandbox salary credits initiated from this console."
@@ -412,7 +457,7 @@ export default function AdminOverviewPage() {
               href="/admin/payins"
               className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
             >
-              View all <ArrowRight className="h-4 w-4" aria-hidden />
+              View all <ArrowRight className="h-4 w-4 text-brand-500" aria-hidden />
             </Link>
           }
           bodyClassName="p-0"
@@ -426,27 +471,27 @@ export default function AdminOverviewPage() {
           ) : payIns.data?.length ? (
             <AdminTable minWidth={560} caption="Recent admin pay-in runs">
               <thead>
-                <tr>
-                  <th className={adminThClass}>User</th>
-                  <th className={adminThClass}>Amount</th>
-                  <th className={adminThClass}>Status</th>
-                  <th className={adminThClass}>Date</th>
+                <tr className="border-b border-line">
+                  <th className={adminTh}>User</th>
+                  <th className={adminThSm}>Amount</th>
+                  <th className={adminThSm}>Status</th>
+                  <th className={adminThSm}>Date</th>
                 </tr>
               </thead>
               <tbody>
                 {payIns.data.slice(0, 5).map((run) => (
-                  <tr key={run.salaryPaymentId} className={adminTrClass}>
-                    <td className={adminTdClass}>
-                      <p className="font-medium text-ink-950">{run.userName}</p>
-                      <p className="font-mono text-[11px] text-ink-600">{run.providerRef}</p>
+                  <tr key={run.salaryPaymentId} className="border-b border-line last:border-0">
+                    <td className={cn(adminTd, 'py-3')}>
+                      <p className="text-ink-950">{run.userName}</p>
+                      <p className="mt-0.5 truncate text-xs text-[#6B6B6B]">{run.providerRef}</p>
                     </td>
-                    <td className={cn(adminTdClass, 'whitespace-nowrap font-semibold tabular-nums')}>
+                    <td className={cn(adminTd, 'whitespace-nowrap py-3 font-medium tabular-nums')}>
                       {formatMoney(run.amount)}
                     </td>
-                    <td className={adminTdClass}>
-                      <StatusBadge status={run.status === 'confirmed' ? 'success' : run.status} />
+                    <td className={cn(adminTd, 'py-3')}>
+                      <AdminStatusPill status={run.status} />
                     </td>
-                    <td className={cn(adminTdClass, 'whitespace-nowrap text-xs text-ink-600')}>
+                    <td className={cn(adminTd, 'whitespace-nowrap py-3 text-xs text-[#6B6B6B]')}>
                       {formatDateTime(run.createdAt)}
                     </td>
                   </tr>
@@ -455,7 +500,7 @@ export default function AdminOverviewPage() {
             </AdminTable>
           ) : (
             <div className="p-5">
-              <p className="rounded-xl bg-mist-100 p-4 text-sm text-ink-600">
+              <p className="rounded-xl bg-[#F9F9F9] p-4 text-sm text-ink-600">
                 No admin pay-ins yet. Open a verified user and run a sandbox pay-in.
               </p>
             </div>
@@ -473,11 +518,11 @@ export default function AdminOverviewPage() {
               transfers are surfaced as findings.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl bg-mist-100 p-3">
+              <div className="rounded-xl bg-[#F9F9F9] p-3">
                 <p className="text-lg font-semibold tabular-nums">{recon.data?.runs.length ?? 0}</p>
                 <p className="text-[11px] text-ink-600">runs on record</p>
               </div>
-              <div className="rounded-xl bg-mist-100 p-3">
+              <div className="rounded-xl bg-[#F9F9F9] p-3">
                 <p className="text-lg font-semibold tabular-nums">{unresolved.length}</p>
                 <p className="text-[11px] text-ink-600">open findings</p>
               </div>
@@ -486,20 +531,22 @@ export default function AdminOverviewPage() {
               href="/admin/reconciliation"
               className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
             >
-              Open reconciliation <ArrowRight className="h-4 w-4" aria-hidden />
+              Open reconciliation <ArrowRight className="h-4 w-4 text-brand-500" aria-hidden />
             </Link>
           </AdminPanel>
 
           <AdminPanel title="Admin pay-in flow">
             <ol className="space-y-2 text-xs leading-relaxed text-ink-600">
               <li>1. Find a KYC-approved user with an active salary account.</li>
-              <li>2. Review their active rules and eligibility.</li>
+              <li>2. Review the user&apos;s active rules and eligibility.</li>
               <li>3. Enter the amount and confirm the provider credit.</li>
               <li>4. Inspect the split breakdown and remaining salary.</li>
             </ol>
-            <ButtonLink href="/admin/users" size="sm" className="mt-4">
-              Start with users
-            </ButtonLink>
+            <div className="mt-4">
+              <ButtonLink href="/admin/users" size="sm">
+                Start with users
+              </ButtonLink>
+            </div>
           </AdminPanel>
         </div>
       </div>

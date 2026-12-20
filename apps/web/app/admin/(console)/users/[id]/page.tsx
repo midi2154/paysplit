@@ -24,21 +24,21 @@ import { api, errorMessage } from '@/lib/api';
 import { useAdminUser } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
 import {
-  Badge,
   Button,
   Dialog,
   ErrorState,
   Field,
   MoneyInput,
   PageSkeleton,
-  StatusBadge,
   cn,
 } from '@/components/ui';
-import { AdminPageHeader, AdminTable } from '@/components/admin-shell';
+import { AdminMetric, AdminPageHeader, AdminTable } from '@/components/admin-shell';
 import {
   AdminAvatar,
+  AdminPill,
   AdminSearch,
   AdminSegmented,
+  AdminStatusPill,
   AdminTabs,
   AdminTablePanel,
   adminTdClass,
@@ -47,6 +47,7 @@ import {
   formatDateTime,
   formatMoney,
   formatShortDate,
+  formatShortDateTime,
   ordinal,
 } from '@/components/admin/admin-ui';
 
@@ -112,6 +113,7 @@ export default function AdminUserDetailPage() {
   const [walletFlow, setWalletFlow] = useState<'all' | 'in' | 'out'>('all');
   const [beneficiaryQuery, setBeneficiaryQuery] = useState('');
   const [beneficiaryFilter, setBeneficiaryFilter] = useState<'all' | 'active' | 'paused'>('all');
+  const [selectedActivity, setSelectedActivity] = useState<Set<string>>(new Set());
 
   const autoOpened = useRef(false);
 
@@ -283,121 +285,93 @@ export default function AdminUserDetailPage() {
         title="Users"
       />
 
-      <section className="rounded-[20px] bg-[#F9F9F9] p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <AdminAvatar name={user.name} size="lg" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-[26px] font-medium leading-8 tracking-[-0.01em] text-ink-950 sm:text-[30px]">
-                  {user.name}
-                </h2>
-                {user.kycStatus === 'approved' ? (
-                  <Badge tone="success">Verified</Badge>
-                ) : (
-                  <StatusBadge status={user.kycStatus} />
-                )}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-700 sm:text-base">
-                <span className="break-all text-ink-900">{user.email}</span>
-                <span>Country: {user.profile.country ?? '—'}</span>
-                <span>Joined: {new Date(user.createdAt).toLocaleDateString('en-CA')}</span>
+      <div className="px-4 lg:px-5">
+        <section className="rounded-[24px] border border-line bg-white p-4">
+          <div className="flex flex-col gap-5 rounded-[20px] bg-[#F9F9F9] px-6 py-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <AdminAvatar name={user.name} size="xl" className="border-[3px] border-white bg-[#E4E4E4]" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-[30px] font-normal leading-[38px] tracking-[-0.01em] text-black">
+                    {user.name}
+                  </h2>
+                  {user.kycStatus === 'approved' ? (
+                    <AdminPill tone="success">Verified</AdminPill>
+                  ) : (
+                    <AdminStatusPill status={user.kycStatus} />
+                  )}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg leading-6 tracking-[0.005em]">
+                  <span className="break-all text-[#24282E]">{user.email}</span>
+                  <span className="text-sm tracking-[0.005em] text-[#3D3D3D]">
+                    Country: {user.profile.country === 'NG' ? 'Nigeria' : (user.profile.country ?? '—')}
+                  </span>
+                  <span className="text-sm tracking-[0.005em] text-[#3D3D3D]">
+                    Joined: {new Date(user.createdAt).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })}
+                  </span>
+                </div>
               </div>
             </div>
+            <Button
+              onClick={() => setPayInOpen(true)}
+              disabled={!user.eligibleForPayIn}
+              icon={<PlayCircle className="h-4 w-4" aria-hidden />}
+              className="h-[37px] shrink-0 rounded-xl bg-brand-700 px-3.5 text-sm font-normal"
+            >
+              Initiate pay-in
+            </Button>
           </div>
-          <Button
-            onClick={() => setPayInOpen(true)}
-            disabled={!user.eligibleForPayIn}
-            icon={<PlayCircle className="h-4 w-4" aria-hidden />}
-            className="shrink-0"
-          >
-            Initiate pay-in
-          </Button>
-        </div>
-      </section>
+        </section>
 
-      {!user.eligibleForPayIn ? (
-        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden />
-          <div>
-            <p className="font-semibold">Not eligible for a pay-in</p>
-            <p className="mt-0.5">
-              Only KYC-approved users with a successfully provisioned salary account can receive an
-              administrative test pay-in. Current KYC: {user.kycStatus.replaceAll('_', ' ')}; salary
-              account: {user.salaryAccountStatus ?? 'not provisioned'}.
-            </p>
+        {!user.eligibleForPayIn ? (
+          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#FFE2BD] bg-[#FFF4E5] p-4 text-sm text-ink-950">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#8A4B0F]" aria-hidden />
+            <div>
+              <p className="font-semibold">Not eligible for a pay-in</p>
+              <p className="mt-0.5 text-[#6E3B0C]">
+                Only KYC-approved users with a successfully provisioned salary account can receive an
+                administrative test pay-in. Current KYC: {user.kycStatus.replaceAll('_', ' ')}; salary
+                account: {user.salaryAccountStatus ?? 'not provisioned'}.
+              </p>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[16px] text-ink-950">Active Wallet</p>
-            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
-          </div>
-          <p className="mt-4 flex-1 text-[32px] font-semibold leading-[40px] text-ink-950 tabular-nums">
-            {activeWallets.length}
-          </p>
-          <p className="mt-3 text-sm text-ink-600">
-            Cumulative balance: {formatMoney(walletBalance)}
-          </p>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <AdminMetric
+            label="Active Wallet"
+            value={activeWallets.length}
+            hint={`Cumulative balance: NGN ${formatMoney(walletBalance).replace('₦', '')}`}
+          />
+          <AdminMetric
+            label="Saved Beneficiaries"
+            value={user.beneficiaries.length}
+            hint={`Across ${new Set(user.beneficiaries.map((item) => item.category)).size} categories`}
+          />
+          <AdminMetric
+            label="Active Split Rule"
+            value={activeRules}
+            hint={`${user.rules.length} rule${user.rules.length === 1 ? '' : 's'} configured`}
+          />
+          <AdminMetric label="Expected Salary Date" value={expectedSalaryLabel} />
         </div>
-        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[16px] text-ink-950">Saved Beneficiaries</p>
-            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
-          </div>
-          <p className="mt-4 flex-1 text-[32px] font-semibold leading-[40px] text-ink-950 tabular-nums">
-            {user.beneficiaries.length}
-          </p>
-          <p className="mt-3 text-sm text-ink-600">
-            Across {new Set(user.beneficiaries.map((item) => item.category)).size} categories
-          </p>
-        </div>
-        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[16px] text-ink-950">Active Split Rule</p>
-            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
-          </div>
-          <p className="mt-4 flex-1 text-[32px] font-semibold leading-[40px] text-ink-950 tabular-nums">
-            {activeRules}
-          </p>
-          <p className="mt-3 text-sm text-ink-600">
-            {user.rules.length} rule{user.rules.length === 1 ? '' : 's'} configured
-          </p>
-        </div>
-        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[16px] text-ink-950">Expected Salary Date</p>
-            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
-          </div>
-          <p className="mt-4 flex flex-1 items-center text-[26px] font-semibold leading-8 text-ink-950 sm:text-[32px] sm:leading-[40px]">
-            {expectedSalaryLabel}
-          </p>
-        </div>
-      </div>
 
-      <div className="mt-5">
-        <AdminTabs
-          label="User detail sections"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'transactions', label: 'Transactions' },
-            { value: 'split', label: 'Split' },
-            { value: 'wallets', label: 'Wallets' },
-            { value: 'beneficiary', label: 'Beneficiary' },
-            { value: 'profile', label: 'Profile & Verification' },
-          ]}
-        />
-      </div>
+        <div className="mt-6 flex w-fit max-w-full flex-wrap items-center gap-0 rounded-[14px] bg-[#F9F9F9] p-[3px]">
+          <AdminTabs
+            label="User detail sections"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'transactions', label: 'Transactions' },
+              { value: 'split', label: 'Split' },
+              { value: 'wallets', label: 'Wallets' },
+              { value: 'beneficiary', label: 'Beneficiary' },
+              { value: 'profile', label: 'Profile & Verification' },
+            ]}
+          />
+        </div>
 
-      <section
-        className="mt-4 rounded-[32px] border border-line bg-white p-4"
-        role="tabpanel"
-        aria-label={tab}
-      >
+        <section className="mt-4" role="tabpanel" aria-label={tab}>
         {tab === 'transactions' ? (
           <AdminTablePanel
             title="Financial Activity"
@@ -422,10 +396,13 @@ export default function AdminUserDetailPage() {
               </div>
             }
             footer={
-              <span>
-                Showing {Math.min(filteredActivity.length, 50)} of {filteredActivity.length} activity
-                {filteredActivity.length === 1 ? '' : ' entries'}
-              </span>
+              <>
+                <span className="text-sm text-[#6B6B6B]">
+                  Showing {Math.min(filteredActivity.length, 50)} of {filteredActivity.length} activity
+                  entries
+                </span>
+                <span className="text-sm text-[#6B6B6B]">All amounts in NGN</span>
+              </>
             }
           >
             {filteredActivity.length === 0 ? (
@@ -438,6 +415,19 @@ export default function AdminUserDetailPage() {
               <AdminTable minWidth={900} caption="Financial activity">
                 <thead>
                   <tr>
+                    <th className={cn(adminThClass, 'w-10 pr-0')}>
+                      <input
+                        type="checkbox"
+                        aria-label="Select all activity rows"
+                        checked={selectedActivity.size > 0 && filteredActivity.slice(0, 50).every((row) => selectedActivity.has(row.id))}
+                        onChange={() => {
+                          const visible = filteredActivity.slice(0, 50);
+                          const allOn = visible.length > 0 && visible.every((row) => selectedActivity.has(row.id));
+                          setSelectedActivity(allOn ? new Set() : new Set(visible.map((row) => row.id)));
+                        }}
+                        className="h-3.5 w-3.5 rounded-[3px] border-line accent-brand-700"
+                      />
+                    </th>
                     <th className={adminThClass}>Reference</th>
                     <th className={adminThClass}>Destination</th>
                     <th className={adminThClass}>Category</th>
@@ -452,60 +442,76 @@ export default function AdminUserDetailPage() {
                 <tbody>
                   {filteredActivity.slice(0, 50).map((row) => (
                     <tr key={row.id} className={adminTrClass}>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap font-mono text-xs')}>
-                        {row.reference}
+                      <td className={cn(adminTdClass, 'w-10 py-3 pr-0')}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${row.destination}`}
+                          checked={selectedActivity.has(row.id)}
+                          onChange={() =>
+                            setSelectedActivity((current) => {
+                              const next = new Set(current);
+                              if (next.has(row.id)) next.delete(row.id);
+                              else next.add(row.id);
+                              return next;
+                            })
+                          }
+                          className="h-3.5 w-3.5 rounded-[3px] border-line accent-brand-700"
+                        />
                       </td>
-                      <td className={adminTdClass}>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap py-3 text-sm')}>
+                        {row.reference.length > 24 ? `${row.reference.slice(0, 22)}…` : row.reference}
+                      </td>
+                      <td className={cn(adminTdClass, 'py-3')}>
                         <div className="flex items-center gap-2.5">
                           <span
                             className={cn(
-                              'grid h-6 w-6 shrink-0 place-items-center rounded-md',
+                              'grid h-5 w-5 shrink-0 place-items-center rounded-full',
                               row.kind === 'salary'
-                                ? 'bg-[#EAF7EE] text-[#1E7A3A]'
+                                ? 'text-[#1E7A3A]'
                                 : row.kind === 'wallet'
-                                  ? 'bg-brand-50 text-brand-700'
-                                  : 'bg-[#FDF0EA] text-[#B23A12]',
+                                  ? 'text-brand-500'
+                                  : 'text-[#C2410C]',
                             )}
                             aria-hidden
                           >
                             {row.kind === 'salary' ? (
-                              <Banknote className="h-3.5 w-3.5" />
+                              <Banknote className="h-[18px] w-[18px]" strokeWidth={1.75} />
                             ) : row.kind === 'wallet' ? (
-                              <Wallet className="h-3.5 w-3.5" />
+                              <Wallet className="h-[18px] w-[18px]" strokeWidth={1.75} />
                             ) : (
-                              <Users className="h-3.5 w-3.5" />
+                              <Users className="h-[18px] w-[18px]" strokeWidth={1.75} />
                             )}
                           </span>
-                          <span className="font-medium text-ink-950">{row.destination}</span>
+                          <span className="text-sm text-ink-950">{row.destination}</span>
                         </div>
                       </td>
-                      <td className={adminTdClass}>
-                        <span className="inline-flex rounded-lg border border-line bg-[#F9F9F9] px-2 py-0.5 text-xs text-ink-700">
+                      <td className={cn(adminTdClass, 'py-3')}>
+                        <span className="inline-flex rounded-lg border border-line bg-[#F9F9F9] px-2.5 py-1 text-xs leading-[15px] text-ink-950">
                           {row.category}
                         </span>
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap text-ink-700')}>
-                        {formatDateTime(row.date)}
+                      <td className={cn(adminTdClass, 'whitespace-nowrap py-3 text-sm')}>
+                        {formatShortDateTime(row.date)}
                       </td>
-                      <td className={adminTdClass}>
-                        <StatusBadge status={row.status} />
+                      <td className={cn(adminTdClass, 'py-3')}>
+                        <AdminStatusPill status={row.status} />
                       </td>
                       <td
                         className={cn(
                           adminTdClass,
-                          'whitespace-nowrap text-right font-medium',
-                          row.direction === 'in'
+                          'whitespace-nowrap py-3 text-right font-medium',
+                          row.kind === 'salary'
                             ? 'text-[#1E7A3A]'
                             : row.kind === 'wallet'
                               ? 'text-brand-700'
-                              : 'text-[#B42318]',
+                              : 'text-[#A93226]',
                         )}
                       >
-                        {row.direction === 'in' ? '+' : '−'}
+                        {row.direction === 'in' ? '+' : '-'}
                         {formatMoney(row.amount)}
                       </td>
-                      <td className={cn(adminTdClass, 'text-right')}>
-                        <ChevronRight className="ml-auto h-4 w-4 text-ink-600" aria-hidden />
+                      <td className={cn(adminTdClass, 'py-3 text-right')}>
+                        <ChevronRight className="ml-auto h-[18px] w-[18px] text-[#464646]" strokeWidth={1.75} aria-hidden />
                       </td>
                     </tr>
                   ))}
@@ -539,10 +545,7 @@ export default function AdminUserDetailPage() {
               </div>
             }
             footer={
-              <span>
-                Showing {filteredRules.length} of {user.rules.length} rule
-                {user.rules.length === 1 ? '' : 's'}
-              </span>
+              <span className="text-sm text-[#6B6B6B]">Showing {filteredRules.length} of {user.rules.length} rule{user.rules.length === 1 ? '' : 's'}</span>
             }
           >
             {filteredRules.length === 0 ? (
@@ -584,7 +587,7 @@ export default function AdminUserDetailPage() {
                         {rule.lastExecution ? formatMoney(rule.lastExecution.allocated) : '—'}
                       </td>
                       <td className={adminTdClass}>
-                        <StatusBadge status={rule.status} />
+                        <AdminStatusPill status={rule.status} />
                       </td>
                     </tr>
                   ))}
@@ -698,10 +701,7 @@ export default function AdminUserDetailPage() {
                 </div>
               }
               footer={
-                <span>
-                  Showing {filteredWalletActivity.length} of {walletActivity.length} wallet activit
-                  {walletActivity.length === 1 ? 'y' : 'ies'}
-                </span>
+                <span className="text-sm text-[#6B6B6B]">Showing {filteredWalletActivity.length} of {walletActivity.length} wallet activit{walletActivity.length === 1 ? 'y' : 'ies'}</span>
               }
             >
               {filteredWalletActivity.length === 0 ? (
@@ -742,7 +742,7 @@ export default function AdminUserDetailPage() {
                           {formatDateTime(row.date)}
                         </td>
                         <td className={adminTdClass}>
-                          <StatusBadge status={row.status} />
+                          <AdminStatusPill status={row.status} />
                         </td>
                         <td
                           className={cn(
@@ -785,10 +785,7 @@ export default function AdminUserDetailPage() {
               </div>
             }
             footer={
-              <span>
-                Showing {filteredBeneficiaries.length} of {user.beneficiaries.length} beneficiar
-                {user.beneficiaries.length === 1 ? 'y' : 'ies'}
-              </span>
+              <span className="text-sm text-[#6B6B6B]">Showing {filteredBeneficiaries.length} of {user.beneficiaries.length} beneficiar{user.beneficiaries.length === 1 ? 'y' : 'ies'}</span>
             }
           >
             {filteredBeneficiaries.length === 0 ? (
@@ -841,11 +838,11 @@ export default function AdminUserDetailPage() {
                       </td>
                       <td className={adminTdClass}>
                         {beneficiary.removedAt ? (
-                          <StatusBadge status="deleted" />
+                          <AdminStatusPill status="deleted" />
                         ) : beneficiary.rule ? (
-                          <StatusBadge status={beneficiary.rule.status} />
+                          <AdminStatusPill status={beneficiary.rule.status} />
                         ) : (
-                          <Badge tone="neutral">No rule</Badge>
+                          <AdminPill tone="neutral">No rule</AdminPill>
                         )}
                       </td>
                     </tr>
@@ -885,7 +882,7 @@ export default function AdminUserDetailPage() {
                       <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
                         <dt className="text-xs text-ink-600">Status</dt>
                         <dd>
-                          <StatusBadge status={user.salaryAccount.status} />
+                          <AdminStatusPill status={user.salaryAccount.status} />
                         </dd>
                       </div>
                       {user.salaryAccount.failureReason ? (
@@ -957,7 +954,7 @@ export default function AdminUserDetailPage() {
                         Current status: {user.kycStatus.replaceAll('_', ' ')}
                       </p>
                     </div>
-                    <StatusBadge status={user.kycStatus} />
+                    <AdminStatusPill status={user.kycStatus} />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
                     <div>
@@ -968,7 +965,7 @@ export default function AdminUserDetailPage() {
                           : 'No salary account on record'}
                       </p>
                     </div>
-                    <StatusBadge status={user.salaryAccountStatus ?? 'not_started'} />
+                    <AdminStatusPill status={user.salaryAccountStatus ?? 'not_started'} />
                   </div>
                   <div className="flex items-start gap-2 rounded-xl bg-[#F9F9F9] p-3 text-xs leading-relaxed text-ink-600">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
@@ -983,6 +980,7 @@ export default function AdminUserDetailPage() {
           </div>
         ) : null}
       </section>
+      </div>
 
       <Dialog
         open={payInOpen}
@@ -1012,7 +1010,7 @@ export default function AdminUserDetailPage() {
           </div>
         ) : preview ? (
           <div className="space-y-4">
-            <div className="rounded-xl bg-mist-100 p-3 text-sm">
+            <div className="rounded-xl bg-[#F9F9F9] p-3 text-sm">
               <p className="font-semibold text-ink-950">{preview.user.name}</p>
               <p className="text-xs text-ink-600">{preview.user.email}</p>
               <p className="mt-1 text-xs text-ink-600">
@@ -1068,7 +1066,7 @@ export default function AdminUserDetailPage() {
                   <div className="mt-2 space-y-1.5">
                     <div className="flex justify-between text-xs">
                       <span>Split status</span>
-                      <StatusBadge status={result.execution.status} />
+                      <AdminStatusPill status={result.execution.status} />
                     </div>
                     {result.execution.items.map((item) => (
                       <div key={item.id} className="flex justify-between gap-2 text-xs">
@@ -1077,7 +1075,7 @@ export default function AdminUserDetailPage() {
                         </span>
                         <span className="flex items-center gap-2">
                           <span className="tabular-nums">{formatMoney(item.allocated)}</span>
-                          <StatusBadge status={item.status} />
+                          <AdminStatusPill status={item.status} />
                         </span>
                       </div>
                     ))}

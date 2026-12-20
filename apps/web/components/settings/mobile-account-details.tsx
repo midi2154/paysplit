@@ -5,10 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, Copy, Landmark } from 'lucide-react';
 import type { SalaryAccount } from '@paysplit/shared';
-import { MobileHeader } from '@/components/mobile';
 import { useToast } from '@/components/toast';
 import { StatusBadge } from '@/components/ui';
-import { MobileButton, MobileCanvas } from './mobile-ui';
+import { MobileButton, MobileCanvas, MobilePageHeader } from './mobile-ui';
 
 export function MobileAccountDetails({ salaryAccount }: { salaryAccount: SalaryAccount | null }) {
   const { toast } = useToast();
@@ -36,29 +35,29 @@ export function MobileAccountDetails({ salaryAccount }: { salaryAccount: SalaryA
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Account Details" backHref="/settings" />
+      <MobilePageHeader title="Account Details" backHref="/settings" />
       <MobileCanvas>
         {salaryAccount ? (
           <div className="mobile-card overflow-hidden">
-            <div className="border-b border-[#ebf6fe] bg-gradient-to-br from-[#eaf6ff] via-[#f4faff] to-white p-3">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-ink-950">Account Number</p>
+            <div className="border-b border-[#ebf6fe] bg-gradient-to-b from-[#eaf6ff] to-[#eaf6ff]/0 px-4 pb-3 pt-4">
+              <div className="flex items-center gap-3">
+                <p className="text-[14px] leading-[20px] text-[#888888]">Account Number</p>
                 {active && number ? (
                   <button
                     type="button"
                     onClick={() => copy(number)}
                     aria-label="Copy account number"
-                    className="grid h-8 w-8 place-items-center rounded-lg text-ink-950 transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-black transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
                   >
                     {copied ? (
                       <Check className="h-4 w-4 text-brand-700" aria-hidden />
                     ) : (
-                      <Copy className="h-4 w-4" aria-hidden />
+                      <Copy className="h-[18px] w-[18px]" aria-hidden />
                     )}
                   </button>
                 ) : null}
               </div>
-              <p className="mt-1 break-all font-display text-[34px] font-bold leading-tight tracking-tight tabular-nums text-ink-950">
+              <p className="mt-1 break-all font-display text-[36px] font-semibold leading-[145%] tracking-tight tabular-nums text-black">
                 {number ?? '••••••••••'}
               </p>
               {!active ? (
@@ -67,16 +66,16 @@ export function MobileAccountDetails({ salaryAccount }: { salaryAccount: SalaryA
                 </div>
               ) : null}
             </div>
-            <dl className="space-y-3 p-4">
+            <dl className="space-y-3 px-4 py-4">
               <div>
-                <dt className="text-xs text-[#8e8e8e]">Account Name</dt>
-                <dd className="mt-0.5 text-sm font-medium text-ink-950">
+                <dt className="text-[14px] leading-[20px] text-[#888888]">Account Name</dt>
+                <dd className="text-[16px] font-medium leading-[23px] text-black">
                   {salaryAccount.accountName ?? 'PaySplit collection account'}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#8e8e8e]">Bank Name</dt>
-                <dd className="mt-0.5 text-sm font-medium text-ink-950">
+                <dt className="text-[14px] leading-[20px] text-[#888888]">Bank Name</dt>
+                <dd className="text-[16px] font-medium leading-[23px] text-black">
                   {salaryAccount.bankName ?? 'Bank pending'}
                 </dd>
               </div>
@@ -111,14 +110,16 @@ export function MobileAccountDetails({ salaryAccount }: { salaryAccount: SalaryA
             </Link>
           </div>
         )}
-        <div className="mt-4">
-          <MobileButton
-            variant="secondary"
-            onClick={() => router.push('/onboarding/salary-account')}
-          >
-            Manage salary account
-          </MobileButton>
-        </div>
+        {salaryAccount ? (
+          <div className="mt-4">
+            <MobileButton
+              variant="secondary"
+              onClick={() => router.push('/onboarding/salary-account')}
+            >
+              Manage salary account
+            </MobileButton>
+          </div>
+        ) : null}
       </MobileCanvas>
     </div>
   );

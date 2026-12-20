@@ -6,10 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
-  ArrowUpRight,
-  Bell,
+  ArrowRight,
   Briefcase,
   Check,
+  ChevronDown,
   ChevronRight,
   Copy,
   Download,
@@ -19,7 +19,6 @@ import {
   KeyRound,
   PiggyBank,
   Plane,
-  Save,
   ShieldCheck,
   Tag,
 } from 'lucide-react';
@@ -33,19 +32,40 @@ import {
 } from '@paysplit/shared';
 import { api, errorMessage, saveBlob } from '@/lib/api';
 import { useToast } from '@/components/toast';
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  Card,
-  Field,
-  InfoRow,
-  Input,
-  SectionHeading,
-  Select,
-  StatusBadge,
-} from '@/components/ui';
+import { Button, ButtonLink, Card, InfoRow, Input, Select, StatusBadge, cn } from '@/components/ui';
 import { COUNTRIES, PAY_DAYS, dialFor, ordinal } from './mobile-ui';
+
+/* Figma "Profile & Setting" (web) tokens */
+const LABEL = 'text-[14px] font-medium leading-5 text-[#344054]';
+const INPUT =
+  'h-[60px] rounded-xl border border-[#d0d5dd] bg-white px-3.5 text-[16px] text-[#101828] shadow-[0_1px_2px_rgba(16,24,40,0.05)] placeholder:text-[#667085] focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20';
+const SECTION_TITLE = 'px-4 text-[18px] font-normal leading-[22px] text-ink-950';
+
+function DesktopField({
+  label,
+  htmlFor,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className={cn('mb-1.5 block', LABEL)}>
+        {label}
+      </label>
+      {children}
+      {hint ? (
+        <p id={`${htmlFor}-hint`} className="mt-1.5 text-xs leading-relaxed text-ink-600">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 function ToggleRow({
   id,
@@ -61,14 +81,17 @@ function ToggleRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label htmlFor={id} className="flex cursor-pointer items-start justify-between gap-4 py-3.5">
+    <label
+      htmlFor={id}
+      className="flex min-h-[44px] cursor-pointer items-center justify-between gap-4 py-1.5"
+    >
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-ink-950">{label}</span>
+        <span className="block text-[16px] font-normal leading-[145%] text-ink-950">{label}</span>
         <span id={`${id}-description`} className="mt-0.5 block text-xs leading-relaxed text-ink-600">
           {description}
         </span>
       </span>
-      <span className="relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center">
+      <span className="relative inline-flex h-[22px] w-[41px] shrink-0 items-center">
         <input
           id={id}
           type="checkbox"
@@ -78,11 +101,11 @@ function ToggleRow({
           aria-describedby={`${id}-description`}
         />
         <span
-          className="absolute inset-0 rounded-full bg-ink-300 transition peer-checked:bg-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-700 peer-focus-visible:ring-offset-2"
+          className="absolute inset-0 rounded-full bg-ink-200 transition peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-700 peer-focus-visible:ring-offset-2"
           aria-hidden
         />
         <span
-          className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5"
+          className="absolute left-[1px] h-[20px] w-[20px] rounded-full bg-[#f8f8f8] shadow-sm transition peer-checked:translate-x-[19px]"
           aria-hidden
         />
       </span>
@@ -90,29 +113,57 @@ function ToggleRow({
   );
 }
 
-function walletVisual(category: string): { icon: ReactNode; classes: string } {
+function walletVisual(category: string): { icon: ReactNode; tile: string; card: string } {
   switch (category) {
     case 'savings':
-      return { icon: <PiggyBank className="h-5 w-5" />, classes: 'bg-brand-50 text-brand-700' };
+      return {
+        icon: <PiggyBank className="h-5 w-5" />,
+        tile: 'bg-[#0f9523] text-white',
+        card: 'from-[#eaffed]',
+      };
     case 'emergency':
-      return { icon: <Activity className="h-5 w-5" />, classes: 'bg-red-50 text-red-700' };
+      return {
+        icon: <Activity className="h-5 w-5" />,
+        tile: 'bg-[#fc4f24] text-white',
+        card: 'from-[#ffedE8]',
+      };
     case 'rent':
-      return { icon: <Home className="h-5 w-5" />, classes: 'bg-amber-50 text-amber-800' };
+      return {
+        icon: <Home className="h-5 w-5" />,
+        tile: 'bg-[#e8a33d] text-white',
+        card: 'from-[#fff4e3]',
+      };
     case 'bills':
-      return { icon: <FileText className="h-5 w-5" />, classes: 'bg-sky-50 text-sky-800' };
+      return {
+        icon: <FileText className="h-5 w-5" />,
+        tile: 'bg-[#2986c4] text-white',
+        card: 'from-[#e6f4fd]',
+      };
     case 'education':
-      return { icon: <GraduationCap className="h-5 w-5" />, classes: 'bg-indigo-50 text-indigo-800' };
+      return {
+        icon: <GraduationCap className="h-5 w-5" />,
+        tile: 'bg-[#5b5bd6] text-white',
+        card: 'from-[#eeeefc]',
+      };
     case 'travel':
-      return { icon: <Plane className="h-5 w-5" />, classes: 'bg-teal-50 text-teal-800' };
+      return {
+        icon: <Plane className="h-5 w-5" />,
+        tile: 'bg-[#0f9523] text-white',
+        card: 'from-[#eaffed]',
+      };
     case 'investment':
-      return { icon: <Briefcase className="h-5 w-5" />, classes: 'bg-purple-50 text-purple-800' };
+      return {
+        icon: <Briefcase className="h-5 w-5" />,
+        tile: 'bg-[#8a38f5] text-white',
+        card: 'from-[#f0e5ff]',
+      };
     default:
-      return { icon: <Tag className="h-5 w-5" />, classes: 'bg-ink-100 text-ink-700' };
+      return {
+        icon: <Tag className="h-5 w-5" />,
+        tile: 'bg-ink-600 text-white',
+        card: 'from-ink-100',
+      };
   }
-}
-
-function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-2 px-1 text-[17px] font-medium text-ink-950">{children}</h2>;
 }
 
 export function DesktopSettings({
@@ -182,13 +233,14 @@ export function DesktopSettings({
     year: 'numeric',
     timeZone: 'Africa/Lagos',
   }).format(new Date(data.user.createdAt));
-  const accountId = `PS-${data.user.id.slice(0, 8).toUpperCase()}`;
+  const accountId = `USER${data.user.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 7).toUpperCase()}`;
   const initials =
     `${data.user.firstName.slice(0, 1)}${data.user.lastName.slice(0, 1)}`.toUpperCase();
   const copyableAccount =
     salaryActive && salaryAccount?.accountNumber
       ? `${salaryAccount.accountNumber}\n${salaryAccount.bankName ?? ''}\n${salaryAccount.accountName ?? ''}`
       : null;
+  const tierLabel = data.limits.tier === 'verified' ? 'Tier 2' : 'Tier 1';
 
   const saveProfile = async () => {
     const parsed = phoneSchema(country).safeParse(phone);
@@ -333,91 +385,95 @@ export function DesktopSettings({
         </nav>
       </div>
 
-      <div className="rounded-[24px] border border-line bg-white p-4">
-        <div className="grid gap-5 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)]">
-          {/* Left column */}
-          <div className="space-y-4">
-            <Card className="overflow-hidden rounded-2xl">
-              <div className="bg-gradient-to-b from-brand-50 via-brand-50/40 to-white p-5">
-                <div className="flex items-center gap-4">
-                  <span className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-white text-2xl font-semibold text-brand-700 shadow-sm ring-1 ring-line">
-                    {initials}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-[26px] font-semibold leading-tight text-ink-950">
-                      {data.user.firstName} {data.user.lastName}
-                    </p>
-                    <p className="mt-0.5 text-sm capitalize text-ink-600">
-                      {data.limits.tier} account
-                    </p>
-                    <Badge
-                      tone={data.kyc.status === 'approved' ? 'success' : 'pending'}
-                      dot
-                      className="mt-1.5"
-                    >
-                      KYC {data.kyc.status.replaceAll('_', ' ')}
-                    </Badge>
-                  </div>
+      {/* Figma: 1400px white surface card (r32, p16, gap 16) holding two columns */}
+      <div className="rounded-[32px] border border-line bg-white p-4">
+        <div className="flex items-start gap-4">
+          {/* ------------------------------------------------ Left column (420px) */}
+          <div className="w-[420px] shrink-0 space-y-2.5">
+            {/* Account identity */}
+            <section className="rounded-[20px] bg-gradient-to-b from-[#eaf6ff] to-[#eaf6ff]/0 p-5">
+              <div className="flex items-center gap-[18px]">
+                <span className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#e4e4e4] text-2xl font-semibold text-brand-800 ring-4 ring-white">
+                  {initials}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-[28px] font-normal leading-[145%] text-black">
+                    {data.user.firstName} {data.user.lastName}
+                  </p>
+                  <p className="text-[14px] leading-[145%] text-[#888888]">{tierLabel}</p>
                 </div>
-                <div className="my-4 border-t border-line/80" />
-                <dl className="space-y-2.5 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-ink-600">Account ID:</dt>
-                    <dd className="flex items-center gap-1.5 font-medium tabular-nums text-ink-950">
-                      {accountId}
-                      <button
-                        type="button"
-                        onClick={copyAccountId}
-                        aria-label="Copy account ID"
-                        className="grid h-7 w-7 place-items-center rounded-md text-ink-950 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
-                      >
-                        {copiedId ? (
-                          <Check className="h-4 w-4 text-brand-700" aria-hidden />
-                        ) : (
-                          <Copy className="h-4 w-4" aria-hidden />
-                        )}
-                      </button>
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-ink-600">Member since:</dt>
-                    <dd className="font-medium text-ink-950">{memberSince}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-ink-600">Email:</dt>
-                    <dd className="max-w-[190px] truncate font-medium text-ink-950">
-                      {data.user.email}
-                    </dd>
-                  </div>
-                </dl>
-                <button
-                  type="button"
-                  disabled
-                  aria-describedby="photo-unavailable"
-                  className="mt-5 h-[52px] w-full cursor-not-allowed rounded-xl border border-brand-200 bg-white/70 text-sm font-medium text-ink-500"
-                >
-                  Change profile photo
-                </button>
-                <p id="photo-unavailable" className="mt-1.5 text-center text-[11px] text-ink-600">
-                  Profile photo upload is not available in this build.
-                </p>
+              </div>
+              <div className="my-5 h-px bg-brand-500/10" />
+              <dl className="space-y-3">
+                <div className="flex h-6 items-center justify-between gap-3">
+                  <dt className="text-[14px] leading-[145%] text-[#888888]">Account ID:</dt>
+                  <dd className="flex items-center gap-[7px] text-[16px] leading-[145%] text-black">
+                    <span className="tabular-nums">{accountId}</span>
+                    <button
+                      type="button"
+                      onClick={copyAccountId}
+                      aria-label="Copy account ID"
+                      className="grid h-6 w-6 place-items-center rounded-md text-black transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+                    >
+                      {copiedId ? (
+                        <Check className="h-4 w-4 text-brand-700" aria-hidden />
+                      ) : (
+                        <Copy className="h-4 w-4" aria-hidden />
+                      )}
+                    </button>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-[14px] leading-[145%] text-[#888888]">Member since:</dt>
+                  <dd className="text-[16px] leading-[145%] text-black">{memberSince}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                disabled
+                aria-describedby="photo-unavailable"
+                className="mt-5 h-[60px] w-full cursor-not-allowed rounded-xl border-[1.5px] border-[#33a7f5] bg-white/60 px-4 text-[16px] font-medium text-brand-700"
+              >
+                Change profile photo
+              </button>
+              <p id="photo-unavailable" className="mt-1.5 text-center text-[11px] text-ink-600">
+                Profile photo upload is not available in this build.
+              </p>
+              <div className="mt-2 flex gap-2">
                 <ButtonLink
                   href="/onboarding/kyc"
                   variant="secondary"
-                  className="mt-3 w-full rounded-xl"
+                  className="h-[44px] flex-1 rounded-xl text-sm"
                 >
                   {data.kyc.status === 'approved' ? 'View verification' : 'Complete verification'}
                 </ButtonLink>
+                <ButtonLink
+                  href="/onboarding/salary-account"
+                  variant="secondary"
+                  className="h-[44px] flex-1 rounded-xl text-sm"
+                >
+                  Salary account
+                </ButtonLink>
               </div>
-            </Card>
+            </section>
 
-            <Card className="rounded-2xl p-4">
-              <h2 className="text-[17px] font-medium text-ink-950">Account Details</h2>
-              {salaryAccount ? (
-                <div className="mt-3 overflow-hidden rounded-xl border border-line">
-                  <div className="border-b border-[#ebf6fe] bg-gradient-to-br from-[#eaf6ff] via-white to-white p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm text-ink-950">Account Number:</p>
+            {/* My card: light surface holding Account Details, Wallets, Here to help */}
+            <section className="rounded-[24px] border border-line bg-[#f9f9f9] p-2">
+              <div className="px-5 pb-1 pt-3">
+                <h2 className="text-[18px] font-normal leading-[22px] text-ink-950">Account Details</h2>
+              </div>
+              <div className="mt-1 rounded-[20px] border border-line bg-white p-3.5">
+                {salaryAccount ? (
+                  <>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[14px] leading-[145%] text-[#888888]">Account Number:</p>
+                        <p className="break-all font-display text-[40px] font-medium leading-[145%] tracking-tight tabular-nums text-black">
+                          {salaryActive
+                            ? (salaryAccount.accountNumber ?? salaryAccount.accountNumberMasked)
+                            : (salaryAccount.accountNumberMasked ?? '••••••••••')}
+                        </p>
+                      </div>
                       {copyableAccount ? (
                         <button
                           type="button"
@@ -430,138 +486,134 @@ export function DesktopSettings({
                             }
                           }}
                           aria-label="Copy account details"
-                          className="grid h-8 w-8 place-items-center rounded-lg text-ink-950 transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+                          className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-black transition hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
                         >
-                          <Copy className="h-4 w-4" aria-hidden />
+                          <Copy className="h-5 w-5" aria-hidden />
                         </button>
                       ) : null}
                     </div>
-                    <p className="mt-1 break-all font-display text-[34px] font-bold leading-tight tracking-tight tabular-nums text-ink-950">
-                      {salaryActive
-                        ? (salaryAccount.accountNumber ?? salaryAccount.accountNumberMasked)
-                        : (salaryAccount.accountNumberMasked ?? '••••••••••')}
-                    </p>
+                    <dl className="mt-3 space-y-3">
+                      <div>
+                        <dt className="text-[14px] leading-[145%] text-[#888888]">Account Name:</dt>
+                        <dd className="text-[16px] font-medium leading-[145%] text-black">
+                          {salaryAccount.accountName ?? 'PaySplit collection account'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[14px] leading-[145%] text-[#888888]">Bank Name:</dt>
+                        <dd className="text-[16px] font-medium leading-[145%] text-black">
+                          {salaryAccount.bankName ?? 'Bank pending'}
+                        </dd>
+                      </div>
+                    </dl>
                     {!salaryActive ? (
-                      <div className="mt-2">
+                      <div className="mt-3 flex items-center justify-between gap-2">
                         <StatusBadge status={salaryAccount.status} />
+                        <Link
+                          href="/onboarding/salary-account"
+                          className="text-xs font-semibold text-brand-700 hover:underline"
+                        >
+                          Manage
+                        </Link>
                       </div>
                     ) : null}
-                  </div>
-                  <dl className="space-y-3 p-4">
-                    <div>
-                      <dt className="text-xs text-[#8e8e8e]">Account Name:</dt>
-                      <dd className="mt-0.5 text-sm font-medium text-ink-950">
-                        {salaryAccount.accountName ?? 'PaySplit collection account'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-[#8e8e8e]">Bank Name:</dt>
-                      <dd className="mt-0.5 text-sm font-medium text-ink-950">
-                        {salaryAccount.bankName ?? 'Bank pending'}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
-                    <StatusBadge status={salaryAccount.status} />
-                    <Link
-                      href="/onboarding/salary-account"
-                      className="text-xs font-semibold text-brand-700 hover:underline"
-                    >
-                      Manage
+                  </>
+                ) : (
+                  <p className="text-sm text-ink-600">
+                    No salary account yet. Complete KYC and provisioning first.{' '}
+                    <Link href="/onboarding/kyc" className="font-semibold text-brand-700 hover:underline">
+                      Go to verification
                     </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3 rounded-xl border border-dashed border-line bg-mist-50 p-4 text-sm text-ink-600">
-                  No salary account yet. Complete KYC and provisioning first.{' '}
-                  <Link href="/onboarding/kyc" className="font-semibold text-brand-700 hover:underline">
-                    Go to verification
-                  </Link>
-                </div>
-              )}
-            </Card>
+                  </p>
+                )}
+              </div>
 
-            <Card className="rounded-2xl p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-[17px] font-medium text-ink-950">Wallets</h2>
-                <Link
-                  href="/wallets"
-                  className="text-xs font-semibold text-brand-700 hover:underline"
-                >
+              <div className="mt-4 flex items-center justify-between px-5 pb-1">
+                <h2 className="text-[18px] font-normal leading-[22px] text-ink-950">Wallets</h2>
+                <Link href="/wallets" className="text-xs font-semibold text-brand-700 hover:underline">
                   View all
                 </Link>
               </div>
-              {wallets === undefined ? (
-                <div className="mt-3 space-y-2" aria-busy="true" aria-label="Loading wallets">
-                  <div className="skeleton h-12 rounded-xl" />
-                  <div className="skeleton h-12 rounded-xl" />
-                </div>
-              ) : wallets.length > 0 ? (
-                <ul className="mt-2 space-y-1">
-                  {wallets.slice(0, 3).map((wallet) => {
+              <div className="mt-1 space-y-[-44px]">
+                {wallets === undefined ? (
+                  <div className="space-y-2 px-1 pb-10" aria-busy="true" aria-label="Loading wallets">
+                    <div className="skeleton h-[71px] rounded-[22px]" />
+                    <div className="skeleton h-[71px] rounded-[22px]" />
+                  </div>
+                ) : wallets.length > 0 ? (
+                  wallets.slice(0, 3).map((wallet) => {
                     const visual = walletVisual(wallet.category);
                     return (
-                      <li key={wallet.id}>
-                        <Link
-                          href={`/wallets/${wallet.id}`}
-                          className="flex items-center gap-3 rounded-xl p-2.5 transition hover:bg-mist-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
-                        >
+                      <Link
+                        key={wallet.id}
+                        href={`/wallets/${wallet.id}`}
+                        className={cn(
+                          'relative flex h-[115px] items-center justify-between gap-4 rounded-[22px] bg-gradient-to-b to-transparent px-4 pb-[60px] pt-4 shadow-[0_18px_36px_rgba(0,0,0,0.05)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700',
+                          visual.card,
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-[9px]">
                           <span
-                            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${visual.classes}`}
+                            className={cn(
+                              'grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[6px]',
+                              visual.tile,
+                            )}
                             aria-hidden
                           >
                             {visual.icon}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-ink-950">
+                          <span className="min-w-0">
+                            <span className="block truncate text-[14px] font-medium leading-[17px] text-black">
                               {wallet.name}
                             </span>
-                            <span className="block text-xs text-ink-600">
+                            <span className="mt-1 block truncate text-[12px] leading-[15px] text-[#555653]">
                               {CATEGORY_LABELS[wallet.category] ?? wallet.category}
                             </span>
                           </span>
-                          <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-950">
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          <span className="text-[18px] leading-[22px] tabular-nums text-black">
                             {formatMinor(wallet.balance)}
                           </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />
-                        </Link>
-                      </li>
+                          <ChevronRight className="h-5 w-5 text-black" aria-hidden />
+                        </span>
+                      </Link>
                     );
-                  })}
-                </ul>
-              ) : (
-                <div className="mt-3 rounded-xl border border-dashed border-line bg-mist-50 p-4 text-sm text-ink-600">
-                  No wallets yet.{' '}
-                  <Link href="/wallets/new" className="font-semibold text-brand-700 hover:underline">
-                    Create a wallet
-                  </Link>
-                </div>
-              )}
-            </Card>
+                  })
+                ) : (
+                  <div className="mx-1 mb-10 rounded-xl border border-dashed border-line bg-white p-4 text-sm text-ink-600">
+                    No wallets yet.{' '}
+                    <Link href="/wallets/new" className="font-semibold text-brand-700 hover:underline">
+                      Create a wallet
+                    </Link>
+                  </div>
+                )}
+              </div>
 
+              <div className="flex items-center justify-between px-5 pb-1 pt-3">
+                <h2 className="text-[18px] font-normal leading-[22px] text-ink-950">Here to help</h2>
+              </div>
+              <div className="mt-1 rounded-[20px] border border-line bg-white p-3.5">
+                <p className="text-[14px] leading-[145%] text-[#888888]">
+                  Questions about your account? Our support team is available around the clock.
+                </p>
+                <Link
+                  href="/transactions"
+                  className="mt-4 inline-flex items-center gap-1 text-[14px] font-medium leading-[145%] text-brand-700 hover:underline"
+                >
+                  Contact support <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </div>
+            </section>
+
+            {/* Real account facts kept from the API */}
             <Card className="rounded-2xl p-4">
-              <h2 className="text-[17px] font-medium text-ink-950">Here to help</h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-600">
-                Questions about your account? Check the split breakdown, transaction detail or
-                provider reference before contacting support. Uncertain provider outcomes are
-                reconciled, never guessed.
+              <h2 className="text-[16px] font-medium text-ink-950">Account &amp; limits</h2>
+              <p className="mt-0.5 text-xs text-ink-600">
+                Verified-tier controls applied before every split runs.
               </p>
-              <Link
-                href="/transactions"
-                className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
-              >
-                Open transactions <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
-            </Card>
-
-            <Card className="rounded-2xl p-4">
-              <SectionHeading
-                title="Account & limits"
-                description="Verified-tier controls applied before every split runs."
-              />
               <dl className="mt-2">
                 <InfoRow label="Email" value={data.user.email} />
-                <InfoRow label="Role" value={<span className="capitalize">{data.user.role}</span>} />
                 <InfoRow label="Email verified" value={data.user.emailVerified ? 'Yes' : 'No'} />
                 <InfoRow label="KYC status" value={<StatusBadge status={data.kyc.status} />} />
                 <InfoRow label="Tier" value={<span className="capitalize">{data.limits.tier}</span>} />
@@ -578,50 +630,51 @@ export function DesktopSettings({
               </dl>
               <p className="mt-3 text-xs leading-relaxed text-ink-600">
                 {data.limits.canDisburse
-                  ? 'KYC-approved tier. A split above these caps is held whole in your salary account and never partially paid.'
+                  ? 'A split above these caps is held whole in your salary account and never partially paid.'
                   : 'Complete KYC to unlock disbursement. Unverified accounts can configure wallets, beneficiaries and rules but cannot move money.'}
               </p>
             </Card>
           </div>
 
-          {/* Right column */}
-          <div className="min-w-0 space-y-5">
+          {/* ------------------------------------------------ Right column (932px) */}
+          <div className="min-w-0 flex-1">
+            {/* Personal details */}
             <section>
-              <SectionTitle>Personal details</SectionTitle>
-              <Card className="rounded-2xl p-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="First name" htmlFor="settings-first-name">
+              <h2 className={cn('py-2', SECTION_TITLE)}>Personal details</h2>
+              <Card className="rounded-[20px] p-3.5">
+                <div className="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
+                  <DesktopField label="First name" htmlFor="settings-first-name">
                     <Input
                       id="settings-first-name"
                       value={data.user.firstName}
                       readOnly
-                      className="bg-mist-50 text-ink-600"
+                      className={cn(INPUT, 'text-[#667085]')}
                     />
-                  </Field>
-                  <Field label="Last name" htmlFor="settings-last-name">
+                  </DesktopField>
+                  <DesktopField label="Last name" htmlFor="settings-last-name">
                     <Input
                       id="settings-last-name"
                       value={data.user.lastName}
                       readOnly
-                      className="bg-mist-50 text-ink-600"
+                      className={cn(INPUT, 'text-[#667085]')}
                     />
-                  </Field>
-                  <Field label="Email address" htmlFor="settings-email">
+                  </DesktopField>
+                  <DesktopField label="Email address" htmlFor="settings-email">
                     <Input
                       id="settings-email"
                       type="email"
                       value={data.user.email}
                       readOnly
                       autoComplete="email"
-                      className="bg-mist-50 text-ink-600"
+                      className={cn(INPUT, 'text-[#667085]')}
                     />
-                  </Field>
-                  <Field
+                  </DesktopField>
+                  <DesktopField
                     label="Phone Number"
                     htmlFor="settings-phone"
                     hint={`${dialFor(country)} · used for account security and verification routing.`}
                   >
-                    <div className="flex h-[42px] overflow-hidden rounded-xl border border-line bg-white focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/20">
+                    <div className="flex h-[60px] overflow-hidden rounded-xl border border-[#d0d5dd] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/20">
                       <label htmlFor="settings-country" className="sr-only">
                         Country and calling code
                       </label>
@@ -629,7 +682,7 @@ export function DesktopSettings({
                         id="settings-country"
                         value={country}
                         onChange={(event) => setCountry(event.target.value)}
-                        className="h-full border-r border-line bg-white pl-3 pr-1 text-sm text-ink-950 focus:outline-none"
+                        className="h-full border-r border-[#d0d5dd] bg-white pl-3.5 pr-1 text-[16px] text-[#344054] focus:outline-none"
                       >
                         {COUNTRIES.map((item) => (
                           <option key={item.code} value={item.code}>
@@ -644,16 +697,16 @@ export function DesktopSettings({
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
                         placeholder="803 456 7890"
-                        className="h-full min-w-0 flex-1 bg-white px-3 text-[15px] text-ink-950 placeholder:text-ink-400 focus:outline-none"
+                        className="h-full min-w-0 flex-1 bg-white px-3.5 text-[16px] text-[#101828] placeholder:text-[#667085] focus:outline-none"
                       />
                     </div>
-                  </Field>
+                  </DesktopField>
                 </div>
-                <div className="mt-4 flex justify-end">
+                <div className="mt-3 flex justify-end">
                   <Button
                     onClick={saveProfile}
                     loading={savingProfile}
-                    icon={<Save className="h-4 w-4" />}
+                    className="h-11 rounded-xl bg-brand-700 px-5 text-sm font-medium"
                   >
                     Save changes
                   </Button>
@@ -661,74 +714,112 @@ export function DesktopSettings({
               </Card>
             </section>
 
-            <section>
-              <SectionTitle>Salary Income Source</SectionTitle>
-              <Card className="rounded-2xl p-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <p className="field-label">Currency</p>
-                    <div className="flex h-[42px] items-center rounded-xl border border-line bg-mist-50 px-3.5 text-sm font-medium text-ink-700">
-                      NGN
-                    </div>
-                  </div>
-                  <Field
+            {/* Salary Income Source */}
+            <section className="mt-2">
+              <h2 className={cn('py-2', SECTION_TITLE)}>Salary Income Source</h2>
+              <Card className="rounded-[20px] p-3.5">
+                <div className="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
+                  <DesktopField label="Employer" htmlFor="settings-employer">
+                    <Input
+                      id="settings-employer"
+                      value="Not collected in this build"
+                      readOnly
+                      aria-readonly="true"
+                      className={cn(INPUT, 'cursor-not-allowed bg-mist-50 text-[#667085]')}
+                    />
+                  </DesktopField>
+                  <DesktopField label="Currency" htmlFor="settings-currency">
+                    <Input
+                      id="settings-currency"
+                      value="NGN — Nigerian Naira"
+                      readOnly
+                      aria-readonly="true"
+                      className={cn(INPUT, 'cursor-not-allowed bg-mist-50 text-[#667085]')}
+                    />
+                  </DesktopField>
+                  <DesktopField
+                    label="Monthly Salary Amount"
+                    htmlFor="settings-monthly-salary"
+                  >
+                    <Input
+                      id="settings-monthly-salary"
+                      value="Confirmed from bank transfers"
+                      readOnly
+                      aria-readonly="true"
+                      className={cn(INPUT, 'cursor-not-allowed bg-mist-50 text-[#667085]')}
+                    />
+                  </DesktopField>
+                  <DesktopField
                     label="Expected Payday Day of Month"
                     htmlFor="settings-expected-day"
                     hint="Months without that day use the last calendar day."
                   >
-                    <Select
-                      id="settings-expected-day"
-                      value={expectedDay}
-                      onChange={(event) => setExpectedDay(event.target.value)}
-                    >
-                      <option value="">Not set</option>
-                      {PAY_DAYS.map((day) => (
-                        <option key={day} value={day}>
-                          {ordinal(day)}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
+                    <div className="relative">
+                      <Select
+                        id="settings-expected-day"
+                        value={expectedDay}
+                        onChange={(event) => setExpectedDay(event.target.value)}
+                        className={cn(INPUT, 'appearance-none pr-10')}
+                      >
+                        <option value="">Not set</option>
+                        {PAY_DAYS.map((day) => (
+                          <option key={day} value={day}>
+                            {ordinal(day)}
+                          </option>
+                        ))}
+                      </Select>
+                      <ChevronDown
+                        className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#464646]"
+                        aria-hidden
+                      />
+                    </div>
+                  </DesktopField>
                 </div>
-                <p className="mt-3 rounded-xl border border-line bg-mist-50 px-3 py-2 text-xs leading-relaxed text-ink-600">
-                  Employer and monthly salary amount are not stored in this build. Salary is
-                  confirmed from bank transfers into your dedicated account.
-                </p>
-                <div className="mt-4 flex justify-end">
-                  <Button onClick={saveDay} loading={savingDay} variant="secondary">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <p className="max-w-xl text-xs leading-relaxed text-ink-600">
+                    Employer and monthly salary are not stored. Salary is confirmed from bank
+                    transfers into your dedicated account.
+                  </p>
+                  <Button
+                    onClick={saveDay}
+                    loading={savingDay}
+                    variant="secondary"
+                    className="h-11 rounded-xl px-5 text-sm font-medium"
+                  >
                     Save salary day
                   </Button>
                 </div>
               </Card>
             </section>
 
-            <section>
-              <SectionTitle>Notifications</SectionTitle>
-              <Card className="rounded-2xl p-4">
+            {/* Notifications */}
+            <section className="mt-2">
+              <h2 className={cn('py-2', SECTION_TITLE)}>Notifications</h2>
+              <Card className="rounded-[20px] p-3.5">
                 <div
-                  className="flex flex-wrap gap-1 rounded-xl border border-line bg-mist-50 p-1 text-xs"
+                  className="inline-flex flex-wrap items-center gap-0 rounded-[14px] bg-[#f9f9f9] p-[3px]"
                   role="group"
                   aria-label="Notification channels"
                 >
-                  <span className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-ink-950 shadow-sm">
+                  <span className="inline-flex h-[37px] items-center rounded-xl border border-white bg-brand-500/[0.05] px-3 text-[14px] font-medium leading-[150%] text-brand-700">
                     Email Notifications
                   </span>
                   <span
-                    className="px-2.5 py-1.5 text-ink-500"
+                    className="inline-flex h-[37px] items-center rounded-lg px-3 text-[14px] leading-[150%] text-[#888888]"
                     aria-disabled="true"
                     title="Not available in this build"
                   >
                     SMS Alerts
                   </span>
                   <span
-                    className="px-2.5 py-1.5 text-ink-500"
+                    className="inline-flex h-[37px] items-center rounded-lg px-3 text-[14px] leading-[150%] text-[#888888]"
                     aria-disabled="true"
                     title="Not available in this build"
                   >
                     Push Notifications
                   </span>
                 </div>
-                <div className="mt-2 divide-y divide-line">
+                <div className="mt-2.5">
                   <ToggleRow
                     id="notify-transactions"
                     label="Transaction emails"
@@ -744,13 +835,15 @@ export function DesktopSettings({
                     onChange={setNotifySummaries}
                   />
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <p className="text-xs text-ink-600">Security and verification notices are always sent.</p>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <p className="text-xs text-ink-600">
+                    Security and verification notices are always sent.
+                  </p>
                   <Button
                     onClick={saveNotifications}
                     loading={savingNotifications}
                     variant="secondary"
-                    icon={<Bell className="h-4 w-4" />}
+                    className="h-11 rounded-xl px-5 text-sm font-medium"
                   >
                     Save preferences
                   </Button>
@@ -758,44 +851,40 @@ export function DesktopSettings({
               </Card>
             </section>
 
-            <section>
-              <SectionTitle>Security</SectionTitle>
-              <Card className="rounded-2xl p-4">
-                <div className="flex flex-col gap-3 rounded-xl border border-line bg-mist-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-ink-600 ring-1 ring-line">
-                      <KeyRound className="h-4 w-4" aria-hidden />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-ink-950">Password</p>
-                      <p className="text-xs text-ink-600">
-                        Changing your password signs out other sessions.
-                      </p>
-                    </div>
+            {/* Security */}
+            <section className="mt-2">
+              <h2 className={cn('py-2', SECTION_TITLE)}>Security</h2>
+              <Card className="rounded-[20px] p-3.5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[16px] leading-[145%] text-black">Password</p>
+                    <p className="text-[14px] leading-[145%] text-[#888888]">
+                      Changing your password signs out other sessions.
+                    </p>
                   </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
+                  <button
+                    type="button"
                     onClick={() => setShowPasswordForm((open) => !open)}
                     aria-expanded={showPasswordForm}
                     aria-controls="password-form"
-                    icon={<KeyRound className="h-4 w-4" />}
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-brand-500 px-4 text-[14px] font-medium leading-4 text-brand-700 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2"
                   >
                     {showPasswordForm ? 'Close' : 'Change password'}
-                  </Button>
+                  </button>
                 </div>
                 {showPasswordForm ? (
                   <div id="password-form" className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <Field label="Current password" htmlFor="current-password">
+                    <DesktopField label="Current password" htmlFor="current-password">
                       <Input
                         id="current-password"
                         type="password"
                         autoComplete="current-password"
                         value={currentPassword}
                         onChange={(event) => setCurrentPassword(event.target.value)}
+                        className={INPUT}
                       />
-                    </Field>
-                    <Field
+                    </DesktopField>
+                    <DesktopField
                       label="New password"
                       htmlFor="new-password-settings"
                       hint="At least 12 characters with upper, lower and a number."
@@ -806,22 +895,25 @@ export function DesktopSettings({
                         autoComplete="new-password"
                         value={newPassword}
                         onChange={(event) => setNewPassword(event.target.value)}
+                        className={INPUT}
                       />
-                    </Field>
-                    <Field label="Confirm new password" htmlFor="confirm-password-settings">
+                    </DesktopField>
+                    <DesktopField label="Confirm new password" htmlFor="confirm-password-settings">
                       <Input
                         id="confirm-password-settings"
                         type="password"
                         autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(event) => setConfirmPassword(event.target.value)}
+                        className={INPUT}
                       />
-                    </Field>
+                    </DesktopField>
                     <div className="sm:col-span-3 flex justify-end">
                       <Button
                         onClick={changePassword}
                         loading={savingPassword}
                         icon={<KeyRound className="h-4 w-4" />}
+                        className="h-11 rounded-xl bg-brand-700 px-5 text-sm font-medium"
                       >
                         Update password
                       </Button>
@@ -831,29 +923,32 @@ export function DesktopSettings({
               </Card>
             </section>
 
-            <section>
-              <SectionTitle>Statements</SectionTitle>
-              <Card className="rounded-2xl p-4">
+            {/* Statements + data export (kept features) */}
+            <section className="mt-2">
+              <h2 className={cn('py-2', SECTION_TITLE)}>Statements</h2>
+              <Card className="rounded-[20px] p-3.5">
                 <p className="text-sm text-ink-600">
                   CSV or PDF. Totals reconcile with your transactions.
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Field label="From" htmlFor="statement-from">
+                  <DesktopField label="From" htmlFor="statement-from">
                     <Input
                       id="statement-from"
                       type="date"
                       value={statementFrom}
                       onChange={(event) => setStatementFrom(event.target.value)}
+                      className={INPUT}
                     />
-                  </Field>
-                  <Field label="To" htmlFor="statement-to">
+                  </DesktopField>
+                  <DesktopField label="To" htmlFor="statement-to">
                     <Input
                       id="statement-to"
                       type="date"
                       value={statementTo}
                       onChange={(event) => setStatementTo(event.target.value)}
+                      className={INPUT}
                     />
-                  </Field>
+                  </DesktopField>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
@@ -878,25 +973,29 @@ export function DesktopSettings({
               </Card>
             </section>
 
-            <section>
-              <SectionTitle>Your data</SectionTitle>
-              <Card className="rounded-2xl p-4">
-                <p className="text-sm text-ink-600">
-                  Download a JSON copy of your profile, destinations, rules and transactions.
-                </p>
-                <Button
-                  className="mt-3"
-                  variant="secondary"
-                  onClick={exportData}
-                  loading={exporting}
-                  icon={<Download className="h-4 w-4" />}
-                >
-                  Download data export
-                </Button>
-                <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-600">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-                  Secrets, encrypted identifiers and raw webhook payloads are excluded from the
-                  export.
+            <section className="mt-2">
+              <h2 className={cn('py-2', SECTION_TITLE)}>Your data</h2>
+              <Card className="rounded-[20px] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-ink-600">
+                      Download a JSON copy of your profile, destinations, rules and transactions.
+                    </p>
+                    <div className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-ink-600">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+                      Secrets, encrypted identifiers and raw webhook payloads are excluded from the
+                      export.
+                    </div>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    onClick={exportData}
+                    loading={exporting}
+                    icon={<Download className="h-4 w-4" />}
+                    className="h-11 rounded-xl px-5 text-sm font-medium"
+                  >
+                    Download data export
+                  </Button>
                 </div>
               </Card>
             </section>

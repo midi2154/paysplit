@@ -14,6 +14,7 @@ import { Input } from '@/components/ui';
 import {
   AuthAlert,
   AuthField,
+  AuthHeading,
   AuthMobileHeader,
   AuthPasswordInput,
   AuthSubmitButton,
@@ -23,6 +24,39 @@ import {
 } from '@/components/auth/auth-ui';
 
 type LoginValues = z.infer<typeof loginSchema>;
+
+/** Biometric-scan tile from the App Design login frame. Native biometrics are
+ * not available in this web build, so it is rendered disabled and labelled. */
+function ScanTile() {
+  return (
+    <button
+      type="button"
+      disabled
+      aria-label="Scan to sign in (not available in this build)"
+      title="Scan to sign in is not available in this build"
+      className="mx-auto mt-12 grid h-11 w-11 cursor-not-allowed place-items-center rounded-xl bg-[#EBF6FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 lg:hidden"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="h-6 w-6 text-brand-500"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        focusable="false"
+      >
+        <path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8" />
+        <path d="M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8" />
+        <path d="M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16" />
+        <path d="M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16" />
+        <rect x="8" y="8" width="8" height="8" rx="2.5" />
+        <path d="M6 12h12" />
+      </svg>
+    </button>
+  );
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -66,27 +100,19 @@ function LoginForm() {
   });
 
   return (
-    <>
+    <div className="flex flex-1 flex-col lg:block">
       <AuthMobileHeader
         right={
-          <AuthSwitchPrompt
-            prompt="Don’t have an account?"
-            linkLabel="Sign Up"
-            href="/signup"
-          />
+          <AuthSwitchPrompt prompt="Don’t have an account?" linkLabel="Sign Up" href="/signup" />
         }
       />
 
-      <div className="text-center lg:mb-5">
-        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
-          Welcome back!
-        </h1>
-        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
-          Enter your details, to log in to your account
-        </p>
-      </div>
+      <AuthHeading
+        title="Welcome back!"
+        subtitle="Enter your details, to log in to your account"
+      />
 
-      <form onSubmit={onSubmit} className="mt-8 lg:mt-0" noValidate>
+      <form onSubmit={onSubmit} className="mt-10 lg:mt-0" noValidate>
         {formError ? (
           <div className="mb-4">
             <AuthAlert>{formError}</AuthAlert>
@@ -118,12 +144,11 @@ function LoginForm() {
           </AuthField>
         </div>
 
-        <div className="mt-4 flex items-center justify-end gap-3 lg:mt-5 lg:justify-between">
+        <div className="mt-5 flex items-center justify-end gap-3 lg:justify-between">
           <label className="hidden items-center gap-2 text-sm font-medium leading-5 text-[#344054] lg:flex">
             <input
               type="checkbox"
               className="h-4 w-4 rounded border-[#D0D5DD] accent-brand-700 disabled:opacity-70"
-              defaultChecked
               disabled
             />
             Remember for 30 days
@@ -134,7 +159,7 @@ function LoginForm() {
           </Link>
         </div>
 
-        <div className="mt-6 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
+        <div className="mt-10 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
           <AuthSubmitButton loading={isSubmitting}>
             <span className="lg:hidden">Login</span>
             <span className="hidden lg:inline">Sign in</span>
@@ -149,8 +174,14 @@ function LoginForm() {
             </Link>
           </p>
         </div>
+
+        <ScanTile />
       </form>
-    </>
+
+      <p className="mt-auto pb-0 pt-10 text-center text-[14px] font-medium leading-5 text-[#0F324A] lg:hidden">
+        Not Progress? <span className="text-brand-700">Switch Account</span>
+      </p>
+    </div>
   );
 }
 

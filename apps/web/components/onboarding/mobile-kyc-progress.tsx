@@ -12,6 +12,11 @@ const STEPS: { key: KycStep; label: string }[] = [
   { key: 'biometrics', label: 'Biometrics Liveness' },
 ];
 
+/**
+ * App Design progress pill: white rounded card holding the three step circles
+ * (blue check when reached, grey otherwise) joined by short lines, plus a
+ * circular chevron toggle that expands the step labels.
+ */
 export function MobileKycProgress({ current }: { current: KycStep }) {
   const [expanded, setExpanded] = useState(false);
   const currentIndex = Math.max(
@@ -20,10 +25,10 @@ export function MobileKycProgress({ current }: { current: KycStep }) {
   );
 
   return (
-    <div className="mobile-card p-3">
+    <div className="rounded-2xl bg-white p-4">
       <div className="flex items-center justify-between gap-3">
         <ol
-          className="flex items-center gap-1"
+          className="flex items-center gap-2"
           aria-label="Profile verification progress"
         >
           {STEPS.map((step, index) => {
@@ -32,23 +37,23 @@ export function MobileKycProgress({ current }: { current: KycStep }) {
             return (
               <li
                 key={step.key}
-                className="flex items-center gap-1"
+                className="flex items-center gap-2"
                 aria-current={isCurrent ? 'step' : undefined}
               >
                 <span
                   className={cn(
                     'grid h-8 w-8 place-items-center rounded-full',
-                    reached ? 'bg-brand-700 text-white' : 'bg-ink-300 text-white',
+                    reached ? 'bg-brand-500 text-white' : 'bg-[#b5b5b5] text-white',
                   )}
                   aria-hidden
                 >
-                  <Check className="h-4 w-4" />
+                  <Check className="h-[18px] w-[18px]" strokeWidth={2.5} />
                 </span>
                 {index < STEPS.length - 1 ? (
                   <span
                     className={cn(
-                      'h-0.5 w-[26px] rounded-full',
-                      index < currentIndex ? 'bg-brand-500' : 'bg-ink-200',
+                      'h-[2px] w-[34px] rounded-full',
+                      index < currentIndex ? 'bg-brand-500' : 'bg-[#b5b5b5]',
                     )}
                     aria-hidden
                   />
@@ -71,7 +76,7 @@ export function MobileKycProgress({ current }: { current: KycStep }) {
           aria-expanded={expanded}
           aria-controls="mobile-kyc-steps"
           aria-label={expanded ? 'Hide verification steps' : 'Show verification steps'}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-white text-ink-700 transition hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-white text-ink-700 transition hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
         >
           <ChevronDown
             className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')}
@@ -108,11 +113,7 @@ export function MobileKycProgress({ current }: { current: KycStep }) {
                 >
                   {done ? <Check className="h-3 w-3" /> : index + 1}
                 </span>
-                <span
-                  className={cn(
-                    active ? 'font-semibold text-ink-950' : 'text-ink-700',
-                  )}
-                >
+                <span className={cn(active ? 'font-semibold text-ink-950' : 'text-ink-700')}>
                   {step.label}
                 </span>
                 <span className="ml-auto text-xs text-ink-600">

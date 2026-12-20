@@ -2,7 +2,7 @@
 
 import { formatMinor } from '@paysplit/shared';
 import { cn } from '@/components/ui';
-import { barWidthPercent, SEGMENT_CLASSES } from './shared';
+import { barWidthPercent, formatRuleMinor, SEGMENT_CLASSES } from './shared';
 
 export interface AllocationSegment {
   id: string;
@@ -31,30 +31,29 @@ export function AllocationBar({
     baselineMinor > 0n
       ? `${percent}% of the salary baseline allocated across ${segments.length} active rule${
           segments.length === 1 ? '' : 's'
-        }. ${formatMinor(remainderMinor)} unallocated.`
+        }. ${formatRuleMinor(remainderMinor)} unallocated.`
       : 'No confirmed salary baseline yet.';
 
   return (
     <div>
       {variant === 'desktop' ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p className="text-ink-950">
-            Allocation Progress:{' '}
-            <span className="font-semibold">{percent}% of Salary</span>
+          <p className="text-ink-600">
+            Allocation Progress:<span className="font-semibold text-ink-950">{percent}% of Salary</span>
           </p>
           <p className="text-[#696969]">
-            <span className="tabular-nums">{formatMinor(remainderMinor)}</span> unallocated
+            <span className="tabular-nums">{formatRuleMinor(remainderMinor)}</span> unallocated
           </p>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-3 text-sm">
           <p className="text-ink-600">Allocation Progress</p>
-          <p className="font-medium text-ink-950">{percent}% of Salary</p>
+          <p className="font-semibold text-ink-950">{percent}% of Salary</p>
         </div>
       )}
 
       <div
-        className="mt-2 flex h-[26px] w-full overflow-hidden rounded-lg bg-[#ECECECAB]"
+        className="relative mt-2 flex h-[26px] w-full overflow-hidden rounded-lg bg-[#ECECECAB]"
         role="img"
         aria-label={ariaLabel}
       >
@@ -71,11 +70,19 @@ export function AllocationBar({
         ))}
         {remainderMinor > 0n && baselineMinor > 0n ? (
           <span
-            className="h-full bg-[#ECECECAB] last:rounded-r-lg"
+            className="h-full bg-[#F0F2F3] last:rounded-r-lg"
             style={{ width: barWidthPercent(remainderMinor, baselineMinor) }}
-            title={`Spend Balance: ${formatMinor(remainderMinor)}`}
+            title={`Spend Balance: ${formatRuleMinor(remainderMinor)}`}
           />
         ) : null}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-lg"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(135deg, rgba(255,255,255,0.10) 0px, rgba(255,255,255,0.10) 4px, transparent 4px, transparent 8px)',
+          }}
+        />
       </div>
 
       <ul
@@ -116,10 +123,10 @@ export function MobileAllocationTiles({
   remainderMinor: bigint;
 }) {
   const tiles = [
-    { label: 'Monthly Salary Baseline', value: formatMinor(baselineMinor) },
-    { label: 'Spend Account Remainder', value: formatMinor(remainderMinor), tone: 'success' as const },
-    { label: 'Total Allocated', value: formatMinor(allocatedMinor) },
-    { label: 'Total Unallocated', value: formatMinor(remainderMinor) },
+    { label: 'Monthly Salary Baseline', value: formatRuleMinor(baselineMinor) },
+    { label: 'Spend Account Remainder', value: formatRuleMinor(remainderMinor), tone: 'success' as const },
+    { label: 'Total Allocated', value: formatRuleMinor(allocatedMinor) },
+    { label: 'Total Unallocated', value: formatRuleMinor(remainderMinor) },
   ];
 
   return (

@@ -20,7 +20,6 @@ import {
 } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/toast';
-import { MobileHeader } from '@/components/mobile';
 import { StatusBadge, cn } from '@/components/ui';
 import { SelfieCapture } from '@/components/selfie-capture';
 import {
@@ -29,6 +28,7 @@ import {
   MobileCanvas,
   MobileField,
   MobileInput,
+  MobilePageHeader,
   MobileSelect,
   dialFor,
 } from '@/components/settings/mobile-ui';
@@ -91,47 +91,51 @@ export function MobileKyc({
   if (kyc.status === 'approved') {
     return (
       <div className="lg:hidden">
-        <MobileCanvas className="relative overflow-hidden pt-6">
+        <MobileCanvas className="relative overflow-hidden pt-2">
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-72 opacity-70"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[360px]"
             style={{
               background:
-                'repeating-conic-gradient(from 0deg at 50% 26%, rgba(23,25,24,0.045) 0deg 10deg, transparent 10deg 22deg)',
-              maskImage: 'radial-gradient(circle at 50% 26%, black 0%, transparent 72%)',
-              WebkitMaskImage: 'radial-gradient(circle at 50% 26%, black 0%, transparent 72%)',
+                'repeating-conic-gradient(from 0deg at 50% 21%, rgba(23,25,24,0.05) 0deg 7deg, transparent 7deg 15deg)',
+              maskImage: 'radial-gradient(circle at 50% 21%, black 0%, transparent 62%)',
+              WebkitMaskImage: 'radial-gradient(circle at 50% 21%, black 0%, transparent 62%)',
             }}
             aria-hidden
           />
-          <div className="relative flex flex-col items-center px-2 pt-6 text-center">
-            <span className="grid h-32 w-32 place-items-center rounded-full bg-gradient-to-b from-ink-950 via-brand-800 to-brand-600 text-white shadow-[0_18px_40px_rgba(31,100,147,0.35)] ring-8 ring-white/70">
-              <Check className="h-14 w-14" strokeWidth={3} aria-hidden />
+          <div className="relative flex flex-col items-center px-2 pt-8 text-center">
+            <span className="grid h-[110px] w-[110px] place-items-center rounded-full bg-gradient-to-b from-ink-950 via-[#1b3a55] to-brand-500 text-white shadow-[0_18px_40px_rgba(31,100,147,0.30)] ring-[10px] ring-white">
+              <Check className="h-14 w-14" strokeWidth={3.2} aria-hidden />
             </span>
-            <h1 className="mt-7 font-display text-[24px] font-semibold text-ink-950">
+            <h1 className="mt-5 font-display text-[22px] font-semibold leading-tight text-[#101828]">
               Identity Approved
             </h1>
-            <p className="mt-1 max-w-[280px] text-sm leading-relaxed text-ink-600">
+            <p className="mt-1 max-w-[290px] text-[14px] leading-[20px] text-[#667085]">
               Your {kyc.idType?.toUpperCase() ?? 'identity'} and liveness check have been
               authenticated by the provider.
             </p>
           </div>
 
-          <div className="relative mt-8">
-            <div className="mobile-card border-brand-100 p-4">
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-1 text-[10px] font-semibold text-white">
+          <div className="relative mt-6">
+            <div className="rounded-2xl border border-[#d6edfd] bg-white px-4 pb-4 pt-3.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-2.5 py-1 text-[11px] font-medium leading-none text-white">
                 <Star className="h-3 w-3 fill-current" aria-hidden /> Step 1
               </span>
-              <p className="mt-2 text-[15px] font-semibold text-ink-950">
+              <p className="mt-2.5 text-[16px] font-semibold leading-5 text-[#101828]">
                 Profile &amp; Identity Verification
               </p>
-              <p className="mt-0.5 text-xs text-ink-600">Biometric liveness</p>
+              <p className="mt-1 text-[13px] leading-[18px] text-[#667085]">Biometric liveness</p>
             </div>
-            <div className="ml-8 h-6 border-l-2 border-dashed border-brand-300" aria-hidden />
-            <div className="mobile-card border-brand-100 p-4">
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-1 text-[10px] font-semibold text-white">
+            <div className="ml-8 h-5 border-l-2 border-dashed border-brand-300" aria-hidden />
+            <div className="rounded-2xl border border-[#d6edfd] bg-white px-4 pb-4 pt-3.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-2.5 py-1 text-[11px] font-medium leading-none text-white">
                 <Star className="h-3 w-3 fill-current" aria-hidden /> Step 2
               </span>
-              <p className="mt-2 text-[15px] font-semibold text-ink-950">Setup Checklist</p>
-              <p className="mt-0.5 text-xs text-ink-600">Income, vaults &amp; rules</p>
+              <p className="mt-2.5 text-[16px] font-semibold leading-5 text-[#101828]">
+                Setup Checklist
+              </p>
+              <p className="mt-1 text-[13px] leading-[18px] text-[#667085]">
+                Income, vaults &amp; rules
+              </p>
             </div>
           </div>
 
@@ -158,10 +162,10 @@ export function MobileKyc({
             </div>
           </dl>
 
-          <div className="relative mt-6 text-center">
+          <div className="relative mt-5 text-center">
             <Link
               href="/dashboard"
-              className="text-sm font-medium text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+              className="text-[15px] font-medium text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
             >
               Skip
             </Link>
@@ -278,7 +282,7 @@ export function MobileKyc({
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Profile Verification" backHref={backHref} />
+      <MobilePageHeader title="Profile Verification" backHref={backHref} />
       <MobileCanvas>
         <MobileKycProgress current={step} />
         <div className="my-4 border-t border-line" />
@@ -327,8 +331,8 @@ export function MobileKyc({
 
         {step === 'profile' ? (
           <>
-            <h2 className="text-[20px] font-semibold text-ink-950">Profile Basics</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-600">
+            <h2 className="text-[20px] font-semibold leading-7 text-[#101828]">Profile Basics</h2>
+            <p className="mt-1 text-[14px] leading-[22px] text-[#475467]">
               Select your operating region and default currency for salary processing.
             </p>
             {profileError ? (
@@ -341,7 +345,7 @@ export function MobileKyc({
             ) : null}
             <div className="mt-6 space-y-4">
               <MobileField label="Mobile Phone Number" htmlFor="m-kyc-phone">
-                <div className="flex h-[50px] overflow-hidden rounded-xl border border-ink-200 bg-white focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/20">
+                <div className="flex h-[50px] overflow-hidden rounded-xl border border-line bg-white focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/20">
                   <label htmlFor="m-kyc-prefix" className="sr-only">
                     Country calling code
                   </label>
@@ -349,11 +353,11 @@ export function MobileKyc({
                     id="m-kyc-prefix"
                     value={country}
                     onChange={(event) => setCountry(event.target.value)}
-                    className="h-full border-r border-ink-200 bg-white pl-3 pr-1 text-[15px] text-ink-950 focus:outline-none"
+                    className="h-full border-r border-line bg-white pl-4 pr-1 text-[15px] text-ink-950 focus:outline-none"
                   >
                     {COUNTRIES.map((item) => (
                       <option key={item.code} value={item.code}>
-                        {item.dial} {item.code}
+                        {item.dial}
                       </option>
                     ))}
                   </select>
@@ -364,10 +368,10 @@ export function MobileKyc({
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     placeholder="803 456 7890"
-                    className="h-full min-w-0 flex-1 bg-white px-3 text-[15px] text-ink-950 placeholder:text-ink-400 focus:outline-none"
+                    className="h-full min-w-0 flex-1 bg-white px-4 text-[15px] text-ink-950 placeholder:text-[#9a9a9a] focus:outline-none"
                   />
                 </div>
-                <p className="mt-1.5 text-xs text-ink-600">
+                <p className="mt-1.5 text-[13px] leading-[18px] text-[#667085]">
                   Prefix {dialFor(country)} is used for verification messages.
                 </p>
               </MobileField>
@@ -385,7 +389,7 @@ export function MobileKyc({
                 </MobileSelect>
               </MobileField>
             </div>
-            <div className="mt-12">
+            <div className="mt-auto pt-16">
               <MobileButton
                 onClick={saveProfile}
                 loading={savingProfile}
@@ -399,8 +403,8 @@ export function MobileKyc({
 
         {step === 'kyc' ? (
           <>
-            <h2 className="text-[20px] font-semibold text-ink-950">Select Verification Region</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-600">
+            <h2 className="text-[20px] font-semibold leading-7 text-[#101828]">Select Verification Region</h2>
+            <p className="mt-1 text-[14px] leading-[22px] text-[#475467]">
               Provide government identification credentials corresponding to your country.
             </p>
             {identityError ? (
@@ -441,7 +445,7 @@ export function MobileKyc({
                   idType === 'bvn' ? (
                     <>
                       Don&apos;t know your BVN?{' '}
-                      <span className="font-medium text-brand-700">Dial *565*0#</span>
+                      <span className="font-medium text-brand-500">Dial *565*0#</span>
                     </>
                   ) : (
                     'Enter the 11-digit National Identity Number.'
@@ -475,8 +479,8 @@ export function MobileKyc({
 
         {step === 'biometrics' ? (
           <>
-            <h2 className="text-[20px] font-semibold text-ink-950">Biometrics Liveness</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-600">
+            <h2 className="text-[20px] font-semibold leading-7 text-[#101828]">Biometric Liveness Verification</h2>
+            <p className="mt-1 text-[14px] leading-[22px] text-[#475467]">
               Ensure you are in good lighting. Look directly into the camera frame.
             </p>
             {submitError ? (

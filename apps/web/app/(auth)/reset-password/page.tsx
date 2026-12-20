@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn';
 import {
   AuthAlert,
   AuthField,
+  AuthHeading,
   AuthMobileHeader,
   AuthPasswordInput,
   AuthSubmitButton,
@@ -41,8 +42,8 @@ function ResetForm() {
     return (
       <>
         <AuthMobileHeader backHref="/login" />
-        <div className="text-center">
-          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+        <div className="mt-9 text-center lg:mt-0">
+          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-7">
             Reset link missing
           </h1>
           <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-5 text-[#475467] lg:max-w-[380px] lg:text-[15px]">
@@ -65,9 +66,9 @@ function ResetForm() {
     return (
       <>
         <AuthMobileHeader backHref="/login" />
-        <div className="text-center">
+        <div className="mt-9 text-center lg:mt-0">
           <AuthSuccessHero />
-          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-7">
             Password updated
           </h1>
           <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-5 text-[#475467] lg:max-w-[380px] lg:text-[15px]">
@@ -87,78 +88,87 @@ function ResetForm() {
     <>
       <AuthMobileHeader backHref="/login" />
 
-      <div className="text-center lg:mb-5">
-        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
-          <span className="lg:hidden">Reset Password</span>
-          <span className="hidden lg:inline">Choose a new password</span>
-        </h1>
-        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
-          <span className="lg:hidden">Kindly enter your new password</span>
-          <span className="hidden lg:inline">
-            Use at least 12 characters with upper and lower case letters and a number.
-          </span>
-        </p>
-      </div>
-
-      <form
-        className="mt-8 lg:mt-0"
-        onSubmit={handleSubmit(async (values) => {
-          setError(null);
-          try {
-            await api.auth.resetPassword({
-              token,
-              password: values.password,
-              confirmPassword: values.confirmPassword,
-            });
-            // The server revokes every session; drop any cached user so /login does not bounce.
-            queryClient.clear();
-            setDone(true);
-          } catch (err) {
-            setError(errorMessage(err));
+      <div className="flex flex-1 flex-col lg:block">
+        <AuthHeading
+          className="mt-[42px] lg:mt-0"
+          title={
+            <>
+              <span className="lg:hidden">Reset Password</span>
+              <span className="hidden lg:inline">Choose a new password</span>
+            </>
           }
-        })}
-        noValidate
-      >
-        {error ? (
-          <div className="mb-4">
-            <AuthAlert>{error}</AuthAlert>
+          subtitle={
+            <>
+              <span className="lg:hidden">Kindly Enter your new Password</span>
+              <span className="hidden lg:inline">
+                Use at least 12 characters with upper and lower case letters and a number.
+              </span>
+            </>
+          }
+        />
+
+        <form
+          className="mt-[34px] lg:mt-0"
+          onSubmit={handleSubmit(async (values) => {
+            setError(null);
+            try {
+              await api.auth.resetPassword({
+                token,
+                password: values.password,
+                confirmPassword: values.confirmPassword,
+              });
+              // The server revokes every session; drop any cached user so /login does not bounce.
+              queryClient.clear();
+              setDone(true);
+            } catch (err) {
+              setError(errorMessage(err));
+            }
+          })}
+          noValidate
+        >
+          {error ? (
+            <div className="mb-4">
+              <AuthAlert>{error}</AuthAlert>
+            </div>
+          ) : null}
+
+          <div className="space-y-4 lg:space-y-4">
+            <AuthField label="Password" htmlFor="new-password" error={errors.password?.message}>
+              <AuthPasswordInput
+                id="new-password"
+                autoComplete="new-password"
+                placeholder="Enter new password"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? 'new-password-error' : undefined}
+                {...register('password')}
+              />
+            </AuthField>
+            <AuthField
+              label="Confirm Password"
+              htmlFor="confirm-new-password"
+              error={errors.confirmPassword?.message}
+            >
+              <AuthPasswordInput
+                id="confirm-new-password"
+                autoComplete="new-password"
+                placeholder="Re-enter new password"
+                aria-invalid={Boolean(errors.confirmPassword)}
+                aria-describedby={
+                  errors.confirmPassword ? 'confirm-new-password-error' : undefined
+                }
+                {...register('confirmPassword')}
+              />
+            </AuthField>
           </div>
-        ) : null}
 
-        <div className="space-y-4">
-          <AuthField label="New password" htmlFor="new-password" error={errors.password?.message}>
-            <AuthPasswordInput
-              id="new-password"
-              autoComplete="new-password"
-              placeholder="Enter new password"
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? 'new-password-error' : undefined}
-              {...register('password')}
-            />
-          </AuthField>
-          <AuthField
-            label="Confirm new password"
-            htmlFor="confirm-new-password"
-            error={errors.confirmPassword?.message}
-          >
-            <AuthPasswordInput
-              id="confirm-new-password"
-              autoComplete="new-password"
-              placeholder="Re-enter new password"
-              aria-invalid={Boolean(errors.confirmPassword)}
-              aria-describedby={errors.confirmPassword ? 'confirm-new-password-error' : undefined}
-              {...register('confirmPassword')}
-            />
-          </AuthField>
-        </div>
-
-        <div className="mt-6 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
-          <AuthSubmitButton loading={isSubmitting}>
-            <span className="lg:hidden">Continue</span>
-            <span className="hidden lg:inline">Update password</span>
-          </AuthSubmitButton>
-        </div>
-      </form>
+          <div className="mt-[30px] lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
+            <AuthSubmitButton loading={isSubmitting}>
+              <span className="lg:hidden">Continue</span>
+              <span className="hidden lg:inline">Update password</span>
+            </AuthSubmitButton>
+          </div>
+        </form>
+      </div>
     </>
   );
 }

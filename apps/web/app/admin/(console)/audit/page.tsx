@@ -12,7 +12,7 @@ import {
   adminTdClass,
   adminThClass,
   adminTrClass,
-  formatDateTime,
+  formatShortDateTime,
 } from '@/components/admin/admin-ui';
 
 function csvCell(value: string): string {
@@ -92,7 +92,7 @@ export default function AdminAuditPage() {
         }
       />
 
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid gap-5 px-4 sm:grid-cols-3 lg:px-9">
         <AdminMetric label="Audit entries" value={rows.length} hint="Most recent 150 events" />
         <AdminMetric
           label="Distinct actions"
@@ -103,7 +103,7 @@ export default function AdminAuditPage() {
       </div>
 
       {rows.length === 0 ? (
-        <div className="mt-5">
+        <div className="mx-4 mt-5 lg:mx-5">
           <EmptyState
             icon={<BookOpenCheck className="h-6 w-6" />}
             title="No audit entries yet"
@@ -111,7 +111,7 @@ export default function AdminAuditPage() {
           />
         </div>
       ) : (
-        <div className="mt-5">
+        <div className="mx-4 mt-5 lg:mx-5">
           <AdminTablePanel
             title="Recorded events"
             action={
@@ -185,34 +185,34 @@ export default function AdminAuditPage() {
                   <tbody>
                     {filtered.map((row) => (
                       <tr key={row.id} className={cn(adminTrClass, 'align-top')}>
-                        <td className={cn(adminTdClass, 'whitespace-nowrap text-xs text-ink-600')}>
-                          {formatDateTime(row.createdAt)}
+                        <td className={cn(adminTdClass, 'whitespace-nowrap text-sm')}>
+                          {formatShortDateTime(row.createdAt)}
                         </td>
                         <td className={adminTdClass}>
-                          <span className="rounded-md bg-mist-100 px-2 py-0.5 font-mono text-[11px] text-ink-800">
+                          <span className="rounded-md bg-[#F9F9F9] px-2 py-0.5 font-mono text-xs text-ink-950">
                             {row.action}
                           </span>
                         </td>
-                        <td className={cn(adminTdClass, 'text-xs')}>
-                          <p className="font-medium text-ink-950">{row.actorRole ?? 'system'}</p>
-                          <p className="font-mono text-[10px] text-ink-600">{row.actorId ?? '—'}</p>
+                        <td className={cn(adminTdClass, 'text-sm')}>
+                          <p className="text-ink-950">{row.actorRole ?? 'system'}</p>
+                          <p className="font-mono text-[11px] text-[#6B6B6B]">{row.actorId ?? '—'}</p>
                         </td>
-                        <td className={cn(adminTdClass, 'text-xs')}>
+                        <td className={cn(adminTdClass, 'text-sm')}>
                           <p className="text-ink-950">{row.entity}</p>
-                          <p className="font-mono text-[10px] text-ink-600">
+                          <p className="font-mono text-[11px] text-[#6B6B6B]">
                             {row.entityId ?? '—'}
                           </p>
                         </td>
-                        <td className={cn(adminTdClass, 'font-mono text-[11px] text-ink-600')}>
+                        <td className={cn(adminTdClass, 'font-mono text-xs text-[#555653]')}>
                           {row.ip ?? '—'}
                         </td>
                         <td className={adminTdClass}>
                           {row.meta ? (
                             <details>
-                              <summary className="cursor-pointer text-[11px] font-medium text-ink-600">
+                              <summary className="cursor-pointer text-xs font-medium text-[#555653]">
                                 View
                               </summary>
-                              <pre className="mt-1 max-w-xs overflow-auto rounded-lg bg-mist-100 p-2 text-[10px]">
+                              <pre className="mt-1 max-w-xs overflow-auto rounded-lg bg-[#F9F9F9] p-2 text-[11px]">
                                 {JSON.stringify(row.meta, null, 2)}
                               </pre>
                             </details>

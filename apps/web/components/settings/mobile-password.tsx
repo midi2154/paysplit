@@ -6,8 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/toast';
-import { MobileHeader } from '@/components/mobile';
-import { MobileButton, MobileCanvas, MobileField, MobileInput } from './mobile-ui';
+import { MobileButton, MobileCanvas, MobileField, MobileInput, MobilePageHeader } from './mobile-ui';
 
 function PasswordInput({
   id,
@@ -99,7 +98,7 @@ export function MobilePassword() {
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Password" backHref="/settings" />
+      <MobilePageHeader title="Password" backHref="/settings" />
       <MobileCanvas>
         {error ? (
           <div
@@ -109,7 +108,7 @@ export function MobilePassword() {
             {error}
           </div>
         ) : null}
-        <div className="space-y-5">
+        <div className="space-y-6">
           <MobileField label="Current Password" htmlFor="m-current-password">
             <PasswordInput
               id="m-current-password"
@@ -148,7 +147,7 @@ export function MobilePassword() {
             />
           </MobileField>
         </div>
-        <div className="mt-10">
+        <div className="mt-16">
           <MobileButton onClick={submit} loading={saving}>
             Change Password
           </MobileButton>

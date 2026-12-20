@@ -48,12 +48,12 @@ export interface DestinationOption {
   color?: string;
 }
 
-const labelClass = 'mb-2 block text-sm font-medium text-[#344054]';
+const labelClass = 'mb-1.5 block text-sm font-medium text-[#344054]';
 const fieldBase =
-  'h-[50px] w-full rounded-xl border bg-white px-3.5 text-[15px] text-ink-950 placeholder:text-ink-500 transition focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 disabled:cursor-not-allowed disabled:bg-ink-50';
+  'h-[47px] w-full rounded-xl border bg-white px-3.5 text-[15px] text-ink-950 placeholder:text-ink-500 transition focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 disabled:cursor-not-allowed disabled:bg-ink-50 lg:h-[60px] lg:text-base';
 
 function fieldBorder(hasError: boolean) {
-  return hasError ? 'border-danger' : 'border-[#EDEDED] hover:border-ink-300';
+  return hasError ? 'border-danger' : 'border-[#D0D5DD] hover:border-ink-300';
 }
 
 const destinationTypes = [
@@ -372,10 +372,10 @@ export function RuleFields({
                   <label
                     key={key}
                     className={cn(
-                      'relative flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 py-3 transition focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2',
+                      'relative flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 transition focus-within:ring-2 focus-within:ring-brand-700 focus-within:ring-offset-2 lg:min-h-[66px] lg:px-3',
                       selected
-                        ? 'border-ink-950 shadow-[0_0_0_1px_#171918]'
-                        : 'border-line hover:border-ink-300',
+                        ? 'border-ink-950 bg-[#F9F9F9] shadow-[0_0_0_1px_#171918]'
+                        : 'border-[#E4E4E4] bg-white hover:border-ink-300',
                     )}
                   >
                     <input
@@ -389,12 +389,12 @@ export function RuleFields({
                     />
                     <span
                       className={cn(
-                        'grid h-9 w-9 shrink-0 place-items-center rounded-xl transition',
-                        selected ? 'bg-ink-950 text-white' : 'bg-[#F5F5F5] text-ink-950',
+                        'grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-[#F2F2F2] transition',
+                        selected ? 'text-ink-950' : 'text-ink-500',
                       )}
                       aria-hidden
                     >
-                      <Icon className="h-[18px] w-[18px]" />
+                      <Icon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-ink-950">{title}</span>
@@ -404,12 +404,12 @@ export function RuleFields({
                     </span>
                     <span
                       className={cn(
-                        'grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition',
-                        selected ? 'border-ink-950' : 'border-ink-200',
+                        'grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px] transition',
+                        selected ? 'border-ink-950' : 'border-[#D0D5DD]',
                       )}
                       aria-hidden
                     >
-                      {selected ? <span className="h-2.5 w-2.5 rounded-full bg-ink-950" /> : null}
+                      {selected ? <span className="h-3 w-3 rounded-full bg-ink-950" /> : null}
                     </span>
                   </label>
                 );
@@ -485,7 +485,7 @@ export function RuleFields({
         <div
           role="group"
           aria-label="Allocation method"
-          className="inline-flex rounded-lg bg-[#F5F5F5] p-1"
+          className="inline-flex rounded-[10px] bg-[#EDEDED] p-[3px]"
         >
           {(
             [
@@ -500,7 +500,7 @@ export function RuleFields({
               aria-pressed={values.method === key}
               onClick={() => onChange({ method: key, value: '' })}
               className={cn(
-                'rounded-md px-3 py-2 text-sm transition',
+                'h-[37px] rounded-[8px] px-4 text-sm transition',
                 values.method === key
                   ? 'bg-white font-medium text-ink-950 shadow-sm'
                   : 'text-ink-600 hover:text-ink-950',
@@ -628,29 +628,29 @@ export function RuleFormPanel({
   footer: ReactNode;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-t-[32px] bg-[#FBFBFB] sm:rounded-[20px] sm:bg-white">
+    <div className="relative overflow-hidden rounded-t-[32px] bg-[#FBFBFB] sm:rounded-[20px] sm:bg-white sm:shadow-[0_18px_60px_rgba(0,0,0,0.12)]">
       <div
-        className="relative px-6 pb-2 pt-8 text-center"
+        className="relative px-6 pb-4 pt-7 text-center lg:pb-5 lg:pt-8"
         style={{
           background:
-            'linear-gradient(180deg, #FFFFFF 0%, rgba(255,255,255,0.85) 55%, rgba(255,255,255,0) 100%)',
+            'radial-gradient(120% 90% at 80% 0%, #E7E7E7 0%, rgba(231,231,231,0.35) 45%, rgba(255,255,255,0) 75%), linear-gradient(180deg, #F4F4F4 0%, #FFFFFF 100%)',
         }}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-2xl bg-white/70 text-ink-950 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/70 text-ink-950 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-700 sm:right-5 sm:top-5 sm:bg-transparent lg:right-6 lg:top-6"
         >
           <X className="h-5 w-5" aria-hidden />
         </button>
-        <h2 id="rule-form-title" className="text-xl font-semibold text-[#101828]">
+        <h2 id="rule-form-title" className="text-[22px] font-semibold leading-7 text-[#101828]">
           {title}
         </h2>
-        <p className="mx-auto mt-1 max-w-[300px] text-sm leading-5 text-[#475467]">{subtitle}</p>
+        <p className="mx-auto mt-1 max-w-[360px] text-sm leading-5 text-[#475467]">{subtitle}</p>
       </div>
-      <div className="px-4 pb-6 pt-4 sm:px-6">{children}</div>
-      <div className="border-t border-line px-4 py-4 sm:px-6">{footer}</div>
+      <div className="px-4 pb-6 pt-5 sm:px-6">{children}</div>
+      <div className="border-t border-line px-4 py-4 sm:px-6 sm:py-5">{footer}</div>
     </div>
   );
 }

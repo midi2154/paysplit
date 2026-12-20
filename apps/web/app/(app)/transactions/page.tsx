@@ -206,12 +206,12 @@ function TransactionsPageInner() {
       {/* Desktop Web App design: Transactions (1440px frame)                 */}
       {/* ------------------------------------------------------------------ */}
       <div className="hidden lg:block">
-        <header className="mb-5 flex items-end justify-between gap-6">
+        <header className="mb-5 flex items-center justify-between gap-6">
           <div className="min-w-0">
             <h1 className="font-display text-[24px] font-normal leading-8 tracking-[0.005em] text-black">
               Transactions
             </h1>
-            <nav aria-label="Breadcrumb" className="mt-2 flex items-center gap-2 text-sm font-medium">
+            <nav aria-label="Breadcrumb" className="mt-1 flex items-center gap-2 text-sm">
               <Link href="/dashboard" className="text-brand-700 transition-colors hover:text-brand-800">
                 Dashboard
               </Link>
@@ -223,13 +223,13 @@ function TransactionsPageInner() {
               </span>
             </nav>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
             <Button
               size="lg"
               onClick={() => downloadStatement('csv')}
               loading={downloading === 'csv'}
               icon={<Download className="h-4 w-4" aria-hidden />}
-              className="h-[60px] rounded-xl bg-brand-700 px-4 text-sm font-normal hover:bg-brand-800 focus-visible:ring-brand-700"
+              className="h-[56px] rounded-xl bg-brand-700 px-4 text-sm font-normal hover:bg-brand-800 focus-visible:ring-brand-700"
             >
               Export Statement CSV
             </Button>
@@ -239,7 +239,7 @@ function TransactionsPageInner() {
               onClick={() => downloadStatement('pdf')}
               loading={downloading === 'pdf'}
               icon={<FileText className="h-4 w-4" aria-hidden />}
-              className="h-[60px] rounded-xl px-4 text-sm font-normal"
+              className="h-[56px] rounded-xl px-4 text-sm font-normal"
             >
               PDF statement
             </Button>
@@ -251,24 +251,24 @@ function TransactionsPageInner() {
           className="rounded-[32px] border border-line bg-white p-4"
         >
           <div className="rounded-[24px] border border-line bg-[#f9f9f9] p-2">
-            <div className="flex flex-wrap items-center gap-3 px-4 pb-2 pt-2">
+            <div className="flex flex-wrap items-center gap-3 px-3 pb-2 pt-2">
               <h2
                 id="transaction-history-heading"
-                className="min-w-0 flex-1 text-[18px] font-normal leading-[22px] text-ink-950"
+                className="min-w-0 flex-1 text-[18px] font-normal leading-[24px] text-ink-950"
               >
                 Transaction &amp; Splits History
               </h2>
 
               <div className="relative w-[146px] shrink-0">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#464646]/55"
+                  className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#464646]/55"
                   strokeWidth={1.75}
                   aria-hidden
                 />
                 <Input
                   aria-label="Search transactions by description or reference"
                   placeholder="Search"
-                  className="h-10 rounded-xl pl-10 pr-3 text-sm placeholder:text-[#60635f]"
+                  className="h-10 rounded-xl border-line bg-white pl-10 pr-3 text-sm placeholder:text-[#60635f]"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                 />
@@ -277,7 +277,7 @@ function TransactionsPageInner() {
               <div
                 role="group"
                 aria-label="Filter by destination"
-                className="flex h-10 shrink-0 items-center rounded-xl border border-line bg-[#e4e4e445] p-0.5"
+                className="flex h-10 shrink-0 items-center rounded-xl border border-line bg-[#f8f8f8] p-0.5"
               >
                 {destinationTabs.map((tab) => {
                   const active = activeTabId === tab.id;
@@ -288,8 +288,8 @@ function TransactionsPageInner() {
                       aria-pressed={active}
                       onClick={() => setType(tab.type)}
                       className={cn(
-                        'h-full rounded-[10px] px-2 text-sm text-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
-                        active ? 'bg-white font-medium' : 'hover:bg-white/60',
+                        'h-9 rounded-[10px] px-3 text-sm text-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
+                        active ? 'bg-white shadow-[0_0_1px_rgba(0,0,0,0.25)]' : 'hover:bg-white/60',
                       )}
                     >
                       {tab.label}

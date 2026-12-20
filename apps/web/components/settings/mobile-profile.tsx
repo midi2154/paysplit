@@ -17,11 +17,10 @@ import {
 } from 'lucide-react';
 import type { MeResponse } from '@paysplit/shared';
 import { useToast } from '@/components/toast';
-import { MobileHeader } from '@/components/mobile';
-import { cn } from '@/components/ui';
 import {
   MobileCanvas,
   MobileCardGroup,
+  MobilePageHeader,
   MobileRow,
   MobileSectionLabel,
 } from './mobile-ui';
@@ -68,7 +67,7 @@ export function MobileProfile({ data }: { data: MeResponse }) {
 
   const initials =
     `${data.user.firstName.slice(0, 1)}${data.user.lastName.slice(0, 1)}`.toUpperCase();
-  const accountId = `PS-${data.user.id.slice(0, 8).toUpperCase()}`;
+  const accountId = `USER${data.user.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 7).toUpperCase()}`;
 
   const copyAccountId = async () => {
     try {
@@ -83,43 +82,50 @@ export function MobileProfile({ data }: { data: MeResponse }) {
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Profile" backHref="/dashboard" />
+      <MobilePageHeader title="Profile" backHref="/dashboard" centered />
       <MobileCanvas>
-        <div className="mobile-card p-3">
+        {/* Figma: white card r16, pt16 pr10 pb16 pl10, gap 10 */}
+        <div className="mobile-card px-[10px] py-4">
           <Link
             href="/settings?view=profile-details"
-            className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-mist-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+            className="flex items-center justify-between gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
           >
-            <span className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-100 to-brand-200 text-sm font-semibold text-brand-800">
-              {initials}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-semibold text-ink-950">
-                {data.user.firstName} {data.user.lastName}
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="relative grid h-[50px] w-[50px] shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#ffe9c2] to-[#cfe9ff] text-[15px] font-semibold text-brand-800">
+                {initials}
               </span>
-              <span className="block truncate text-sm text-ink-600">{data.user.email}</span>
+              <span className="min-w-0 pl-1">
+                <span className="block truncate text-[15px] font-semibold leading-[20px] text-ink-950">
+                  {data.user.firstName} {data.user.lastName}
+                </span>
+                <span className="mt-1 block truncate text-[14px] leading-[17px] text-ink-600">
+                  {data.user.email}
+                </span>
+              </span>
             </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />
+            <ChevronRight className="h-5 w-5 shrink-0 text-ink-400" aria-hidden />
           </Link>
-          <div className="mt-3 flex items-center gap-1.5 px-1">
-            <span className="text-sm text-ink-600">Account ID:</span>
-            <span className="text-sm font-medium tracking-wide text-ink-950">{accountId}</span>
-            <button
-              type="button"
-              onClick={copyAccountId}
-              aria-label="Copy account ID"
-              className="grid h-7 w-7 place-items-center rounded-md text-ink-950 transition hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-brand-700" aria-hidden />
-              ) : (
-                <Copy className="h-3.5 w-3.5" aria-hidden />
-              )}
-            </button>
+          <div className="mt-[10px] flex items-center gap-[10px]">
+            <span className="text-[14px] leading-5 text-ink-600">Account ID:</span>
+            <span className="flex items-center gap-[7px] text-[14px] font-medium leading-5 tracking-wide text-ink-950">
+              {accountId}
+              <button
+                type="button"
+                onClick={copyAccountId}
+                aria-label="Copy account ID"
+                className="grid h-6 w-6 place-items-center rounded-md text-ink-950 transition hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+              >
+                {copied ? (
+                  <Check className="h-4 w-4 text-brand-700" aria-hidden />
+                ) : (
+                  <Copy className="h-4 w-4" aria-hidden />
+                )}
+              </button>
+            </span>
           </div>
         </div>
 
-        <div className="mt-5 space-y-2">
+        <div className="mt-4 space-y-3">
           <MobileSectionLabel>Main</MobileSectionLabel>
           <MobileCardGroup>
             <MobileRow
@@ -135,7 +141,7 @@ export function MobileProfile({ data }: { data: MeResponse }) {
           </MobileCardGroup>
         </div>
 
-        <div className="mt-5 space-y-2">
+        <div className="mt-4 space-y-3">
           <MobileSectionLabel>Security</MobileSectionLabel>
           <MobileCardGroup>
             <MobileRow
@@ -147,7 +153,9 @@ export function MobileProfile({ data }: { data: MeResponse }) {
               disabled
               icon={<ShieldCheck className="h-6 w-6" />}
               label="2 Factor Authentication"
-              description="Not available in this build."
+              right={
+                <span className="shrink-0 text-[11px] font-medium text-ink-600">Unavailable</span>
+              }
               ariaLabel="2 Factor Authentication — not available in this build"
             />
             <MobileRow
@@ -159,12 +167,14 @@ export function MobileProfile({ data }: { data: MeResponse }) {
               className="flex items-center gap-3 px-4 py-4"
               aria-label="Biometrics — not available in this build"
             >
-              <span className="grid h-6 w-6 shrink-0 place-items-center text-brand-600" aria-hidden>
+              <span className="grid h-6 w-6 shrink-0 place-items-center text-brand-500" aria-hidden>
                 <ScanFace className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-medium text-ink-950">Biometrics</span>
-                <span className="mt-0.5 block text-xs text-ink-600">Not available in this build.</span>
+                <span className="mt-0.5 block text-[11px] text-ink-600">
+                  Not available in this build
+                </span>
               </span>
               <button
                 type="button"
@@ -180,7 +190,7 @@ export function MobileProfile({ data }: { data: MeResponse }) {
           </MobileCardGroup>
         </div>
 
-        <div className="mt-5 space-y-2">
+        <div className="mt-4 space-y-3">
           <MobileSectionLabel>Actions</MobileSectionLabel>
           <MobileCardGroup>
             <MobileRow
@@ -195,13 +205,15 @@ export function MobileProfile({ data }: { data: MeResponse }) {
               tone="danger"
               icon={<Trash2 className="h-6 w-6" />}
               label="Delete Account"
-              description="Account deletion is not available in this build."
-              right={<span className="text-[11px] font-medium text-ink-600">Not available</span>}
+              right={
+                <span className="shrink-0 text-[11px] font-medium text-ink-600">Unavailable</span>
+              }
               ariaLabel="Delete Account — not available in this build"
             />
           </MobileCardGroup>
         </div>
-        <p className={cn('mt-4 px-1 text-[11px] leading-relaxed text-ink-600')}>
+
+        <p className="mt-4 px-1 text-[11px] leading-relaxed text-ink-600">
           Member since{' '}
           {new Intl.DateTimeFormat('en-GB', {
             month: 'long',

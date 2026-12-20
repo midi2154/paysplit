@@ -15,7 +15,7 @@ export function DesktopPageHeading({
 }) {
   return (
     <div className="mb-4 hidden lg:block">
-      <h1 className="font-display text-[24px] font-normal leading-8 tracking-[0.005em] text-ink-950">
+      <h1 className="font-display text-[30px] font-normal leading-8 tracking-[0.002em] text-ink-950">
         {title}
       </h1>
       <nav aria-label="Breadcrumb" className="mt-2 flex flex-wrap items-center gap-2 text-sm">

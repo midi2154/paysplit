@@ -16,7 +16,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  formatMinor,
   runAllocation,
   type Allocation,
   type EngineRule,
@@ -38,6 +37,7 @@ import {
 import { AllocationBar, MobileAllocationTiles } from '@/components/rules/allocation-bar';
 import {
   formatCreatedAt,
+  formatRuleMinor,
   ruleAmountLabel,
   ruleCategoryLabel,
   ruleMethodShortLabel,
@@ -160,7 +160,7 @@ function MobileRuleCard({ rule }: { rule: SplitRule }) {
   return (
     <Link
       href={`/rules/${rule.id}`}
-      className="mobile-card flex items-center justify-between gap-3 rounded-xl px-2.5 py-4 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-500"
+      className="flex items-center justify-between gap-3 rounded-xl border border-[#E4E4E4]/70 bg-white px-2.5 py-4 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-700"
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-ink-950">{rule.name}</span>
@@ -442,7 +442,7 @@ export default function RulesPage() {
       <div className="hidden lg:block">
         <div className="flex items-start justify-between gap-6">
           <div>
-            <h1 className="text-[28px] font-semibold leading-tight text-ink-950">Split Rules</h1>
+            <h1 className="font-display text-[30px] font-normal leading-8 tracking-[0.002em] text-ink-950">Split Rules</h1>
             <nav aria-label="Breadcrumb" className="mt-2 flex items-center gap-2 text-sm">
               <Link href="/dashboard" className="text-brand-700 transition hover:text-brand-800">
                 Dashboard
@@ -466,14 +466,14 @@ export default function RulesPage() {
 
         <section
           aria-label="Allocation summary"
-          className="mt-5 overflow-hidden rounded-[28px] border border-line bg-white p-4"
+          className="mt-4 overflow-hidden rounded-[32px] border border-line bg-white px-4 pb-5 pt-4"
         >
-          <div className="rounded-[20px] bg-gradient-to-b from-[#EAF6FF] to-transparent p-6 xl:p-[30px]">
+          <div className="rounded-[20px] bg-gradient-to-b from-[#EAF6FF] to-white p-6 xl:p-[30px]">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-xs text-[#555653]">Monthly Salary Baseline</p>
-                <p className="mt-1.5 font-display text-[28px] font-medium leading-none tabular-nums text-ink-950">
-                  {formatMinor(baselineMinor)}
+                <p className="mt-1.5 font-display text-[30px] font-semibold leading-none tabular-nums text-ink-950">
+                  {formatRuleMinor(baselineMinor)}
                 </p>
                 <p className="mt-2 text-xs text-ink-500">
                   {baselineMinor > 0n
@@ -485,13 +485,13 @@ export default function RulesPage() {
                 <div>
                   <p className="text-xs text-[#555653]">Total Allocated</p>
                   <p className="mt-1.5 text-lg font-semibold leading-tight tabular-nums text-ink-950">
-                    {formatMinor(plannedAllocated)}
+                    {formatRuleMinor(plannedAllocated)}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-[#555653]">Spend Account Remainder</p>
                   <p className="mt-1.5 text-lg font-semibold leading-tight tabular-nums text-[#0F9523]">
-                    {formatMinor(plannedRemaining)}
+                    {formatRuleMinor(plannedRemaining)}
                   </p>
                 </div>
               </div>
@@ -511,7 +511,7 @@ export default function RulesPage() {
         </section>
 
         {isFirstRun && !hasFilter ? (
-          <section className="mt-4 rounded-[24px] border border-line bg-[#F9F9F9] p-2">
+          <section className="mt-4 rounded-[28px] border border-line bg-[#F9F9F9] p-2">
             <div className="flex flex-col items-center justify-center rounded-[20px] border border-line bg-white px-6 py-12 text-center">
               <span
                 className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600"
@@ -536,7 +536,7 @@ export default function RulesPage() {
         ) : (
           <section
             aria-labelledby="all-rules-heading"
-            className="mt-4 rounded-[24px] border border-line bg-[#F9F9F9] p-2"
+            className="mt-4 rounded-[28px] border border-line bg-[#F9F9F9] p-2"
           >
             <div className="flex items-center gap-3 px-4 py-2">
               <h2 id="all-rules-heading" className="flex-1 text-lg font-normal text-ink-950">
@@ -553,7 +553,7 @@ export default function RulesPage() {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search"
-                  className="h-10 w-[146px] rounded-xl border border-line bg-transparent pl-9 pr-3 text-sm text-ink-950 placeholder:text-ink-500 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  className="h-10 w-[146px] rounded-xl border border-line bg-[#f9f9f9] pl-9 pr-3 text-sm text-ink-950 placeholder:text-ink-500 transition focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
                 />
               </label>
               <FilterTabs value={status} onChange={setStatus} label="Filter salary rules" />
@@ -674,7 +674,9 @@ export default function RulesPage() {
                             {formatCreatedAt(rule.createdAt)}
                           </td>
                           <td className="px-3.5 py-2 text-sm font-medium text-ink-950 tabular-nums">
-                            {rule.lastExecution ? formatMinor(rule.lastExecution.allocated) : '—'}
+                            {rule.lastExecution
+                              ? formatRuleMinor(rule.lastExecution.allocated)
+                              : '—'}
                           </td>
                           <td className="px-3.5 py-2">
                             <RuleActions

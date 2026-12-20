@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Transaction, TransactionType } from '@paysplit/shared';
-import { formatMinor } from '@paysplit/shared';
+import { displayMoney } from '@/components/dashboard/format';
 import { cn } from './ui';
 
 /* ------------------------------------------------------------------ */
@@ -31,63 +31,63 @@ type TypeMeta = {
 const typeMeta: Record<TransactionType, TypeMeta> = {
   salary_in: {
     icon: Banknote,
-    chip: 'bg-[#0f95230d]',
-    iconClass: 'text-[#0f9523]',
-    mobileTile: 'bg-[#0f9523]',
+    chip: 'bg-transparent',
+    iconClass: 'text-[#0F9523]',
+    mobileTile: 'bg-[#0F9523]',
     mobileIcon: 'text-white',
     category: 'Salary',
-    sign: '',
-    amountClass: 'text-[#0b7a1c]',
+    sign: '+',
+    amountClass: 'text-[#0F9523]',
   },
   wallet_allocation: {
     icon: Wallet,
-    chip: 'bg-[#33a7f50d]',
-    iconClass: 'text-[#33a7f5]',
-    mobileTile: 'bg-ink-950',
+    chip: 'bg-transparent',
+    iconClass: 'text-[#33A7F5]',
+    mobileTile: 'bg-[#0F9523]',
     mobileIcon: 'text-white',
     category: 'Savings',
-    sign: '−',
-    amountClass: 'text-[#1f6493]',
+    sign: '-',
+    amountClass: 'text-[#1F6FA8]',
   },
   beneficiary_transfer: {
     icon: ArrowUpRight,
-    chip: 'bg-[#c659480d]',
-    iconClass: 'text-[#c65948]',
-    mobileTile: 'bg-[#c65948]/10',
-    mobileIcon: 'text-[#c65948]',
+    chip: 'bg-transparent',
+    iconClass: 'text-[#C65948]',
+    mobileTile: 'bg-[#171918]',
+    mobileIcon: 'text-white',
     category: 'Transfer',
-    sign: '−',
-    amountClass: 'text-[#a93226]',
+    sign: '-',
+    amountClass: 'text-[#C65948]',
   },
   wallet_to_salary: {
     icon: ArrowDownLeft,
-    chip: 'bg-[#33a7f50d]',
-    iconClass: 'text-[#33a7f5]',
-    mobileTile: 'bg-[#33a7f5]/10',
-    mobileIcon: 'text-[#33a7f5]',
+    chip: 'bg-transparent',
+    iconClass: 'text-[#33A7F5]',
+    mobileTile: 'bg-[#F1ECE9]',
+    mobileIcon: 'text-[#C65948]',
     category: 'Wallet',
     sign: '+',
-    amountClass: 'text-[#0b7a1c]',
+    amountClass: 'text-[#0F9523]',
   },
   fee: {
     icon: ArrowLeftRight,
-    chip: 'bg-[#f9f9f9]',
+    chip: 'bg-transparent',
     iconClass: 'text-ink-600',
-    mobileTile: 'bg-[#f2f2f2]',
+    mobileTile: 'bg-[#F2F2F2]',
     mobileIcon: 'text-ink-600',
     category: 'Fee',
-    sign: '−',
+    sign: '-',
     amountClass: 'text-ink-700',
   },
   reversal: {
     icon: RotateCcw,
-    chip: 'bg-[#fff4e5]',
-    iconClass: 'text-[#a15c00]',
-    mobileTile: 'bg-[#fff4e5]',
-    mobileIcon: 'text-[#a15c00]',
+    chip: 'bg-transparent',
+    iconClass: 'text-[#C65948]',
+    mobileTile: 'bg-[#F1ECE9]',
+    mobileIcon: 'text-[#C65948]',
     category: 'Reversal',
     sign: '+',
-    amountClass: 'text-[#0b7a1c]',
+    amountClass: 'text-[#0F9523]',
   },
 };
 
@@ -208,7 +208,7 @@ export function TransactionMobileIcon({ type }: { type: TransactionType }) {
       )}
       aria-hidden
     >
-      <Icon className={cn('h-3.5 w-3.5', meta.mobileIcon)} strokeWidth={1.8} />
+      <Icon className={cn('h-[18px] w-[18px]', meta.mobileIcon)} strokeWidth={1.6} />
     </span>
   );
 }
@@ -222,9 +222,9 @@ export function TransactionAmount({
 }) {
   const meta = metaFor(transaction.type);
   return (
-    <span className={cn('whitespace-nowrap font-medium tabular-nums', meta.amountClass, className)}>
+    <span className={cn('whitespace-nowrap font-normal tabular-nums', meta.amountClass, className)}>
       {meta.sign}
-      {formatMinor(transaction.amount)}
+      {displayMoney(transaction.amount)}
     </span>
   );
 }
@@ -236,10 +236,10 @@ export function TransactionAmount({
 type PillTone = 'success' | 'pending' | 'danger' | 'warn' | 'neutral' | 'info';
 
 const pillTones: Record<PillTone, string> = {
-  success: 'bg-[#eef5f0] text-[#2f7a44]',
-  pending: 'bg-[#fff4e5] text-[#a15c00]',
+  success: 'bg-[#EEF5F0] text-[#2F7A44]',
+  pending: 'bg-[#fff4e5] text-[#8f5300]',
   danger: 'bg-[#fdecec] text-[#a93226]',
-  warn: 'bg-[#fdf3e7] text-[#a15c00]',
+  warn: 'bg-[#fdf3e7] text-[#8f5300]',
   neutral: 'bg-[#f2f2f2] text-[#555653]',
   info: 'bg-[#eaf4fd] text-[#1f6493]',
 };
@@ -288,12 +288,13 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center whitespace-nowrap rounded-full px-1.5 py-1 text-xs font-medium leading-[1.4]',
+        'inline-flex items-center justify-center whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium leading-[1.25]',
         pillTones[entry.tone],
         className,
       )}
     >
       {label}
+      {label !== entry.label ? <span className="sr-only"> {entry.label}</span> : null}
     </span>
   );
 }
@@ -335,19 +336,19 @@ export function TransactionMobileRow({ transaction }: { transaction: Transaction
       href={`/transactions/${transaction.id}`}
       className="flex min-h-10 items-center justify-between gap-3 rounded-lg transition-colors active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
     >
-      <span className="flex min-w-0 items-center gap-1">
+      <span className="flex min-w-0 items-center gap-[3px]">
         <TransactionMobileIcon type={transaction.type} />
-        <span className="min-w-0">
-          <span className="block truncate text-sm leading-[17px] text-ink-950">
+        <span className="min-w-0 pl-0.5">
+          <span className="block truncate text-[15px] leading-[19px] text-[#161616]">
             {transaction.destination}
           </span>
-          <span className="mt-1 block truncate text-xs leading-[15px] text-[#6f6f6f]">
+          <span className="mt-0.5 block truncate text-xs leading-[15px] text-[#7d7d7d]">
             {formatMobileDate(transaction.createdAt)}
           </span>
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
-        <TransactionAmount transaction={transaction} className="text-sm leading-[17px]" />
+        <TransactionAmount transaction={transaction} className="text-[15px] leading-[19px]" />
         <StatusPill status={transaction.status} short />
       </span>
     </Link>
@@ -364,8 +365,8 @@ export function TransactionTableRow({ transaction }: { transaction: Transaction 
     Boolean(transaction.description) &&
     transaction.description.trim().toLowerCase() !== transaction.destination.trim().toLowerCase();
   return (
-    <tr className="group border-b border-line transition-colors last:border-0 hover:bg-mist-50">
-      <td className="px-3.5 py-3">
+    <tr className="group h-[50px] border-b border-line transition-colors last:border-0 hover:bg-mist-50">
+      <td className="px-3.5 py-2.5">
         <Link
           href={href}
           className="block max-w-[190px] truncate text-sm text-ink-950 transition-colors group-hover:text-brand-700"
@@ -374,34 +375,36 @@ export function TransactionTableRow({ transaction }: { transaction: Transaction 
           {transaction.reference}
         </Link>
       </td>
-      <td className="px-3.5 py-3">
-        <Link href={href} className="flex min-w-0 items-center gap-3">
+      <td className="px-3.5 py-2">
+        <Link href={href} className="flex min-w-0 items-center gap-3.5">
           <TransactionTypeIcon type={transaction.type} />
           <span className="min-w-0">
-            <span className="block truncate text-sm text-ink-950">{transaction.destination}</span>
+            <span className="block truncate text-sm leading-[17px] text-ink-950">
+              {transaction.destination}
+            </span>
             {showDescription ? (
-              <span className="mt-0.5 block truncate text-xs text-ink-600">
+              <span className="mt-0.5 block truncate text-[11px] leading-[14px] text-ink-600">
                 {transaction.description}
               </span>
             ) : null}
           </span>
         </Link>
       </td>
-      <td className="px-3.5 py-3">
-        <span className="inline-flex whitespace-nowrap rounded-lg border border-line bg-[#f9f9f9] px-3 py-[5px] text-sm leading-[17px] text-black">
+      <td className="px-3.5 py-2.5">
+        <span className="inline-flex h-[27px] items-center whitespace-nowrap rounded-lg border border-line bg-[#f9f9f9] px-3 text-sm leading-[17px] text-black">
           {transactionCategory(transaction.type)}
         </span>
       </td>
-      <td className="whitespace-nowrap px-3.5 py-3 text-sm text-ink-950">
+      <td className="whitespace-nowrap px-3.5 py-2.5 text-sm leading-[17px] text-ink-950">
         {formatTransactionDate(transaction.createdAt)}
       </td>
-      <td className="px-3.5 py-3">
-        <StatusPill status={transaction.status} />
+      <td className="px-3.5 py-2.5">
+        <StatusPill status={transaction.status} short />
       </td>
-      <td className="whitespace-nowrap px-3.5 py-3 text-sm">
+      <td className="whitespace-nowrap px-3.5 py-2.5 text-sm leading-[17px]">
         <TransactionAmount transaction={transaction} />
       </td>
-      <td className="pr-3 text-right">
+      <td className="pr-3.5">
         <Link
           href={href}
           aria-label={`View transaction ${transaction.reference}`}

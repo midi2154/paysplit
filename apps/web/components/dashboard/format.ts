@@ -1,5 +1,4 @@
 import {
-  formatMinor,
   TRANSACTION_TYPE_LABELS,
   type DashboardSummary,
   type ExecutionStatus,
@@ -67,12 +66,26 @@ export function shortDate(value: string | null, withYear = false): string {
 /** "Nov 25, 2026" style date for the stat card. */
 export function mediumDate(value: string | null): string {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${value}T12:00:00Z`));
+  const parsed = new Date(`${value}T12:00:00Z`);
+  const month = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(parsed);
+  const day = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' }).format(parsed);
+  const year = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'UTC' }).format(parsed);
+  return `${month} ${day}, ${year}`;
+}
+
+/**
+ * Figma money style: whole naira amounts drop the ".00" ("₦850,000"), while
+ * any non-zero kobo remain visible ("₦1,234.56"). Never rounds away money.
+ */
+export function displayMoney(value: bigint | string | number | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  const minor = typeof value === 'bigint' ? value : BigInt(value);
+  const negative = minor < 0n;
+  const abs = negative ? -minor : minor;
+  const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const frac = abs % 100n;
+  const body = frac === 0n ? whole : `${whole}.${frac.toString().padStart(2, '0')}`;
+  return `${negative ? '-' : ''}₦${body}`;
 }
 
 export function activityDate(value: string): string {
@@ -123,7 +136,7 @@ export function buildActivityRows(data: DashboardSummary): ActivityRow[] {
     category: TRANSACTION_TYPE_LABELS[transaction.type],
     date: transaction.createdAt,
     status: transaction.status,
-    amount: formatMinor(transaction.amount),
+    amount: displayMoney(transaction.amount),
     amountMinor: BigInt(transaction.amount),
     positive: transaction.type === 'salary_in' || transaction.type === 'wallet_to_salary',
     wallet: transaction.type === 'wallet_allocation',
@@ -137,7 +150,7 @@ export function buildActivityRows(data: DashboardSummary): ActivityRow[] {
     category: 'Split execution',
     date: execution.createdAt,
     status: execution.status,
-    amount: formatMinor(execution.totalAllocated),
+    amount: displayMoney(execution.totalAllocated),
     amountMinor: BigInt(execution.totalAllocated),
     positive: false,
     wallet: false,
@@ -207,17 +220,25 @@ export function partitionAmounts(data: DashboardSummary): PartitionAmounts {
 export function compactMoney(value: bigint): string {
   const abs = value < 0n ? -value : value;
   const sign = value < 0n ? '-' : '';
-  if (abs >= 1_000_000n) {
-    const whole = abs / 1_000_000n;
-    const tenth = (abs % 1_000_000n) / 100_000n;
+  if (abs >= 1_000_000_000n) {
+    // 1e9 kobo = ₦10M
+    const whole = abs / 1_000_000_000n;
+    const tenth = (abs % 1_000_000_000n) / 100_000_000n;
     return `${sign}₦${whole}${tenth > 0n ? `.${tenth}` : ''}M`;
   }
-  if (abs >= 1_000n) {
-    const whole = abs / 1_000n;
-    const tenth = (abs % 1_000n) / 100n;
+  if (abs >= 100_000_000n) {
+    // 1e8 kobo = ₦1M
+    const whole = abs / 100_000_000n;
+    const tenth = (abs % 100_000_000n) / 10_000_000n;
+    return `${sign}₦${whole}${tenth > 0n ? `.${tenth}` : ''}M`;
+  }
+  if (abs >= 100_000n) {
+    // 1e5 kobo = ₦1k
+    const whole = abs / 100_000n;
+    const tenth = (abs % 100_000n) / 10_000n;
     return `${sign}₦${whole}${tenth > 0n ? `.${tenth}` : ''}k`;
   }
-  return `${sign}₦${abs}`;
+  return `${sign}₦${abs / 100n}`;
 }
 
 export function initials(firstName?: string, lastName?: string): string {

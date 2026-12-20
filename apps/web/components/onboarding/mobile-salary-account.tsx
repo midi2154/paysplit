@@ -16,9 +16,8 @@ import {
 import type { KycVerification, MeResponse, SalaryAccount } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/toast';
-import { MobileHeader } from '@/components/mobile';
 import { Badge, CopyButton, InfoRow, StatusBadge, cn } from '@/components/ui';
-import { MobileButton, MobileCanvas } from '@/components/settings/mobile-ui';
+import { MobileButton, MobileCanvas, MobilePageHeader } from '@/components/settings/mobile-ui';
 import { SetupChecklist } from './setup-checklist';
 
 export function MobileSalaryAccount({
@@ -64,7 +63,7 @@ export function MobileSalaryAccount({
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Salary Account" backHref="/dashboard" />
+      <MobilePageHeader title="Salary Account" backHref="/dashboard" />
       <MobileCanvas>
         {kyc.status !== 'approved' ? (
           <div className="mobile-card p-4">

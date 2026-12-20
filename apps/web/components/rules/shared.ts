@@ -1,25 +1,36 @@
 import { CATEGORY_LABELS, formatBps, formatMinor, type SplitRule } from '@paysplit/shared';
 
-/** Segment fills for the allocation progress bar (matches the Figma palette). */
+/** Segment fills for the allocation progress bar (sampled from Figma 6057:29667). */
 export const SEGMENT_CLASSES = [
-  'bg-brand-500',
-  'bg-[#2DD4D0]',
-  'bg-ink-950',
-  'bg-brand-800',
-  'bg-[#1B4DB1]',
-  'bg-brand-400',
+  'bg-[#33A7F5]',
+  'bg-[#39ECE9]',
+  'bg-[#1D2225]',
+  'bg-[#0D466D]',
+  'bg-[#0F3795]',
+  'bg-[#36A8F5]',
   'bg-[#8B7CF6]',
 ] as const;
 
 export const SEGMENT_HEX = [
   '#33A7F5',
-  '#2DD4D0',
-  '#171918',
-  '#144362',
-  '#1B4DB1',
-  '#5CB9F7',
+  '#39ECE9',
+  '#1D2225',
+  '#0D466D',
+  '#0F3795',
+  '#36A8F5',
   '#8B7CF6',
 ] as const;
+
+/** Whole-naira formatting without ".00" (matches the Figma summaries). */
+export function formatRuleMinor(value: bigint | string | number): string {
+  let minor: bigint;
+  try {
+    minor = typeof value === 'bigint' ? value : BigInt(value);
+  } catch {
+    return formatMinor(0n, { decimals: false });
+  }
+  return formatMinor(minor, { decimals: minor % 100n !== 0n });
+}
 
 export const WALLET_AVATAR_COLORS = [
   '#0F9523',

@@ -8,12 +8,12 @@ import { AlertTriangle } from 'lucide-react';
 import { normalisePhone, phoneSchema, type MeResponse } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/toast';
-import { MobileHeader } from '@/components/mobile';
 import {
   COUNTRIES,
   MobileButton,
   MobileCanvas,
   MobileField,
+  MobilePageHeader,
   MobileSelect,
   PAY_DAYS,
   dialFor,
@@ -78,7 +78,7 @@ export function MobileProfileBasics({ data }: { data: MeResponse }) {
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Profile Verification" backHref="/dashboard" />
+      <MobilePageHeader title="Profile Verification" backHref="/dashboard" />
       <MobileCanvas>
         <MobileKycProgress current="profile" />
         <div className="my-4 border-t border-line" />
@@ -96,8 +96,8 @@ export function MobileProfileBasics({ data }: { data: MeResponse }) {
           </div>
         ) : null}
 
-        <h2 className="text-[20px] font-semibold text-ink-950">Profile Basics</h2>
-        <p className="mt-1 text-sm leading-relaxed text-ink-600">
+        <h2 className="text-[20px] font-semibold leading-7 text-[#101828]">Profile Basics</h2>
+        <p className="mt-1 text-[14px] leading-[22px] text-[#475467]">
           Select your operating region and default currency for salary processing.
         </p>
 
@@ -112,7 +112,7 @@ export function MobileProfileBasics({ data }: { data: MeResponse }) {
 
         <div className="mt-6 space-y-4">
           <MobileField label="Mobile Phone Number" htmlFor="m-onboarding-phone">
-            <div className="flex h-[50px] overflow-hidden rounded-xl border border-ink-200 bg-white focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/20">
+            <div className="flex h-[50px] overflow-hidden rounded-xl border border-line bg-white focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/20">
               <label htmlFor="m-onboarding-prefix" className="sr-only">
                 Country calling code
               </label>
@@ -120,11 +120,11 @@ export function MobileProfileBasics({ data }: { data: MeResponse }) {
                 id="m-onboarding-prefix"
                 value={country}
                 onChange={(event) => setCountry(event.target.value)}
-                className="h-full border-r border-ink-200 bg-white pl-3 pr-1 text-[15px] text-ink-950 focus:outline-none"
+                className="h-full border-r border-line bg-white pl-4 pr-1 text-[15px] text-ink-950 focus:outline-none"
               >
                 {COUNTRIES.map((item) => (
                   <option key={item.code} value={item.code}>
-                    {item.dial} {item.code}
+                    {item.dial}
                   </option>
                 ))}
               </select>
@@ -135,7 +135,7 @@ export function MobileProfileBasics({ data }: { data: MeResponse }) {
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder={country === 'NG' ? '803 456 7890' : '+44 7700 900000'}
-                className="h-full min-w-0 flex-1 bg-white px-3 text-[15px] text-ink-950 placeholder:text-ink-400 focus:outline-none"
+                className="h-full min-w-0 flex-1 bg-white px-4 text-[15px] text-ink-950 placeholder:text-[#9a9a9a] focus:outline-none"
               />
             </div>
             <p className="mt-1.5 text-xs text-ink-600">
@@ -176,7 +176,7 @@ export function MobileProfileBasics({ data }: { data: MeResponse }) {
           </MobileField>
         </div>
 
-        <div className="mt-12">
+        <div className="mt-auto pt-16">
           <MobileButton onClick={submit} loading={saving} disabled={!data.user.emailVerified}>
             Continue
           </MobileButton>

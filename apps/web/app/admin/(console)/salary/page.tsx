@@ -9,17 +9,17 @@ import {
   EmptyState,
   ErrorState,
   PageSkeleton,
-  StatusBadge,
   cn,
 } from '@/components/ui';
 import { AdminMetric, AdminPageHeader, AdminTable } from '@/components/admin-shell';
 import {
   AdminSearch,
+  AdminStatusPill,
   AdminTablePanel,
   adminTdClass,
   adminThClass,
   adminTrClass,
-  formatDateTime,
+  formatShortDateTime,
   formatMoney,
 } from '@/components/admin/admin-ui';
 
@@ -64,7 +64,7 @@ export default function AdminSalaryPage() {
         }
       />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 px-4 sm:grid-cols-2 lg:px-9 xl:grid-cols-4">
         <AdminMetric label="Salary receipts" value={stats.total} hint="In the current result set" />
         <AdminMetric
           label="Total volume"
@@ -80,7 +80,7 @@ export default function AdminSalaryPage() {
       </div>
 
       {stats.total === 0 ? (
-        <div className="mt-5">
+        <div className="mx-4 mt-5 lg:mx-5">
           <EmptyState
             icon={<ReceiptText className="h-6 w-6" />}
             title="No salary transactions yet"
@@ -89,7 +89,7 @@ export default function AdminSalaryPage() {
           />
         </div>
       ) : (
-        <div className="mt-5">
+        <div className="mx-4 mt-5 lg:mx-5">
           <AdminTablePanel
             title="Confirmed salary receipts"
             action={
@@ -145,22 +145,22 @@ export default function AdminSalaryPage() {
                         <p className="font-medium text-ink-950">{payment.userName}</p>
                         <p className="mt-0.5 text-xs text-ink-600">{payment.userEmail}</p>
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap font-semibold tabular-nums')}>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap font-medium tabular-nums')}>
                         {formatMoney(payment.amount)}
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap tabular-nums text-ink-600')}>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap tabular-nums text-[#555653]')}>
                         {formatMoney(payment.fee)}
                       </td>
-                      <td className={cn(adminTdClass, 'text-xs capitalize text-ink-600')}>
+                      <td className={cn(adminTdClass, 'text-xs capitalize text-[#555653]')}>
                         {payment.source.replaceAll('_', ' ')}
                       </td>
                       <td className={adminTdClass}>
-                        <StatusBadge status={payment.status === 'confirmed' ? 'success' : payment.status} />
+                        <AdminStatusPill status={payment.status} />
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap text-xs text-ink-600')}>
-                        {payment.confirmedAt ? formatDateTime(payment.confirmedAt) : '—'}
+                      <td className={cn(adminTdClass, 'whitespace-nowrap text-sm')}>
+                        {payment.confirmedAt ? formatShortDateTime(payment.confirmedAt) : '—'}
                       </td>
-                      <td className={cn(adminTdClass, 'font-mono text-xs text-ink-600')}>
+                      <td className={cn(adminTdClass, 'text-xs text-[#6B6B6B]')}>
                         {payment.providerRef}
                       </td>
                       <td className={cn(adminTdClass, 'text-right')}>

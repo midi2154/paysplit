@@ -106,14 +106,14 @@ export default function NewBeneficiaryPage() {
         <>
           <Button
             variant="secondary"
-            className="flex-1"
+            className="h-[50px] flex-1 rounded-xl border-[#D6EDFD] text-base font-normal lg:h-[60px]"
             onClick={() => submit('save')}
             loading={saving === 'save'}
           >
             Save
           </Button>
           <Button
-            className="flex-1"
+            className="h-[50px] flex-1 rounded-xl !bg-brand-700 text-base font-medium lg:h-[60px]"
             onClick={() => submit('rule')}
             loading={saving === 'rule'}
           >

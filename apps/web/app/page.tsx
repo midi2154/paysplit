@@ -92,8 +92,14 @@ function PlayIcon({ className }: { className?: string }) {
 }
 
 const storeBadgeClass =
-  'inline-flex h-[58px] items-center gap-3 rounded-xl border border-white/10 bg-black/60 px-4 text-white backdrop-blur transition hover:border-white/25 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+  'inline-flex h-[58.5px] items-center gap-1.5 rounded-[20px] bg-[#121212] px-5 text-white transition hover:bg-[#1c1c1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 
+/**
+ * Desktop hero (Web App "Landing Page" 1440×903):
+ * - 102px top bar: logo at x=50, nav centred, Login + Get Started (60px, radius 12) right at 50px.
+ * - Header: laptop artwork from the Figma file composited at (80, 155) under the
+ *   blurred black scrim, heading at x=56 / y=272 (Arimo 70/61), store badges 33px below.
+ */
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-surface text-ink-950">
@@ -133,16 +139,16 @@ export default function LandingPage() {
               Contact
             </a>
           </nav>
-          <div className="flex items-center gap-1.5 sm:gap-3">
+          <div className="flex items-center gap-1 sm:gap-[14px]">
             <Link
               href="/login"
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-[#FAF9F6] transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 sm:px-4 sm:text-base lg:h-[60px]"
+              className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm text-[#FAF9F6] transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 sm:px-4 lg:h-[60px]"
             >
               Login <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
             <Link
               href="/signup"
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 text-sm font-medium text-white transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:px-4 sm:text-base lg:h-[60px]"
+              className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-brand-700 px-3.5 text-sm font-medium text-white transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:px-4 lg:h-[60px]"
             >
               Get Started <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
@@ -155,57 +161,83 @@ export default function LandingPage() {
           <div
             className="pointer-events-none absolute inset-0"
             style={{
-              backgroundImage:
-                'radial-gradient(38% 42% at 78% 10%, rgba(51, 167, 245, 0.34) 0%, rgba(51, 167, 245, 0.10) 46%, transparent 72%), radial-gradient(36% 44% at 6% 98%, rgba(51, 167, 245, 0.16) 0%, transparent 70%), linear-gradient(90deg, #000000 0%, #121212 100%)',
+              backgroundImage: 'linear-gradient(90deg, #000000 0%, #121212 100%)',
             }}
             aria-hidden
           />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'radial-gradient(72% 95% at 23% 105%, rgba(51,167,245,0.34) 0%, rgba(51,167,245,0.13) 45%, transparent 100%)',
+            }}
+            aria-hidden
+          />
+          {/* Laptop artwork — Figma "MacBook #13" composite (1570×801 exported at 1×) */}
+          <img
+            src="/figma/landing-laptop.png"
+            alt="PaySplit dashboard on a laptop: salary account ₦850,000 split across savings vaults and beneficiaries."
+            width={1360}
+            height={632}
+            className="pointer-events-none absolute left-[80px] top-[271px] hidden w-[1360px] max-w-none select-none lg:block"
+          />
+          {/* Blurred dark scrim over the laptop base ("div.circle-pink" in Figma) */}
+          <div
+            className="pointer-events-none absolute left-[620px] top-[599px] hidden h-[720px] w-[720px] rounded-full bg-[#121212]/80 blur-[83px] lg:block"
+            aria-hidden
+          />
           <section className="relative z-10 mx-auto max-w-[1440px]">
-          <div className="grid gap-8 px-5 pb-10 pt-8 sm:px-8 lg:min-h-[801px] lg:grid-cols-[493px_minmax(0,1fr)] lg:gap-0 lg:px-0 lg:pb-0 lg:pt-0">
-            <div className="relative z-10 lg:pl-[56px] lg:pt-[170px]">
-              <h1 className="max-w-[493px] font-display text-[44px] font-normal leading-[0.92] tracking-[-0.02em] text-white sm:text-[56px] lg:text-[70px] lg:leading-[61px]">
-                We automate salary partitions that ignite financial clarity.
-              </h1>
-              <div className="mt-8 flex flex-wrap items-center gap-2 lg:mt-[33px]">
-                <Link
-                  href="/signup"
-                  aria-label="Download on the App Store — create your PaySplit account"
-                  className={`${storeBadgeClass} w-[178px]`}
-                >
-                  <AppleIcon className="h-7 w-7 shrink-0" />
-                  <span className="flex flex-col leading-none">
-                    <span className="text-[11px] leading-none text-white/80">
-                      Download on the
+            <div className="grid gap-8 px-5 pb-10 pt-8 sm:px-8 lg:block lg:min-h-[801px] lg:px-0 lg:pb-0 lg:pt-0">
+              <div className="relative z-10 lg:absolute lg:left-[56px] lg:top-[170px] lg:w-[493px]">
+                <h1 className="max-w-[493px] font-display text-[44px] font-normal leading-[0.92] tracking-[-0.02em] text-white sm:text-[56px] lg:w-[493px] lg:text-[70px] lg:leading-[61px] lg:tracking-[-0.01em]">
+                  We automate <br className="hidden lg:inline" />
+                  salary partitions{' '}
+                  <br className="hidden lg:inline" />
+                  that ignite <br className="hidden lg:inline" />
+                  financial clarity.
+                </h1>
+                <div className="mt-8 flex flex-wrap items-center gap-2 lg:mt-[33px]">
+                  <Link
+                    href="/signup"
+                    aria-label="Download on the App Store — create your PaySplit account"
+                    className={`${storeBadgeClass} w-[178px]`}
+                  >
+                    <AppleIcon className="h-7 w-7 shrink-0" />
+                    <span className="flex flex-col leading-none">
+                      <span className="text-[11px] leading-[1.3] text-[#B3B3B3]">
+                        Download on the
+                      </span>
+                      <span className="mt-0.5 text-[16px] font-medium leading-[1.5]">App Store</span>
                     </span>
-                    <span className="mt-1 text-[19px] font-semibold leading-none">App Store</span>
-                  </span>
-                </Link>
-                <Link
-                  href="/signup"
-                  aria-label="Download on Google Play — create your PaySplit account"
-                  className={`${storeBadgeClass} w-[173px]`}
-                >
-                  <PlayIcon className="h-6 w-6 shrink-0" />
-                  <span className="flex flex-col leading-none">
-                    <span className="text-[11px] leading-none text-white/80">
-                      Download on the
+                  </Link>
+                  <Link
+                    href="/signup"
+                    aria-label="Download on Google Play — create your PaySplit account"
+                    className={`${storeBadgeClass} w-[173px] pl-[21px] pr-[10px]`}
+                  >
+                    <PlayIcon className="h-6 w-6 shrink-0" />
+                    <span className="flex flex-col leading-none">
+                      <span className="text-[11px] leading-[1.3] text-[#B3B3B3]">
+                        Download on the
+                      </span>
+                      <span className="mt-0.5 text-[16px] font-medium leading-[1.5]">
+                        Google play
+                      </span>
                     </span>
-                    <span className="mt-1 text-[19px] font-semibold leading-none">
-                      Google play
-                    </span>
-                  </span>
-                </Link>
+                  </Link>
+                </div>
               </div>
-              <p className="mt-5 max-w-[400px] text-sm leading-relaxed text-white/60">
+
+              {/* Laptop mockup for phones/tablets (desktop uses the Figma artwork above) */}
+              <div className="relative lg:hidden">
+                <LaptopMock />
+              </div>
+
+              <p className="relative z-10 max-w-[400px] text-sm leading-relaxed text-white/60 lg:absolute lg:bottom-6 lg:left-[56px] lg:hidden">
                 A dedicated collection account, rules that run on every confirmed payday, and a
                 double-entry ledger behind every kobo.
               </p>
             </div>
-
-            <div className="relative lg:pl-4 lg:pr-[56px] lg:pt-[92px]">
-              <LaptopMock />
-            </div>
-          </div>
           </section>
         </div>
 

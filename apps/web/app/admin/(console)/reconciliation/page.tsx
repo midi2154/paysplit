@@ -8,20 +8,21 @@ import { api, errorMessage } from '@/lib/api';
 import { useAdminReconciliation } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
 import {
-  Badge,
   Button,
   Dialog,
   EmptyState,
   ErrorState,
   PageSkeleton,
-  StatusBadge,
   cn,
 } from '@/components/ui';
 import { AdminMetric, AdminPageHeader, AdminPanel, AdminTable } from '@/components/admin-shell';
 import {
+  AdminPill,
+  AdminStatusPill,
   adminTdClass,
   adminThClass,
   adminTrClass,
+  formatShortDateTime,
   formatDateTime,
 } from '@/components/admin/admin-ui';
 
@@ -83,7 +84,7 @@ export default function AdminReconciliationPage() {
         }
       />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 px-4 sm:grid-cols-2 lg:px-9 xl:grid-cols-4">
         <AdminMetric
           label="Runs on record"
           value={runs.length}
@@ -95,7 +96,7 @@ export default function AdminReconciliationPage() {
       </div>
 
       <AdminPanel
-        className="mt-5"
+        className="mx-4 mt-5 lg:mx-5"
         title="Mismatches and findings"
         description="A finding is only created once per unresolved kind and user."
       >
@@ -127,21 +128,21 @@ export default function AdminReconciliationPage() {
                       <p className="text-sm font-semibold capitalize text-ink-950">
                         {finding.kind.replaceAll('_', ' ')}
                       </p>
-                      <Badge
+                      <AdminPill
                         tone={
                           finding.severity === 'critical'
                             ? 'danger'
                             : finding.severity === 'warning'
-                              ? 'warn'
+                              ? 'pending'
                               : 'neutral'
                         }
                       >
                         {finding.severity}
-                      </Badge>
+                      </AdminPill>
                       {finding.resolvedAt ? (
-                        <StatusBadge status="success" />
+                        <AdminStatusPill status="success" />
                       ) : (
-                        <Badge tone="pending">Open</Badge>
+                        <AdminPill tone="pending">Open</AdminPill>
                       )}
                     </div>
                     <p className="mt-1 text-sm text-ink-700">{finding.message}</p>
@@ -177,10 +178,10 @@ export default function AdminReconciliationPage() {
         )}
       </AdminPanel>
 
-      <AdminPanel className="mt-5" title="Reconciliation runs" bodyClassName="p-0">
+      <AdminPanel className="mx-4 mt-5 lg:mx-5" title="Reconciliation runs" bodyClassName="p-0">
         {runs.length === 0 ? (
-          <div className="p-5">
-            <p className="rounded-xl bg-mist-100 p-4 text-sm text-ink-600">
+          <div className="p-4">
+            <p className="rounded-xl bg-[#F9F9F9] p-4 text-sm text-ink-600">
               No reconciliation runs yet.
             </p>
           </div>
@@ -197,11 +198,11 @@ export default function AdminReconciliationPage() {
             <tbody>
               {runs.map((item) => (
                 <tr key={item.id} className={adminTrClass}>
-                  <td className={cn(adminTdClass, 'text-xs text-ink-700')}>
-                    {formatDateTime(item.startedAt)}
+                  <td className={cn(adminTdClass, 'text-sm')}>
+                    {formatShortDateTime(item.startedAt)}
                   </td>
-                  <td className={cn(adminTdClass, 'text-xs text-ink-700')}>
-                    {item.completedAt ? formatDateTime(item.completedAt) : 'Running'}
+                  <td className={cn(adminTdClass, 'text-sm')}>
+                    {item.completedAt ? formatShortDateTime(item.completedAt) : 'Running'}
                   </td>
                   <td className={cn(adminTdClass, 'text-right tabular-nums')}>
                     {item.checkedAccounts}

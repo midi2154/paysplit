@@ -54,9 +54,11 @@ export function OnboardingSteps({
   const percent = Math.round(((currentIndex + 1) / list.length) * 100);
 
   if (variant === 'vertical') {
+    // Figma KYC side panel: black check circle for completed steps, brand-500
+    // check circle for the active step, grey outlined circle for upcoming ones.
     return (
       <ol
-        className={cn('flex flex-col items-center gap-6', className)}
+        className={cn('flex flex-col items-center gap-5', className)}
         aria-label="Onboarding progress"
       >
         {list.map((step, index) => {
@@ -70,21 +72,21 @@ export function OnboardingSteps({
             >
               <span
                 className={cn(
-                  'grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold',
+                  'grid h-5 w-5 place-items-center rounded-full',
                   active
-                    ? 'bg-brand-700 text-white shadow-sm'
+                    ? 'bg-brand-500 text-white'
                     : done
-                      ? 'bg-ink-950 text-white'
-                      : 'bg-white text-ink-400 ring-1 ring-ink-300',
+                      ? 'bg-[#0a0a0a] text-white'
+                      : 'bg-transparent text-[#9a9ea0] ring-[1.5px] ring-inset ring-[#9a9ea0]',
                 )}
                 aria-hidden
               >
-                <Check className="h-4 w-4" />
+                <Check className="h-3 w-3" strokeWidth={3} />
               </span>
               <span
                 className={cn(
-                  'block text-[15px]',
-                  active ? 'font-semibold text-brand-700' : done ? 'font-medium text-ink-600' : 'text-ink-500',
+                  'block text-[18px] leading-6',
+                  active ? 'font-medium text-brand-500' : done ? 'font-normal text-[#7a7d80]' : 'font-normal text-[#9a9ea0]',
                 )}
               >
                 {step.label}
@@ -99,19 +101,21 @@ export function OnboardingSteps({
     );
   }
 
+  // Figma setup checklist horizontal stepper: 64px icon tiles joined by short
+  // connector lines, 14px semibold labels and 12px captions underneath.
   return (
     <section
-      className={cn('mb-6 rounded-[20px] border border-line bg-white p-4 sm:p-5', className)}
+      className={cn('rounded-[20px] border border-line bg-white px-6 py-5', className)}
       aria-label="Onboarding progress"
     >
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-ink-950">Setup checklist</p>
-          <p className="mt-0.5 text-xs text-ink-600">
+          <p className="text-[16px] font-semibold text-ink-950">Setup checklist</p>
+          <p className="mt-0.5 text-[13px] text-ink-600">
             Step {currentIndex + 1} of {list.length} · {list[currentIndex]?.label}
           </p>
         </div>
-        <span className="text-xs font-medium tabular-nums text-ink-600">{percent}% complete</span>
+        <span className="text-[13px] font-medium tabular-nums text-ink-600">{percent}% complete</span>
       </div>
       <div
         className="mt-3 h-2 overflow-hidden rounded-full bg-ink-100"
@@ -126,50 +130,49 @@ export function OnboardingSteps({
           style={{ width: `${percent}%` }}
         />
       </div>
-      <ol className="mt-4 grid gap-2.5 sm:grid-cols-3">
+      <ol className="mt-5 flex flex-wrap items-start gap-x-1 gap-y-4">
         {list.map((step, index) => {
           const done = index < currentIndex;
           const active = index === currentIndex;
           const Icon = step.icon;
           return (
-            <li
-              key={step.key}
-              className={cn(
-                'flex items-start gap-3 rounded-xl border p-3',
-                active ? 'border-brand-200 bg-brand-50/50' : 'border-line bg-white',
-              )}
-              aria-current={active ? 'step' : undefined}
-            >
-              <span
-                className={cn(
-                  'grid h-9 w-9 shrink-0 place-items-center rounded-xl',
-                  done || active ? 'bg-brand-700 text-white' : 'bg-mist-100 text-ink-600',
-                )}
-                aria-hidden
-              >
-                {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
-              </span>
-              <span className="min-w-0">
+            <li key={step.key} className="flex items-start" aria-current={active ? 'step' : undefined}>
+              <div className="flex w-[140px] flex-col items-center gap-2 text-center">
                 <span
                   className={cn(
-                    'flex flex-wrap items-center gap-1.5 text-sm font-semibold',
-                    active ? 'text-brand-800' : done ? 'text-ink-950' : 'text-ink-600',
+                    'grid h-14 w-14 place-items-center rounded-xl',
+                    active
+                      ? 'bg-brand-50 text-brand-500 ring-1 ring-brand-200'
+                      : done
+                        ? 'bg-ink-950 text-white'
+                        : 'bg-mist-100 text-ink-400',
+                  )}
+                  aria-hidden
+                >
+                  {done ? <Check className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+                </span>
+                <span
+                  className={cn(
+                    'text-[14px] font-semibold leading-tight',
+                    active ? 'text-brand-700' : done ? 'text-ink-950' : 'text-ink-500',
                   )}
                 >
                   {step.label}
-                  {active ? (
-                    <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700 ring-1 ring-brand-200">
-                      Current
-                    </span>
-                  ) : null}
                 </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink-600">
-                  {step.description}
-                </span>
+                <span className="text-[12px] leading-snug text-ink-600">{step.description}</span>
                 <span className="sr-only">
                   {done ? 'Completed' : active ? 'Current step' : 'Not started'}
                 </span>
-              </span>
+              </div>
+              {index < list.length - 1 ? (
+                <span
+                  className={cn(
+                    'mt-7 h-px w-8 shrink-0',
+                    index < currentIndex ? 'bg-brand-500' : 'bg-line',
+                  )}
+                  aria-hidden
+                />
+              ) : null}
             </li>
           );
         })}

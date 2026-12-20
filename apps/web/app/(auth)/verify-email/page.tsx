@@ -133,19 +133,20 @@ function VerifyEmailInner() {
     <>
       <AuthMobileHeader backHref="/login" />
 
-      <div className="text-center lg:mb-5">
-        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
-          <span className="lg:hidden">Check Your Email</span>
-          <span className="hidden lg:inline">Verify your email</span>
-        </h1>
-        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
-          Enter the email you signed up with and we will send a new verification link. Links expire
-          after 24 hours.
-        </p>
-      </div>
+      <div className="flex flex-1 flex-col lg:block">
+        <div className="mt-9 text-center lg:mt-0">
+          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-7">
+            <span className="lg:hidden">Check Your Email</span>
+            <span className="hidden lg:inline">Verify your email</span>
+          </h1>
+          <p className="mx-auto mt-1 max-w-[340px] text-[14px] leading-5 text-[#475467] lg:max-w-none">
+            Enter the email you signed up with and we will send a new verification link. Links
+            expire after 24 hours.
+          </p>
+        </div>
 
-      <form
-        className="mt-8 lg:mt-0"
+        <form
+          className="mt-9 lg:mt-0"
         noValidate
         onSubmit={async (event) => {
           event.preventDefault();
@@ -203,6 +204,7 @@ function VerifyEmailInner() {
           Sign in
         </Link>
       </p>
+      </div>
     </>
   );
 }

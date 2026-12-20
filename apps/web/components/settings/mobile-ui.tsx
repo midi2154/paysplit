@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from 'react';
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { cn } from '@/components/ui';
 
 /* ------------------------------------------------------------------ */
@@ -88,7 +88,7 @@ export const MobileInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTML
       <input
         ref={ref}
         className={cn(
-          'h-[50px] w-full rounded-xl border border-ink-200 bg-white px-3.5 text-[15px] text-ink-950 transition placeholder:text-ink-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-600',
+          'h-[50px] w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink-950 transition placeholder:text-[#9a9a9a] focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-600',
           className,
         )}
         {...props}
@@ -106,7 +106,7 @@ export const MobileSelect = forwardRef<
       <select
         ref={ref}
         className={cn(
-          'h-[50px] w-full appearance-none rounded-xl border border-ink-200 bg-white pl-3.5 pr-10 text-[15px] text-ink-950 transition focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-600',
+          'h-[50px] w-full appearance-none rounded-xl border border-line bg-white pl-4 pr-10 text-[15px] text-ink-950 transition focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-600',
           className,
         )}
         {...props}
@@ -114,7 +114,7 @@ export const MobileSelect = forwardRef<
         {children}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-700"
+        className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-700"
         aria-hidden
       />
     </div>
@@ -140,7 +140,7 @@ export function MobileButton({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
         variant === 'primary' && 'bg-brand-700 text-white hover:bg-brand-800',
         variant === 'secondary' && 'border border-line bg-white text-ink-950 hover:bg-ink-50',
         variant === 'danger' && 'bg-danger/10 text-danger hover:bg-danger/15',
@@ -206,7 +206,7 @@ export function MobileToggleRow({
         <span
           className={cn(
             'absolute inset-0 rounded-full transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand-700 peer-focus-visible:ring-offset-2',
-            disabled ? 'bg-ink-200' : 'bg-ink-300 peer-checked:bg-brand-600',
+            disabled ? 'bg-ink-200' : 'bg-ink-300 peer-checked:bg-brand-500',
           )}
           aria-hidden
         />
@@ -248,7 +248,7 @@ export function MobileRow({
       <span
         className={cn(
           'grid h-6 w-6 shrink-0 place-items-center',
-          tone === 'danger' ? 'text-danger' : 'text-brand-600',
+          tone === 'danger' ? 'text-danger' : 'text-brand-500',
         )}
         aria-hidden
       >
@@ -306,7 +306,7 @@ export function MobileRow({
 }
 
 export function MobileSectionLabel({ children }: { children: ReactNode }) {
-  return <h2 className="px-1 text-[15px] font-medium text-ink-950">{children}</h2>;
+  return <h2 className="px-1 text-[16px] font-medium leading-5 text-ink-950">{children}</h2>;
 }
 
 export function MobileCardGroup({ children, className }: { children: ReactNode; className?: string }) {
@@ -322,11 +322,56 @@ export function MobileCanvas({ children, className }: { children: ReactNode; cla
   return (
     <div
       className={cn(
-        'bg-mobile-canvas -mx-4 -mb-6 min-h-[calc(100vh-6rem)] px-4 pb-10 pt-2',
+        'bg-mobile-canvas -mx-4 -mb-6 min-h-[calc(100vh-6rem)] px-4 pb-10 pt-1',
         className,
       )}
     >
       {children}
     </div>
+  );
+}
+
+/**
+ * App Design page header: transparent over the #F7F7F7 canvas, a 44px white
+ * circular back button with a pale-blue ring, and either a centred 17px
+ * medium title (main tabs such as Profile) or a left-aligned 18px semibold
+ * title (sub-pages such as Account Details).
+ */
+export function MobilePageHeader({
+  title,
+  backHref = '/settings',
+  centered = false,
+  right,
+}: {
+  title: string;
+  backHref?: string;
+  centered?: boolean;
+  right?: ReactNode;
+}) {
+  return (
+    <header className="-mx-4 -mt-6 mb-2 flex h-[72px] items-center gap-3 bg-mobile-canvas px-4 pt-2">
+      <Link
+        href={backHref}
+        aria-label="Back"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#d6edfd] bg-white text-ink-950 shadow-[0_2px_10px_rgba(23,25,24,0.06)] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+      >
+        <ArrowLeft className="h-[18px] w-[18px]" aria-hidden />
+      </Link>
+      <h1
+        className={cn(
+          'min-w-0 flex-1 truncate text-[#101828]',
+          centered
+            ? 'text-center text-[17px] font-medium'
+            : 'text-[18px] font-semibold leading-6',
+        )}
+      >
+        {title}
+      </h1>
+      {right ? (
+        <span className="flex shrink-0 items-center">{right}</span>
+      ) : centered ? (
+        <span className="h-11 w-11 shrink-0" aria-hidden />
+      ) : null}
+    </header>
   );
 }

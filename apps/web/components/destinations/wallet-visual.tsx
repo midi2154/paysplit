@@ -21,8 +21,8 @@ export type WalletAccent = {
 };
 
 const GREEN = { tile: '#0F9523', tint: '#EAFFED', soft: '#0F95230D', label: 'Green' };
-const ORANGE = { tile: '#F25A29', tint: '#FFEDE8', soft: '#F25A290D', label: 'Orange' };
-const PURPLE = { tile: '#7B3FE4', tint: '#F0E5FF', soft: '#7B3FE40D', label: 'Purple' };
+const ORANGE = { tile: '#FC4F24', tint: '#FFEDE8', soft: '#F25A290D', label: 'Orange' };
+const PURPLE = { tile: '#8A38F5', tint: '#F0E5FF', soft: '#7B3FE40D', label: 'Purple' };
 const BLUE = { tile: '#1F6493', tint: '#EAF6FF', soft: '#33A7F50D', label: 'Blue' };
 
 const CATEGORY_ACCENTS: Record<string, WalletAccent> = {

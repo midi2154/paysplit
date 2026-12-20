@@ -6,7 +6,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
-  ChevronDown,
   LogOut,
   Search,
   Settings,
@@ -39,6 +38,67 @@ const secondaryNav = [
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Dashboard dark hero backgrounds from the Web App (1440px) and App Design
+ * (390px) frames: black → #111111 horizon, a deep teal wash rising from the
+ * bottom, and a soft blue glow behind the notification carousel. Injected once
+ * here so only the customer app shell carries it (no shared CSS edits).
+ */
+const HERO_CSS = `
+.ps-hero-web {
+  background-color: #0b0b0b;
+  background-image:
+    radial-gradient(52% 90% at 50% 118%, rgba(51, 167, 245, 0.34) 0%, rgba(51, 167, 245, 0.14) 42%, rgba(51, 167, 245, 0) 76%),
+    radial-gradient(34% 70% at 100% 10%, rgba(51, 167, 245, 0.10) 0%, rgba(51, 167, 245, 0) 70%),
+    linear-gradient(90deg, #000000 0%, #050505 30%, #0c0c0c 68%, #111111 100%);
+}
+.ps-hero-web::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 40%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 40%, #000 100%);
+}
+.ps-hero-mobile {
+  background-color: #0a1620;
+  background-image:
+    radial-gradient(60% 48% at 8% 100%, rgba(51, 167, 245, 0.30) 0%, rgba(51, 167, 245, 0.10) 48%, rgba(51, 167, 245, 0) 78%),
+    radial-gradient(52% 44% at 76% 80%, rgba(12, 40, 62, 0.92) 0%, rgba(12, 40, 62, 0) 74%),
+    linear-gradient(180deg, #010203 0%, #050809 22%, #071720 55%, #0a2231 100%);
+}
+.ps-hero-mobile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 34px 34px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
+}
+.ps-hero-card {
+  background:
+    radial-gradient(90% 120% at 12% 0%, rgba(51, 167, 245, 0.20) 0%, rgba(51, 167, 245, 0.05) 46%, rgba(51, 167, 245, 0) 75%),
+    linear-gradient(140deg, rgba(9, 29, 42, 0.92) 0%, rgba(6, 20, 30, 0.90) 48%, rgba(2, 6, 9, 0.94) 100%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.ps-hero-card-stack {
+  background: linear-gradient(180deg, rgba(14, 42, 62, 0.55) 0%, rgba(8, 24, 36, 0.35) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+}
+.ps-glass-toggle {
+  background: rgba(255, 255, 255, 0.07);
+}
+`;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -89,14 +149,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-surface">
+      <style dangerouslySetInnerHTML={{ __html: HERO_CSS }} />
       {/* Desktop top navigation (Web App design). Phones use the floating tab bar. */}
       <header className="sticky top-0 z-40 hidden border-b border-line bg-white print:hidden lg:block">
         <div className="mx-auto flex h-[63px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-9">
-          <div className="flex min-w-0 items-center gap-2 lg:w-[216px]">
+          <div className="flex min-w-0 items-center lg:w-[216px]">
             <Logo />
           </div>
 
-          <nav className="hidden h-[63px] items-end lg:flex" aria-label="Primary">
+          <nav className="hidden h-[63px] items-stretch lg:flex" aria-label="Primary">
             {primaryNav.map((item) => {
               const active = isActive(pathname, item.href);
               return (
@@ -105,13 +166,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex h-full items-center border-b-4 px-3 pt-1 text-sm transition',
+                    'relative flex items-center px-3 text-sm transition',
                     active
-                      ? 'border-brand-500 font-semibold text-ink-950'
-                      : 'border-transparent text-ink-950 hover:text-brand-600',
+                      ? 'font-semibold text-ink-950'
+                      : 'text-ink-900 hover:text-brand-600',
                   )}
                 >
                   {item.label}
+                  <span
+                    className={cn(
+                      'absolute inset-x-3 bottom-0 h-[3px] rounded-t-full',
+                      active ? 'bg-brand-500' : 'bg-transparent',
+                    )}
+                    aria-hidden
+                  />
                 </Link>
               );
             })}
@@ -132,26 +200,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Bell className="h-5 w-5" />
               {unread > 0 ? (
-                <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
-                  {unread > 9 ? '9+' : unread}
-                </span>
+                <span
+                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-brand-500 ring-2 ring-white"
+                  aria-hidden
+                />
               ) : null}
             </Link>
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setAccountOpen((value) => !value)}
-                className="flex h-10 items-center gap-2 rounded-xl border border-line px-3 hover:bg-ink-50"
+                className="flex h-10 items-center gap-2 rounded-xl border border-line py-0 pl-3 pr-3 hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 aria-expanded={accountOpen}
                 aria-haspopup="menu"
                 aria-label="Account menu"
               >
-                <span className="grid h-[23px] w-[23px] place-items-center rounded-full bg-brand-50 text-[10px] font-semibold text-brand-700">
+                <span className="grid h-[23px] w-[23px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-[#F7C5BF] text-[10px] font-semibold text-ink-950">
                   {user.firstName.slice(0, 1)}
                   {user.lastName.slice(0, 1)}
                 </span>
-                <span className="hidden text-sm text-ink-950 sm:block">{user.firstName}</span>
-                <ChevronDown className="hidden h-4 w-4 text-ink-600 sm:block" aria-hidden />
+                <span className="hidden max-w-[88px] truncate text-sm text-ink-950 sm:block">
+                  {user.firstName}
+                </span>
               </button>
               {accountOpen ? (
                 <div
@@ -221,8 +291,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main
         id="main"
         className={cn(
-          'mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-9 lg:py-8 print:max-w-none print:p-0',
-          withTabBar && 'pb-28 lg:pb-8',
+          'mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-9 lg:py-6 print:max-w-none print:p-0',
+          withTabBar && 'pb-28 lg:pb-6',
         )}
       >
         {children}

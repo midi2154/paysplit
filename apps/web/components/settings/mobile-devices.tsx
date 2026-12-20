@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Info, Monitor, Smartphone, Trash2 } from 'lucide-react';
-import { MobileHeader } from '@/components/mobile';
-import { MobileButton, MobileCanvas } from './mobile-ui';
+import { MobileButton, MobileCanvas, MobilePageHeader } from './mobile-ui';
 import { useSignOut } from './use-sign-out';
 
 function describeDevice(userAgent: string): { device: string; browser: string; mobile: boolean } {
@@ -43,7 +42,7 @@ export function MobileDevices({ email }: { email: string }) {
 
   return (
     <div className="lg:hidden">
-      <MobileHeader title="Device Management" backHref="/settings" />
+      <MobilePageHeader title="Device Management" backHref="/settings" />
       <MobileCanvas>
         <div className="space-y-4">
           <div className="mobile-card relative p-4">

@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Check, RefreshCw, Upload } from 'lucide-react';
-import { Button } from './ui';
+
+const PRIMARY_BTN =
+  'inline-flex h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-[15px] font-medium text-white transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+
+const SECONDARY_BTN =
+  'inline-flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-[14px] font-medium text-ink-950 transition hover:bg-ink-50 focus-within:ring-2 focus-within:ring-brand-700 focus-within:ring-offset-2';
 
 export function SelfieCapture({ onChange }: { onChange: (base64: string | null) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -105,61 +110,90 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
     reader.readAsDataURL(file);
   };
 
+  const ovalTone =
+    mode === 'preview'
+      ? 'border-solid border-[3px] border-success'
+      : mode === 'error'
+        ? 'border-danger/60'
+        : 'border-brand-500';
+
   return (
-    <div>
-      <div className="relative mx-auto w-full max-w-[360px]">
+    <div className="mx-auto w-full max-w-[560px]">
+      <div className="flex flex-col items-center rounded-[24px] bg-[#f1f1f1] px-4 py-6 lg:px-6">
         <div
-          className={`relative overflow-hidden rounded-[50%] border-2 border-dashed ${
-            mode === 'preview'
-              ? 'border-success'
-              : mode === 'error'
-                ? 'border-danger/60'
-                : 'border-brand-500'
-          } bg-white`}
+          className={`relative w-[220px] max-w-full overflow-hidden rounded-[50%] border-2 border-dashed bg-white sm:w-[248px] ${ovalTone}`}
         >
           {mode === 'preview' && preview ? (
-            <img src={preview} alt="Your captured selfie" className="aspect-[4/5] w-full object-cover" />
+            <img
+              src={preview}
+              alt="Your captured selfie"
+              className="aspect-[3/4] w-full object-cover"
+            />
           ) : mode === 'camera' ? (
             <video
               ref={videoRef}
               playsInline
               muted
               aria-label="Live camera preview"
-              className="aspect-[4/5] w-full scale-x-[-1] object-cover"
+              className="aspect-[3/4] w-full scale-x-[-1] object-cover"
             />
           ) : (
-            <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-mist-50 to-brand-50/60 p-6 text-center">
+            <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-white to-brand-50/70 p-5 text-center">
               <span
-                className={`grid h-14 w-14 place-items-center rounded-full bg-white shadow-sm ${
-                  mode === 'error' ? 'text-danger' : 'text-brand-600'
+                className={`grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm ${
+                  mode === 'error' ? 'text-danger' : 'text-brand-700'
                 }`}
               >
                 {mode === 'error' ? (
-                  <CameraOff className="h-7 w-7" aria-hidden />
+                  <CameraOff className="h-6 w-6" aria-hidden />
                 ) : (
-                  <Camera className="h-7 w-7" aria-hidden />
+                  <Camera className="h-6 w-6" aria-hidden />
                 )}
               </span>
-              <div>
-                <p className="text-sm font-semibold text-ink-950">
-                  {mode === 'error' ? 'Camera unavailable' : 'Take a selfie'}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-ink-600">
-                  Good light, face centred, no hat or sunglasses. Used only for the provider match.
-                </p>
-              </div>
+              <p className="text-[12px] leading-snug text-ink-600">
+                {mode === 'error'
+                  ? 'Camera unavailable'
+                  : 'Good light, face centred, no hat or sunglasses.'}
+              </p>
             </div>
           )}
         </div>
+
+        <div className="mt-5 text-center">
+          <p className="text-[20px] font-semibold leading-tight text-ink-950">
+            {mode === 'preview'
+              ? 'Selfie captured'
+              : mode === 'camera'
+                ? 'Checking your Face'
+                : mode === 'error'
+                  ? 'Camera unavailable'
+                  : 'Checking your Face'}
+          </p>
+          <p className="mx-auto mt-1.5 max-w-[320px] text-[14px] leading-relaxed text-ink-600">
+            {mode === 'preview'
+              ? 'Retake if your face is not clearly visible.'
+              : mode === 'camera'
+                ? 'Keep your face within the frame and follow the instructions.'
+                : 'Keep your face within the frame and follow the instructions.'}
+          </p>
+        </div>
       </div>
 
-      <p className="mt-3 text-center text-sm text-ink-600">
+      <p className="mt-3 text-center text-[13px] font-medium text-ink-950">
         {mode === 'camera'
-          ? 'Keep your face within the frame and follow the instructions.'
+          ? 'Position your face inside the oval'
           : mode === 'preview'
-            ? 'Selfie captured. Retake if your face is not clearly visible.'
-            : 'Position your face inside the oval.'}
+            ? 'Ready to submit for verification'
+            : 'Position your face inside the oval'}
       </p>
+
+      {mode === 'preview' ? (
+        <p className="mt-2 flex items-center justify-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
+            <Check className="h-3.5 w-3.5" aria-hidden /> Selfie captured
+          </span>
+        </p>
+      ) : null}
 
       {error ? (
         <p className="mt-2 rounded-lg bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
@@ -167,59 +201,22 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
         </p>
       ) : null}
 
-      <div className="mt-3">
+      <div className="mt-4 space-y-2">
         {mode === 'preview' ? (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button
+          <>
+            <button
               type="button"
-              variant="secondary"
-              size="sm"
+              className={SECONDARY_BTN}
               onClick={() => {
                 setPreview(null);
                 onChange(null);
                 setMode('idle');
               }}
-              icon={<RefreshCw className="h-4 w-4" />}
             >
-              Retake
-            </Button>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
-              <Check className="h-3.5 w-3.5" aria-hidden /> Selfie captured
-            </span>
-          </div>
-        ) : mode === 'camera' ? (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              className="w-full"
-              onClick={capture}
-              icon={<Camera className="h-4 w-4" />}
-            >
-              Capture
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                stopCamera();
-                setMode('idle');
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              className="w-full"
-              onClick={startCamera}
-              icon={<Camera className="h-4 w-4" />}
-            >
-              Take shot
-            </Button>
-            <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink-900 hover:bg-ink-50 focus-within:ring-2 focus-within:ring-brand-700">
-              <Upload className="h-4 w-4" aria-hidden /> Upload photo
+              <RefreshCw className="h-4 w-4" aria-hidden /> Retake
+            </button>
+            <label className={SECONDARY_BTN}>
+              <Upload className="h-4 w-4" aria-hidden /> Upload a different photo
               <input
                 type="file"
                 accept="image/jpeg,image/png"
@@ -231,7 +228,42 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
                 }}
               />
             </label>
-          </div>
+          </>
+        ) : mode === 'camera' ? (
+          <>
+            <button type="button" className={PRIMARY_BTN} onClick={capture}>
+              <Camera className="h-4 w-4" aria-hidden /> Take Shot
+            </button>
+            <button
+              type="button"
+              className={SECONDARY_BTN}
+              onClick={() => {
+                stopCamera();
+                setMode('idle');
+              }}
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className={PRIMARY_BTN} onClick={startCamera}>
+              Take Shot
+            </button>
+            <label className={SECONDARY_BTN}>
+              <Upload className="h-4 w-4" aria-hidden /> Upload photo instead
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="user"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) readFile(file);
+                }}
+              />
+            </label>
+          </>
         )}
       </div>
     </div>

@@ -134,15 +134,16 @@ export function MobileHistory({
   const extraFilterCount = [status, from, to].filter(Boolean).length;
 
   return (
-    <div className="-mx-4 -mt-6 min-h-screen bg-mobile-canvas lg:hidden">
-      {/* White top block: search + filter chips + export */}
+    <div className="-mx-4 -mt-6 min-h-screen bg-[#f7f7f7] pb-28 lg:hidden">
+      <h1 className="sr-only">Transaction &amp; Splits History</h1>
+      {/* White top block: search + filter chips + export (App Design 6279:7589) */}
       <div className="bg-white px-4 pb-5 pt-6">
         <div className="relative">
           <label htmlFor="mobile-history-search" className="sr-only">
             Search transactions
           </label>
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9ea2ae]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-[19px] w-[19px] -translate-y-1/2 text-[#8e939e]"
             strokeWidth={1.75}
             aria-hidden
           />
@@ -174,7 +175,7 @@ export function MobileHistory({
           <div
             role="group"
             aria-label="Filter by destination"
-            className="flex h-10 items-center rounded-xl border border-line bg-[#e4e4e445] p-0.5"
+            className="flex h-10 items-center rounded-xl border border-line bg-[#f8f8f8] p-0.5"
           >
             {destinationChips.map((chip) => {
               const active = type === chip.id;
@@ -185,8 +186,8 @@ export function MobileHistory({
                   aria-pressed={active}
                   onClick={() => onType(chip.id)}
                   className={cn(
-                    'h-full rounded-[10px] px-2 text-sm text-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
-                    active ? 'bg-white' : 'hover:bg-white/60',
+                    'h-9 rounded-[10px] px-3.5 text-sm text-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
+                    active ? 'bg-white shadow-[0_0_1px_rgba(0,0,0,0.25)]' : 'hover:bg-white/60',
                   )}
                 >
                   {chip.label}
@@ -200,7 +201,7 @@ export function MobileHistory({
             onClick={onExport}
             disabled={exporting}
             aria-label="Export statement CSV"
-            className="inline-flex h-[38px] w-[100px] shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-sm text-white transition-colors hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:opacity-60"
+            className="inline-flex h-[38px] w-[100px] shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:opacity-60"
           >
             {exporting ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -275,13 +276,13 @@ export function MobileHistory({
       </div>
 
       {/* Activity list grouped by month */}
-      <div className="px-4 pt-5">
+      <div className="px-4 pb-4 pt-5">
         {isLoading ? (
           <div aria-busy="true" aria-label="Loading transactions" className="space-y-4">
             <Skeleton className="h-4 w-24" />
             {Array.from({ length: 5 }).map((_, index) => (
               <div key={index} className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <Skeleton className="h-8 w-8 rounded-[3px]" />
                   <div className="space-y-1.5">
                     <Skeleton className="h-3.5 w-36" />
@@ -329,12 +330,12 @@ export function MobileHistory({
                 className={cn(
                   'pb-4',
                   index > 0 && 'pt-4',
-                  index < groups.length - 1 && 'border-b border-[#e5e5ea]',
+                  index < groups.length - 1 && 'border-b border-[#e7e7e7]',
                 )}
               >
                 <div className="flex items-center gap-2.5">
-                  <h2 className="text-sm font-medium leading-[17px] text-ink-950">{group.label}</h2>
-                  <span className="h-px flex-1 bg-[#e5e5ea]" aria-hidden />
+                  <h2 className="text-sm font-medium leading-[17px] text-[#1f1f1f]">{group.label}</h2>
+                  <span className="h-px flex-1 bg-[#e5e5e5]" aria-hidden />
                 </div>
                 <ul className="mt-3 space-y-4">
                   {group.items.map((transaction) => (

@@ -9,17 +9,17 @@ import {
   EmptyState,
   ErrorState,
   PageSkeleton,
-  StatusBadge,
   cn,
 } from '@/components/ui';
 import { AdminMetric, AdminPageHeader, AdminTable } from '@/components/admin-shell';
 import {
   AdminSearch,
+  AdminStatusPill,
   AdminTablePanel,
   adminTdClass,
   adminThClass,
   adminTrClass,
-  formatDateTime,
+  formatShortDateTime,
   formatMoney,
 } from '@/components/admin/admin-ui';
 
@@ -65,7 +65,7 @@ export default function AdminPayInsPage() {
         }
       />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 px-4 sm:grid-cols-2 lg:px-9 xl:grid-cols-4">
         <AdminMetric label="Total runs" value={stats.total} hint="Admin-initiated credits" />
         <AdminMetric
           label="Confirmed volume"
@@ -81,7 +81,7 @@ export default function AdminPayInsPage() {
       </div>
 
       {stats.total === 0 ? (
-        <div className="mt-5">
+        <div className="mx-4 mt-5 lg:mx-5">
           <EmptyState
             icon={<WalletCards className="h-6 w-6" />}
             title="No admin test runs yet"
@@ -90,7 +90,7 @@ export default function AdminPayInsPage() {
           />
         </div>
       ) : (
-        <div className="mt-5">
+        <div className="mx-4 mt-5 lg:mx-5">
           <AdminTablePanel
             title="Pay-in runs"
             action={
@@ -139,24 +139,24 @@ export default function AdminPayInsPage() {
                   {filtered.map((run) => (
                     <tr key={run.salaryPaymentId} className={adminTrClass}>
                       <td className={cn(adminTdClass, 'font-medium')}>{run.userName}</td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap font-semibold tabular-nums')}>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap font-medium tabular-nums')}>
                         {formatMoney(run.amount)}
                       </td>
                       <td className={adminTdClass}>
-                        <StatusBadge status={run.status === 'confirmed' ? 'success' : run.status} />
+                        <AdminStatusPill status={run.status} />
                       </td>
                       <td className={adminTdClass}>
                         {run.executionStatus ? (
-                          <StatusBadge status={run.executionStatus} />
+                          <AdminStatusPill status={run.executionStatus} />
                         ) : (
                           <span className="text-xs text-ink-600">No execution</span>
                         )}
                       </td>
-                      <td className={cn(adminTdClass, 'font-mono text-xs text-ink-600')}>
+                      <td className={cn(adminTdClass, 'text-xs text-[#6B6B6B]')}>
                         {run.providerRef}
                       </td>
-                      <td className={cn(adminTdClass, 'whitespace-nowrap text-xs text-ink-600')}>
-                        {formatDateTime(run.createdAt)}
+                      <td className={cn(adminTdClass, 'whitespace-nowrap text-sm')}>
+                        {formatShortDateTime(run.createdAt)}
                       </td>
                       <td className={cn(adminTdClass, 'text-right')}>
                         <Link

@@ -392,7 +392,7 @@ export default function BeneficiariesPage() {
                   <Link
                     href={`/beneficiaries/${beneficiary.id}`}
                     aria-label={`Open beneficiary ${beneficiary.name}`}
-                    className="mobile-card flex items-center justify-between gap-3 p-4 transition hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E4E4E4]/70 bg-white p-4 transition hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-medium text-ink-950">
