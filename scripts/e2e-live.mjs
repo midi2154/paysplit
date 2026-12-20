@@ -648,7 +648,8 @@ try {
     assert.equal(json.user.email, EMAIL);
     assert.ok(json.wallets.length >= 2, 'export includes wallets');
     assert.ok(json.rules.length >= 3, 'export includes rules');
-    assert.ok(json.transactions.length >= 4, 'export includes transactions');
+    // salary_in + wallet_allocation + beneficiary_transfer (the skipped rule posts no transaction)
+    assert.ok(json.transactions.length >= 3, 'export includes transactions');
     assert.equal(
       JSON.stringify(json).includes('idNumber'),
       false,
