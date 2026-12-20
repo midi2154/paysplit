@@ -6,22 +6,28 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, Eye, EyeOff, Loader2, LogIn } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { loginSchema } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useMe } from '@/lib/hooks';
-import { Button, Field, Input } from '@/components/ui';
+import { Input } from '@/components/ui';
+import {
+  AuthAlert,
+  AuthField,
+  AuthMobileHeader,
+  AuthPasswordInput,
+  AuthSubmitButton,
+  AuthSwitchPrompt,
+  authInputClass,
+  authLinkClass,
+} from '@/components/auth/auth-ui';
 
 type LoginValues = z.infer<typeof loginSchema>;
-
-const textLink =
-  'rounded-sm font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const me = useMe();
-  const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -60,97 +66,91 @@ function LoginForm() {
   });
 
   return (
-    <div>
-      <div className="text-center">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">
-          Sign in to PaySplit
+    <>
+      <AuthMobileHeader
+        right={
+          <AuthSwitchPrompt
+            prompt="Don’t have an account?"
+            linkLabel="Sign Up"
+            href="/signup"
+          />
+        }
+      />
+
+      <div className="text-center lg:mb-5">
+        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          Welcome back!
         </h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          Pick up where you left off — your salary, rules and records are waiting.
+        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
+          Enter your details, to log in to your account
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-7 space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="mt-8 lg:mt-0" noValidate>
         {formError ? (
-          <div
-            className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger"
-            role="alert"
-          >
-            {formError}
+          <div className="mb-4">
+            <AuthAlert>{formError}</AuthAlert>
           </div>
         ) : null}
-        <Field label="Email address" htmlFor="email" error={errors.email?.message}>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            className="h-[56px]"
-            aria-invalid={Boolean(errors.email)}
-            {...register('email')}
-          />
-        </Field>
-        <Field label="Password" htmlFor="password" error={errors.password?.message}>
-          <div className="relative">
+
+        <div className="space-y-4">
+          <AuthField label="Email" htmlFor="email" error={errors.email?.message}>
             <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="Enter your email"
+              className={authInputClass}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'email-error' : undefined}
+              {...register('email')}
+            />
+          </AuthField>
+          <AuthField label="Password" htmlFor="password" error={errors.password?.message}>
+            <AuthPasswordInput
               id="password"
-              type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              placeholder="Your password"
-              className="h-[56px] pr-12"
+              placeholder="Enter your password"
               aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'password-error' : undefined}
               {...register('password')}
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-ink-500 hover:bg-ink-50 hover:text-ink-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-        </Field>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm text-ink-600">
+          </AuthField>
+        </div>
+
+        <div className="mt-4 flex items-center justify-end gap-3 lg:mt-5 lg:justify-between">
+          <label className="hidden items-center gap-2 text-sm font-medium leading-5 text-[#344054] lg:flex">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-line accent-brand-500"
+              className="h-4 w-4 rounded border-[#D0D5DD] accent-brand-700 disabled:opacity-70"
               defaultChecked
               disabled
             />
-            Keep me signed in
+            Remember for 30 days
           </label>
-          <Link href="/forgot-password" className={`text-sm ${textLink}`}>
-            Forgot password?
+          <Link href="/forgot-password" className={authLinkClass}>
+            <span className="lg:hidden">Forgot password</span>
+            <span className="hidden lg:inline">Forgot password?</span>
           </Link>
         </div>
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          loading={isSubmitting}
-          icon={<LogIn className="h-4 w-4" aria-hidden />}
-        >
-          Sign in
-        </Button>
+
+        <div className="mt-6 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
+          <AuthSubmitButton loading={isSubmitting}>
+            <span className="lg:hidden">Login</span>
+            <span className="hidden lg:inline">Sign in</span>
+          </AuthSubmitButton>
+          <p className="mt-3 hidden text-center text-base leading-6 text-[#6C6C6C] lg:block">
+            Don’t have an account?{' '}
+            <Link
+              href="/signup"
+              className="rounded-sm font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+            >
+              Create One
+            </Link>
+          </p>
+        </div>
       </form>
-
-      <p className="mt-6 text-center text-sm text-ink-600">
-        New to PaySplit?{' '}
-        <Link href="/signup" className={textLink}>
-          Create an account
-        </Link>
-      </p>
-
-      <div className="mt-7 flex items-start gap-2.5 rounded-xl border border-line bg-ink-50 px-4 py-3 text-xs leading-relaxed text-ink-600">
-        <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden />
-        <span>
-          <strong className="font-semibold text-ink-800">Sandbox note.</strong> Use your own account
-          or the seeded demo credentials from the README. No real money moves.
-        </span>
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -158,7 +158,10 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-20 text-sm text-ink-600" role="status">
+        <div
+          className="flex items-center justify-center py-20 text-sm text-[#475467]"
+          role="status"
+        >
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> Loading sign in…
         </div>
       }

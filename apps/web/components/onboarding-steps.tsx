@@ -1,80 +1,96 @@
-import { Check, Landmark, ShieldCheck, UserRound } from 'lucide-react';
+import { Check, Landmark, ScanFace, ShieldCheck, UserRound } from 'lucide-react';
 import { cn } from './ui';
 
-type StepKey = 'profile' | 'kyc' | 'account';
+export type StepKey = 'profile' | 'kyc' | 'biometrics' | 'account';
 
-const steps: {
-  key: StepKey;
-  label: string;
-  description: string;
-  icon: typeof UserRound;
-}[] = [
-  { key: 'profile', label: 'Profile basics', description: 'Country and phone number', icon: UserRound },
-  { key: 'kyc', label: 'Identity verification', description: 'BVN or NIN plus liveness', icon: ShieldCheck },
-  { key: 'account', label: 'Salary account', description: 'Dedicated collection account', icon: Landmark },
-];
+const ALL_STEPS: Record<
+  StepKey,
+  { key: StepKey; label: string; description: string; icon: typeof UserRound }
+> = {
+  profile: {
+    key: 'profile',
+    label: 'Profile Basics',
+    description: 'Country and phone number',
+    icon: UserRound,
+  },
+  kyc: {
+    key: 'kyc',
+    label: 'Identity Verification',
+    description: 'BVN or NIN details',
+    icon: ShieldCheck,
+  },
+  biometrics: {
+    key: 'biometrics',
+    label: 'Biometrics Liveness',
+    description: 'Selfie match with provider',
+    icon: ScanFace,
+  },
+  account: {
+    key: 'account',
+    label: 'Salary Account',
+    description: 'Dedicated collection account',
+    icon: Landmark,
+  },
+};
 
 export function OnboardingSteps({
   current,
   variant = 'horizontal',
   className,
+  steps,
 }: {
   current: StepKey;
   variant?: 'horizontal' | 'vertical';
   className?: string;
+  steps?: StepKey[];
 }) {
+  const keys: StepKey[] =
+    steps ?? (current === 'account' ? ['profile', 'kyc', 'account'] : ['profile', 'kyc', 'biometrics']);
+  const list = keys.map((key) => ALL_STEPS[key]);
   const currentIndex = Math.max(
     0,
-    steps.findIndex((step) => step.key === current),
+    list.findIndex((step) => step.key === current),
   );
-  const percent = Math.round(((currentIndex + 1) / steps.length) * 100);
+  const percent = Math.round(((currentIndex + 1) / list.length) * 100);
 
   if (variant === 'vertical') {
     return (
-      <ol className={cn('space-y-0', className)} aria-label="Onboarding progress">
-        {steps.map((step, index) => {
+      <ol
+        className={cn('flex flex-col items-center gap-6', className)}
+        aria-label="Onboarding progress"
+      >
+        {list.map((step, index) => {
           const done = index < currentIndex;
           const active = index === currentIndex;
           return (
             <li
               key={step.key}
-              className="relative flex gap-3 pb-6 last:pb-0"
+              className="flex flex-col items-center gap-2 text-center"
               aria-current={active ? 'step' : undefined}
             >
-              {index < steps.length - 1 ? (
-                <span
-                  className="absolute left-4 top-9 h-[calc(100%-1.25rem)] w-px bg-line"
-                  aria-hidden
-                />
-              ) : null}
               <span
                 className={cn(
-                  'relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold',
-                  done
-                    ? 'bg-ink-950 text-white'
-                    : active
-                      ? 'bg-brand-500 text-white shadow-sm'
-                      : 'bg-white text-ink-400 ring-1 ring-ink-200',
+                  'grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold',
+                  active
+                    ? 'bg-brand-700 text-white shadow-sm'
+                    : done
+                      ? 'bg-ink-950 text-white'
+                      : 'bg-white text-ink-400 ring-1 ring-ink-300',
                 )}
                 aria-hidden
               >
-                {done || active ? <Check className="h-4 w-4" /> : index + 1}
+                <Check className="h-4 w-4" />
               </span>
-              <span className="min-w-0 pt-0.5">
-                <span
-                  className={cn(
-                    'block text-sm font-semibold',
-                    active ? 'text-brand-600' : done ? 'text-ink-950' : 'text-ink-600',
-                  )}
-                >
-                  {step.label}
-                </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink-600">
-                  {step.description}
-                </span>
-                <span className="sr-only">
-                  {done ? 'Completed' : active ? 'Current step' : 'Not started'}
-                </span>
+              <span
+                className={cn(
+                  'block text-[15px]',
+                  active ? 'font-semibold text-brand-700' : done ? 'font-medium text-ink-600' : 'text-ink-500',
+                )}
+              >
+                {step.label}
+              </span>
+              <span className="sr-only">
+                {done ? 'Completed' : active ? 'Current step' : 'Not started'}
               </span>
             </li>
           );
@@ -92,7 +108,7 @@ export function OnboardingSteps({
         <div>
           <p className="text-sm font-semibold text-ink-950">Setup checklist</p>
           <p className="mt-0.5 text-xs text-ink-600">
-            Step {currentIndex + 1} of {steps.length} · {steps[currentIndex].label}
+            Step {currentIndex + 1} of {list.length} · {list[currentIndex]?.label}
           </p>
         </div>
         <span className="text-xs font-medium tabular-nums text-ink-600">{percent}% complete</span>
@@ -111,7 +127,7 @@ export function OnboardingSteps({
         />
       </div>
       <ol className="mt-4 grid gap-2.5 sm:grid-cols-3">
-        {steps.map((step, index) => {
+        {list.map((step, index) => {
           const done = index < currentIndex;
           const active = index === currentIndex;
           const Icon = step.icon;
@@ -127,7 +143,7 @@ export function OnboardingSteps({
               <span
                 className={cn(
                   'grid h-9 w-9 shrink-0 place-items-center rounded-xl',
-                  done || active ? 'bg-brand-500 text-white' : 'bg-mist-100 text-ink-400',
+                  done || active ? 'bg-brand-700 text-white' : 'bg-mist-100 text-ink-600',
                 )}
                 aria-hidden
               >

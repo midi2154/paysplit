@@ -1,22 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Activity, BookOpenCheck, Download, Search, Users } from 'lucide-react';
+import { BookOpenCheck, Download } from 'lucide-react';
 import { useAdminAudit } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
+import { Button, EmptyState, ErrorState, PageSkeleton, Select, cn } from '@/components/ui';
+import { AdminMetric, AdminPageHeader } from '@/components/admin-shell';
 import {
-  Button,
-  EmptyState,
-  ErrorState,
-  Input,
-  PageSkeleton,
-  Select,
-} from '@/components/ui';
-import {
-  AdminMetric,
-  AdminPageHeader,
-  AdminPanel,
-} from '@/components/admin-shell';
+  AdminSearch,
+  AdminTablePanel,
+  adminTdClass,
+  adminThClass,
+  adminTrClass,
+  formatDateTime,
+} from '@/components/admin/admin-ui';
 
 function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
@@ -83,7 +80,6 @@ export default function AdminAuditPage() {
       <AdminPageHeader
         breadcrumb={[{ label: 'Audit log' }]}
         title="Audit log"
-        description="Who did what and when: logins, verification, rule changes, disbursements and administrative actions."
         actions={
           <Button
             variant="secondary"
@@ -96,29 +92,18 @@ export default function AdminAuditPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <AdminMetric
-          label="Audit entries"
-          value={rows.length}
-          hint="Most recent 150 events"
-          icon={<BookOpenCheck className="h-4 w-4" />}
-        />
+      <div className="grid gap-5 sm:grid-cols-3">
+        <AdminMetric label="Audit entries" value={rows.length} hint="Most recent 150 events" />
         <AdminMetric
           label="Distinct actions"
           value={actions.length}
           hint="Event types observed"
-          icon={<Activity className="h-4 w-4" />}
         />
-        <AdminMetric
-          label="Actors"
-          value={actors}
-          hint="Distinct user IDs"
-          icon={<Users className="h-4 w-4" />}
-        />
+        <AdminMetric label="Actors" value={actors} hint="Distinct user IDs" />
       </div>
 
       {rows.length === 0 ? (
-        <div className="mt-6">
+        <div className="mt-5">
           <EmptyState
             icon={<BookOpenCheck className="h-6 w-6" />}
             title="No audit entries yet"
@@ -126,119 +111,123 @@ export default function AdminAuditPage() {
           />
         </div>
       ) : (
-        <AdminPanel
-          className="mt-6"
-          title="Recorded events"
-          description="Search by action, actor, entity or IP. Meta is shown on demand and never exported."
-          action={
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <div className="relative w-full sm:w-64">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500"
-                  aria-hidden
-                />
-                <Input
-                  aria-label="Search audit log"
-                  placeholder="Search events"
-                  className="h-10 pl-9"
+        <div className="mt-5">
+          <AdminTablePanel
+            title="Recorded events"
+            action={
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <AdminSearch
+                  label="Search audit log"
+                  placeholder="Search"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={setQuery}
+                  className="sm:w-[200px]"
                 />
+                <div>
+                  <label htmlFor="audit-action-filter" className="sr-only">
+                    Filter by action
+                  </label>
+                  <Select
+                    id="audit-action-filter"
+                    className="!h-10 !rounded-xl !py-0 text-sm"
+                    value={action}
+                    onChange={(event) => setAction(event.target.value)}
+                  >
+                    <option value="all">All actions</option>
+                    {actions.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
               </div>
-              <div>
-                <label htmlFor="audit-action-filter" className="sr-only">
-                  Filter by action
-                </label>
-                <Select
-                  id="audit-action-filter"
-                  className="h-10 py-0"
-                  value={action}
-                  onChange={(event) => setAction(event.target.value)}
+            }
+            footer={
+              <>
+                <span>
+                  Showing {filtered.length} of {rows.length} event{rows.length === 1 ? '' : 's'}.
+                </span>
+                <span>Meta and IP are never included in CSV exports.</span>
+              </>
+            }
+          >
+            {filtered.length === 0 ? (
+              <div className="px-5 py-10 text-center">
+                <p className="text-sm font-medium text-ink-950">
+                  No audit entries match this filter.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setAction('all');
+                  }}
+                  className="mt-2 text-sm font-medium text-brand-700 hover:underline"
                 >
-                  <option value="all">All actions</option>
-                  {actions.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </Select>
+                  Clear filters
+                </button>
               </div>
-            </div>
-          }
-          bodyClassName="p-0"
-        >
-          {filtered.length === 0 ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm font-medium text-ink-950">No audit entries match this filter.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  setAction('all');
-                }}
-                className="mt-2 text-sm font-medium text-brand-700 hover:underline"
-              >
-                Clear filters
-              </button>
-            </div>
-          ) : (
-            <div className="max-h-[70vh] overflow-auto scrollbar-thin">
-              <table className="w-full min-w-[920px] text-left text-sm">
-                <thead className="sticky top-0 z-10 bg-mist-50 text-[11px] uppercase tracking-wide text-ink-600">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Time</th>
-                    <th className="px-5 py-3 font-medium">Action</th>
-                    <th className="px-5 py-3 font-medium">Actor</th>
-                    <th className="px-5 py-3 font-medium">Entity</th>
-                    <th className="px-5 py-3 font-medium">IP</th>
-                    <th className="px-5 py-3 font-medium">Meta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((row) => (
-                    <tr key={row.id} className="border-t border-line align-top hover:bg-mist-50/60">
-                      <td className="whitespace-nowrap px-5 py-3 text-xs text-ink-600">
-                        {new Date(row.createdAt).toLocaleString('en-GB')}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className="rounded-md bg-mist-100 px-2 py-0.5 font-mono text-[11px] text-ink-800">
-                          {row.action}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-xs">
-                        <p className="font-medium text-ink-950">{row.actorRole ?? 'system'}</p>
-                        <p className="font-mono text-[10px] text-ink-600">{row.actorId ?? '—'}</p>
-                      </td>
-                      <td className="px-5 py-3 text-xs">
-                        <p className="text-ink-950">{row.entity}</p>
-                        <p className="font-mono text-[10px] text-ink-600">{row.entityId ?? '—'}</p>
-                      </td>
-                      <td className="px-5 py-3 font-mono text-[11px] text-ink-600">{row.ip ?? '—'}</td>
-                      <td className="px-5 py-3">
-                        {row.meta ? (
-                          <details>
-                            <summary className="cursor-pointer text-[11px] font-medium text-ink-600">View</summary>
-                            <pre className="mt-1 max-w-xs overflow-auto rounded-lg bg-mist-50 p-2 text-[10px]">
-                              {JSON.stringify(row.meta, null, 2)}
-                            </pre>
-                          </details>
-                        ) : (
-                          <span className="text-xs text-ink-600">—</span>
-                        )}
-                      </td>
+            ) : (
+              <div className="max-h-[70vh] overflow-auto scrollbar-thin">
+                <table className="w-full min-w-[920px] text-left text-sm">
+                  <caption className="sr-only">Audit log events</caption>
+                  <thead className="sticky top-0 z-10 bg-white">
+                    <tr>
+                      <th className={adminThClass}>Time</th>
+                      <th className={adminThClass}>Action</th>
+                      <th className={adminThClass}>Actor</th>
+                      <th className={adminThClass}>Entity</th>
+                      <th className={adminThClass}>IP</th>
+                      <th className={adminThClass}>Meta</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-ink-600">
-            <p>
-              Showing {filtered.length} of {rows.length} event{rows.length === 1 ? '' : 's'}.
-            </p>
-            <p>Meta and IP are never included in CSV exports.</p>
-          </div>
-        </AdminPanel>
+                  </thead>
+                  <tbody>
+                    {filtered.map((row) => (
+                      <tr key={row.id} className={cn(adminTrClass, 'align-top')}>
+                        <td className={cn(adminTdClass, 'whitespace-nowrap text-xs text-ink-600')}>
+                          {formatDateTime(row.createdAt)}
+                        </td>
+                        <td className={adminTdClass}>
+                          <span className="rounded-md bg-mist-100 px-2 py-0.5 font-mono text-[11px] text-ink-800">
+                            {row.action}
+                          </span>
+                        </td>
+                        <td className={cn(adminTdClass, 'text-xs')}>
+                          <p className="font-medium text-ink-950">{row.actorRole ?? 'system'}</p>
+                          <p className="font-mono text-[10px] text-ink-600">{row.actorId ?? '—'}</p>
+                        </td>
+                        <td className={cn(adminTdClass, 'text-xs')}>
+                          <p className="text-ink-950">{row.entity}</p>
+                          <p className="font-mono text-[10px] text-ink-600">
+                            {row.entityId ?? '—'}
+                          </p>
+                        </td>
+                        <td className={cn(adminTdClass, 'font-mono text-[11px] text-ink-600')}>
+                          {row.ip ?? '—'}
+                        </td>
+                        <td className={adminTdClass}>
+                          {row.meta ? (
+                            <details>
+                              <summary className="cursor-pointer text-[11px] font-medium text-ink-600">
+                                View
+                              </summary>
+                              <pre className="mt-1 max-w-xs overflow-auto rounded-lg bg-mist-100 p-2 text-[10px]">
+                                {JSON.stringify(row.meta, null, 2)}
+                              </pre>
+                            </details>
+                          ) : (
+                            <span className="text-xs text-ink-600">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </AdminTablePanel>
+        </div>
       )}
     </div>
   );

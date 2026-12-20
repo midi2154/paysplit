@@ -6,23 +6,19 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
-  Building2,
   ChevronDown,
-  ChevronRight,
   LogOut,
-  Menu,
   Search,
   Settings,
   ShieldCheck,
-  Sparkles,
   Split,
   Users,
   Wallet,
-  X,
 } from 'lucide-react';
 import { useMe, useNotifications } from '@/lib/hooks';
 import { api } from '@/lib/api';
 import { Logo } from './brand';
+import { MobileBottomNav, showMobileTabBar } from './mobile';
 import { Button, PageSkeleton, cn } from './ui';
 
 const primaryNav = [
@@ -50,7 +46,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const me = useMe();
   const notifications = useNotifications(true);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
 
   useEffect(() => {
@@ -60,7 +55,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [me.isError, me.error, pathname, router]);
 
   useEffect(() => {
-    setMobileOpen(false);
     setAccountOpen(false);
   }, [pathname]);
 
@@ -85,142 +79,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
   const user = me.data.user;
   const unread = notifications.data?.items.length ?? 0;
-  const salaryAccount = me.data.salaryAccount;
+  const withTabBar = showMobileTabBar(pathname);
 
-  const mobileMenu = (
-    <div className="flex h-full flex-col bg-white">
-      <div className="flex items-center justify-between border-b border-line px-5 py-4">
-        <Logo />
-        <button
-          type="button"
-          className="rounded-lg p-2 text-ink-600 hover:bg-ink-50"
-          onClick={() => setMobileOpen(false)}
-          aria-label="Close menu"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
-      {salaryAccount?.status === 'active' ? (
-        <div className="mx-4 mt-4 rounded-xl border border-line bg-ink-50 p-3">
-          <div className="flex items-center gap-2 text-ink-600">
-            <Building2 className="h-3.5 w-3.5" aria-hidden />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">
-              Salary account
-            </span>
-          </div>
-          <p className="mt-1.5 text-sm font-semibold text-ink-950">
-            {salaryAccount.bankName ?? 'Collection account'}
-          </p>
-          <p className="text-xs tabular-nums text-ink-600">
-            {salaryAccount.accountNumber ?? salaryAccount.accountNumberMasked}
-          </p>
-        </div>
-      ) : (
-        <Link
-          href="/onboarding"
-          className="mx-4 mt-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-xs font-semibold text-brand-700"
-        >
-          <Sparkles className="h-4 w-4" /> Finish onboarding
-          <ChevronRight className="ml-auto h-4 w-4" />
-        </Link>
-      )}
-
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5 scrollbar-thin" aria-label="Main">
-        <div className="space-y-0.5">
-          {primaryNav.map((item) => (
-            <Link
-              key={`m-${item.href}`}
-              href={item.href}
-              className={cn(
-                'flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                isActive(pathname, item.href)
-                  ? 'bg-brand-50 text-brand-700'
-                  : 'text-ink-700 hover:bg-ink-50',
-              )}
-            >
-              {item.label}
-              {isActive(pathname, item.href) ? (
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
-              ) : null}
-            </Link>
-          ))}
-        </div>
-        <div>
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-500">
-            Account
-          </p>
-          <div className="space-y-0.5">
-            {secondaryNav.map((item) => (
-              <Link
-                key={`m-${item.href}`}
-                href={item.href}
-                className={cn(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                  isActive(pathname, item.href)
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'text-ink-700 hover:bg-ink-50',
-                )}
-              >
-                <item.icon className="h-[18px] w-[18px]" aria-hidden />
-                {item.label}
-              </Link>
-            ))}
-            {user.role === 'admin' ? (
-              <Link
-                href="/admin"
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50"
-              >
-                <ShieldCheck className="h-[18px] w-[18px]" aria-hidden />
-                Admin console
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      </nav>
-
-      <div className="border-t border-line p-3">
-        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">
-            {user.firstName.slice(0, 1)}
-            {user.lastName.slice(0, 1)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-ink-950">
-              {user.firstName} {user.lastName}
-            </p>
-            <p className="truncate text-xs text-ink-600">{user.email}</p>
-          </div>
-          <button
-            type="button"
-            className="rounded-lg p-2 text-ink-500 hover:bg-ink-50 hover:text-ink-950"
-            aria-label="Sign out"
-            onClick={async () => {
-              await api.auth.logout().catch(() => undefined);
-              queryClient.clear();
-              router.replace('/login');
-            }}
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  const signOut = async () => {
+    await api.auth.logout().catch(() => undefined);
+    queryClient.clear();
+    router.replace('/login');
+  };
 
   return (
     <div className="min-h-screen bg-surface">
-      <header className="sticky top-0 z-40 border-b border-line bg-white print:hidden">
+      {/* Desktop top navigation (Web App design). Phones use the floating tab bar. */}
+      <header className="sticky top-0 z-40 hidden border-b border-line bg-white print:hidden lg:block">
         <div className="mx-auto flex h-[63px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-9">
           <div className="flex min-w-0 items-center gap-2 lg:w-[216px]">
-            <button
-              type="button"
-              className="rounded-lg p-2 text-ink-700 hover:bg-ink-50 lg:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
             <Logo />
           </div>
 
@@ -317,11 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     className="flex w-full items-center gap-2.5 border-t border-line px-4 py-2.5 text-left text-sm text-danger hover:bg-red-50"
                     role="menuitem"
-                    onClick={async () => {
-                      await api.auth.logout().catch(() => undefined);
-                      queryClient.clear();
-                      router.replace('/login');
-                    }}
+                    onClick={signOut}
                   >
                     <LogOut className="h-4 w-4" aria-hidden />
                     Sign out
@@ -341,29 +209,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
       </header>
 
-      {mobileOpen ? (
-        <div
-          className="fixed inset-0 z-50 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu"
-        >
-          <div
-            className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="animate-pop-in absolute inset-y-0 left-0 w-[300px] max-w-[85vw] shadow-2xl">
-            {mobileMenu}
-          </div>
+      {!user.emailVerified ? (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900 lg:hidden">
+          Verify your email to continue onboarding.{' '}
+          <Link href="/verify-email" className="underline">
+            Resend verification
+          </Link>
         </div>
       ) : null}
 
       <main
         id="main"
-        className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-9 lg:py-8 print:max-w-none print:p-0"
+        className={cn(
+          'mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-9 lg:py-8 print:max-w-none print:p-0',
+          withTabBar && 'pb-28 lg:pb-8',
+        )}
       >
         {children}
       </main>
+
+      <MobileBottomNav />
     </div>
   );
 }

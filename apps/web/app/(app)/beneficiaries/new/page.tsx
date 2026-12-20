@@ -1,22 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, ListTree, Loader2, Save, Search, UserPlus } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { BENEFICIARY_CATEGORIES, CATEGORY_LABELS } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useBanks } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
-import {
-  Button,
-  ButtonLink,
-  Field,
-  Input,
-  Select,
-  Textarea,
-} from '@/components/ui';
+import { Button, Field, Input, Select } from '@/components/ui';
+import { DestinationFormShell } from '@/components/destinations/form-shell';
 
 export default function NewBeneficiaryPage() {
   const router = useRouter();
@@ -28,7 +21,9 @@ export default function NewBeneficiaryPage() {
   const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [narration, setNarration] = useState('');
-  const [resolved, setResolved] = useState<{ accountName: string; bankName: string | null } | null>(null);
+  const [resolved, setResolved] = useState<{ accountName: string; bankName: string | null } | null>(
+    null,
+  );
   const [lookingUp, setLookingUp] = useState(false);
   const [saving, setSaving] = useState<'save' | 'rule' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +78,11 @@ export default function NewBeneficiaryPage() {
         narration: narration.trim() || undefined,
       });
       await queryClient.invalidateQueries();
-      toast({ kind: 'success', title: 'Beneficiary saved', description: `${beneficiary.name} can now be a split destination.` });
+      toast({
+        kind: 'success',
+        title: 'Beneficiary saved',
+        description: `${beneficiary.name} can now be a split destination.`,
+      });
       if (next === 'rule') {
         router.push(`/rules/new?destinationType=beneficiary&destinationId=${beneficiary.id}`);
       } else {
@@ -97,189 +96,165 @@ export default function NewBeneficiaryPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[678px]">
-      <Link
-        href="/beneficiaries"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 transition hover:text-ink-950"
+    <DestinationFormShell
+      title="Add Beneficiary"
+      subtitle="We validate the account name with the bank before saving. Creating a beneficiary never initiates a transfer. Save creates the beneficiary; Create Rule also opens the split-rule builder."
+      closeHref="/beneficiaries"
+      closeLabel="Close and return to destinations"
+      error={error}
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            className="flex-1"
+            onClick={() => submit('save')}
+            loading={saving === 'save'}
+          >
+            Save
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={() => submit('rule')}
+            loading={saving === 'rule'}
+          >
+            Create Rule
+          </Button>
+        </>
+      }
+    >
+      <Field
+        label="Beneficiary Name *"
+        htmlFor="beneficiary-name"
+        hint="A label for you, e.g. “Mother” or “Landlord”."
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Destinations
-      </Link>
+        <Input
+          id="beneficiary-name"
+          className="h-[52px]"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={80}
+          placeholder="e.g Funke Adebayo"
+        />
+      </Field>
 
-      <div className="overflow-hidden rounded-[24px] border border-line bg-white">
-        <div className="border-b border-line px-5 py-5 sm:px-6 sm:py-6">
-          <h1 className="text-2xl font-semibold text-ink-950">Add a beneficiary</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
-            We validate the account name with the bank before saving. Creating a beneficiary never
-            initiates a transfer.
-          </p>
-        </div>
-
-        <div className="px-5 py-5 sm:px-6 sm:py-6">
-          {error ? (
-            <div
-              className="mb-5 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
-              role="alert"
+      <Field label="Bank Name *" htmlFor="beneficiary-bank">
+        {banks.isLoading ? (
+          <div className="field-input flex h-[52px] items-center gap-2 text-ink-600">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading banks…
+          </div>
+        ) : banks.isError ? (
+          <div
+            className="rounded-xl border border-danger/20 bg-danger/5 p-3 text-sm text-[#a93226]"
+            role="alert"
+          >
+            Banks could not be loaded from the provider.{' '}
+            <button
+              type="button"
+              className="font-semibold underline"
+              onClick={() => banks.refetch()}
             >
-              {error}
-            </div>
-          ) : null}
+              Retry
+            </button>
+          </div>
+        ) : (
+          <Select
+            id="beneficiary-bank"
+            className="h-[52px]"
+            value={bankCode}
+            onChange={(event) => {
+              setBankCode(event.target.value);
+              setResolved(null);
+            }}
+          >
+            <option value="">e.g Access bank</option>
+            {banks.data!.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
 
-          <div className="space-y-5">
-            <Field
-              label="Beneficiary name"
-              htmlFor="beneficiary-name"
-              hint="A label for you, e.g. “Mother” or “Landlord”."
-            >
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <Field label="Account Number (10 Digits)" htmlFor="beneficiary-account">
+            <div className="relative">
               <Input
-                id="beneficiary-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={80}
-                placeholder="Funke Adebayo"
+                id="beneficiary-account"
+                className="h-[52px] pr-28"
+                inputMode="numeric"
+                maxLength={10}
+                value={accountNumber}
+                onChange={(event) => {
+                  setAccountNumber(event.target.value.replace(/\D/g, '').slice(0, 10));
+                  setResolved(null);
+                }}
+                placeholder="e.g 1234567898"
+                aria-describedby="beneficiary-account-name"
               />
-            </Field>
-
-            <Field label="Category" htmlFor="beneficiary-category">
-              <Select
-                id="beneficiary-category"
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-              >
-                {BENEFICIARY_CATEGORIES.map((value) => (
-                  <option key={value} value={value}>
-                    {CATEGORY_LABELS[value] ?? value}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Bank" htmlFor="beneficiary-bank">
-                {banks.isLoading ? (
-                  <div className="field-input flex items-center gap-2 text-ink-600">
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading banks…
-                  </div>
-                ) : banks.isError ? (
-                  <div className="rounded-xl border border-danger/20 bg-danger/5 p-3 text-sm text-danger">
-                    Banks could not be loaded from the provider.{' '}
-                    <button type="button" className="font-semibold underline" onClick={() => banks.refetch()}>
-                      Retry
-                    </button>
-                  </div>
-                ) : (
-                  <Select
-                    id="beneficiary-bank"
-                    value={bankCode}
-                    onChange={(event) => {
-                      setBankCode(event.target.value);
-                      setResolved(null);
-                    }}
-                  >
-                    <option value="">Choose a bank</option>
-                    {banks.data!.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-              <Field label="Account number" htmlFor="beneficiary-account">
-                <Input
-                  id="beneficiary-account"
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={accountNumber}
-                  onChange={(event) => {
-                    setAccountNumber(event.target.value.replace(/\D/g, '').slice(0, 10));
-                    setResolved(null);
-                  }}
-                  placeholder="0123456789"
-                />
-              </Field>
-            </div>
-
-            <div
-              className={
-                resolved
-                  ? 'flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 sm:flex-row sm:items-center sm:justify-between'
-                  : 'flex flex-col gap-3 rounded-xl border border-line bg-[#fbfdff] p-4 sm:flex-row sm:items-center sm:justify-between'
-              }
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink-950">Account name</p>
-                <p
-                  id="beneficiary-account-name"
-                  className={
-                    resolved
-                      ? 'mt-1 flex items-center gap-1.5 text-sm font-medium text-brand-800'
-                      : 'mt-1 text-xs text-ink-600'
-                  }
-                >
-                  {resolved ? (
-                    <>
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-                      <span className="truncate">{resolved.accountName}</span>
-                    </>
-                  ) : (
-                    'Resolve the account with the bank to continue.'
-                  )}
-                </p>
-              </div>
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 onClick={lookup}
                 loading={lookingUp}
-                icon={resolved ? <CheckCircle2 className="h-4 w-4 text-brand-600" /> : <Search className="h-4 w-4" />}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2"
               >
-                {resolved ? 'Re-check account' : 'Verify account'}
+                {resolved ? 'Re-check' : 'Verify'}
               </Button>
             </div>
-
-            <Field
-              label="Payment narration"
-              htmlFor="beneficiary-narration"
-              optional
-              hint="What the recipient sees on their statement."
-            >
-              <Textarea
-                id="beneficiary-narration"
-                value={narration}
-                onChange={(event) => setNarration(event.target.value)}
-                maxLength={100}
-                placeholder="Family support"
-              />
-            </Field>
-          </div>
-        </div>
-
-        <div className="flex flex-col-reverse gap-2 border-t border-line bg-[#f9f9f9] px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
-          <ButtonLink href="/beneficiaries" variant="secondary" className="sm:mr-auto">
-            Cancel
-          </ButtonLink>
-          <Button
-            variant="secondary"
-            onClick={() => submit('save')}
-            loading={saving === 'save'}
-            icon={<Save className="h-4 w-4" />}
+          </Field>
+          <p
+            id="beneficiary-account-name"
+            aria-live="polite"
+            className={
+              resolved
+                ? 'mt-1.5 flex items-center gap-1.5 text-sm font-medium text-[#0b6b1c]'
+                : 'mt-1.5 text-xs leading-relaxed text-ink-600'
+            }
           >
-            Save beneficiary
-          </Button>
-          <Button onClick={() => submit('rule')} loading={saving === 'rule'} icon={<ListTree className="h-4 w-4" />}>
-            Save and create split rule
-          </Button>
+            {resolved ? (
+              <>
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F9523]" aria-hidden />
+                <span className="truncate">{resolved.accountName}</span>
+              </>
+            ) : (
+              'Resolve the account with the bank to continue.'
+            )}
+          </p>
         </div>
+
+        <Field label="Select Category" htmlFor="beneficiary-category">
+          <Select
+            id="beneficiary-category"
+            className="h-[52px]"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            {BENEFICIARY_CATEGORIES.map((value) => (
+              <option key={value} value={value}>
+                {CATEGORY_LABELS[value] ?? value}
+              </option>
+            ))}
+          </Select>
+        </Field>
       </div>
 
-      <div className="mt-4 flex items-start gap-2.5 rounded-[20px] border border-line bg-white p-4 text-xs leading-relaxed text-ink-600">
-        <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-        <p>
-          A beneficiary can have at most one split rule. Account numbers are encrypted at rest and only
-          the last four digits are shown back to you.
-        </p>
-      </div>
-    </div>
+      <Field
+        label="Payment Narration / Reference Note (optional)"
+        htmlFor="beneficiary-narration"
+        hint="What the recipient sees on their statement. Up to 100 characters."
+      >
+        <Input
+          id="beneficiary-narration"
+          className="h-[52px]"
+          value={narration}
+          onChange={(event) => setNarration(event.target.value)}
+          maxLength={100}
+          placeholder="e.g payment for rent"
+        />
+      </Field>
+    </DestinationFormShell>
   );
 }

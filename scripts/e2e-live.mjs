@@ -29,10 +29,12 @@ const BASE = (process.env.E2E_BASE_URL ?? 'https://paysplit-sigma-ebon.vercel.ap
 );
 const HEADLESS = process.env.E2E_HEADLESS === '1';
 const CHROME = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// Live admin credentials. Do not fall back to ADMIN_SEED_PASSWORD from .env: that is
+// the local seeding password and may differ from the password seeded on production.
 const ADMIN_EMAIL =
-  process.env.ADMIN_EMAIL ?? process.env.ADMIN_SEED_EMAIL ?? 'admin@paysplit.test';
+  process.env.E2E_ADMIN_EMAIL ?? process.env.ADMIN_EMAIL ?? 'admin@paysplit.test';
 const ADMIN_PASSWORD =
-  process.env.ADMIN_PASSWORD ?? process.env.ADMIN_SEED_PASSWORD ?? 'Admin-Password-2026!';
+  process.env.E2E_ADMIN_PASSWORD ?? process.env.ADMIN_PASSWORD ?? 'Admin-Password-2026!';
 
 const RUN_ID = Date.now().toString(36);
 const EMAIL = `e2e+${RUN_ID}@paysplit.test`;
@@ -187,7 +189,7 @@ try {
   // ------------------------------------------------------------------ signup
   await step('sign up a new customer', async () => {
     await page.goto(`${BASE}/signup`, { waitUntil: 'domcontentloaded' });
-    await page.fill('#firstName', 'E2E');
+    await page.fill('#firstName', 'Eve');
     await page.fill('#lastName', 'Tester');
     await page.fill('#email', EMAIL);
     await page.fill('#password', PASSWORD);
@@ -371,7 +373,9 @@ try {
 
   await step('rules list shows all three active rules', async () => {
     await page.goto(`${BASE}/rules`, { waitUntil: 'domcontentloaded' });
-    await waitText(page, 'Split Rules');
+    // "Split Rules" also appears in the nav, so wait for the loaded rule cards instead.
+    await waitText(page, 'E2E Ten Percent', 20000);
+    await waitText(page, '3 active rules', 20000);
     const body = await page.locator('body').innerText();
     assert.ok(body.includes('E2E Ten Percent'), 'rule 1 listed');
     assert.ok(body.includes('E2E Mother'), 'rule 2 listed');
@@ -410,7 +414,7 @@ try {
     await row.waitFor({ state: 'visible', timeout: 20000 });
     await row.getByRole('link', { name: 'View' }).click();
     await adminPage.waitForURL(/\/admin\/users\/[0-9a-f-]+/, { timeout: 30000 });
-    await waitText(adminPage, 'E2E Tester');
+    await waitText(adminPage, 'Eve Tester');
     await waitText(adminPage, 'Pay-in eligible');
     await snap('13-admin-user-detail', adminPage);
   });
@@ -778,7 +782,7 @@ try {
       index += 1;
     }
     await adminPage.goto(`${BASE}/admin/salary`, { waitUntil: 'domcontentloaded' });
-    await waitText(adminPage, 'E2E Tester', 20000);
+    await waitText(adminPage, 'Eve Tester', 20000);
     await waitText(adminPage, '₦600,000.00');
     await adminPage.goto(`${BASE}/admin/audit`, { waitUntil: 'domcontentloaded' });
     await waitText(adminPage, 'admin.payin.confirmed', 20000);

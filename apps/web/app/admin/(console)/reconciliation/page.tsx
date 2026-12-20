@@ -15,13 +15,15 @@ import {
   ErrorState,
   PageSkeleton,
   StatusBadge,
+  cn,
 } from '@/components/ui';
+import { AdminMetric, AdminPageHeader, AdminPanel, AdminTable } from '@/components/admin-shell';
 import {
-  AdminMetric,
-  AdminPageHeader,
-  AdminPanel,
-  AdminTable,
-} from '@/components/admin-shell';
+  adminTdClass,
+  adminThClass,
+  adminTrClass,
+  formatDateTime,
+} from '@/components/admin/admin-ui';
 
 export default function AdminReconciliationPage() {
   const reconciliation = useAdminReconciliation();
@@ -74,7 +76,6 @@ export default function AdminReconciliationPage() {
       <AdminPageHeader
         breadcrumb={[{ label: 'Reconciliation' }]}
         title="Reconciliation"
-        description="Provider wallet balances versus ledger-backed holdings, plus stale transfers and missed executions."
         actions={
           <Button onClick={run} loading={running} icon={<RefreshCw className="h-4 w-4" aria-hidden />}>
             Run reconciliation
@@ -82,35 +83,19 @@ export default function AdminReconciliationPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <AdminMetric
           label="Runs on record"
           value={runs.length}
-          hint={runs[0] ? `Last run ${new Date(runs[0].startedAt).toLocaleString('en-GB')}` : 'Never run'}
-          icon={<RefreshCw className="h-4 w-4" />}
+          hint={runs[0] ? `Last run ${formatDateTime(runs[0].startedAt)}` : 'Never run'}
         />
-        <AdminMetric
-          label="Open findings"
-          value={open.length}
-          hint="Awaiting review"
-          icon={<ShieldAlert className="h-4 w-4" />}
-        />
-        <AdminMetric
-          label="Critical findings"
-          value={critical}
-          hint="Require investigation"
-          icon={<ShieldAlert className="h-4 w-4" />}
-        />
-        <AdminMetric
-          label="Resolved findings"
-          value={resolved}
-          hint="Marked resolved"
-          icon={<CheckCircle2 className="h-4 w-4" />}
-        />
+        <AdminMetric label="Open findings" value={open.length} hint="Awaiting review" />
+        <AdminMetric label="Critical findings" value={critical} hint="Require investigation" />
+        <AdminMetric label="Resolved findings" value={resolved} hint="Marked resolved" />
       </div>
 
       <AdminPanel
-        className="mt-6"
+        className="mt-5"
         title="Mismatches and findings"
         description="A finding is only created once per unresolved kind and user."
       >
@@ -153,17 +138,23 @@ export default function AdminReconciliationPage() {
                       >
                         {finding.severity}
                       </Badge>
-                      {finding.resolvedAt ? <StatusBadge status="success" /> : <Badge tone="pending">Open</Badge>}
+                      {finding.resolvedAt ? (
+                        <StatusBadge status="success" />
+                      ) : (
+                        <Badge tone="pending">Open</Badge>
+                      )}
                     </div>
                     <p className="mt-1 text-sm text-ink-700">{finding.message}</p>
                     <p className="mt-1 text-[11px] text-ink-600">
-                      {new Date(finding.createdAt).toLocaleString('en-GB')}
+                      {formatDateTime(finding.createdAt)}
                       {finding.userId ? ` · user ${finding.userId}` : ''}
                     </p>
                     {finding.details ? (
                       <details className="mt-1.5">
-                        <summary className="cursor-pointer text-[11px] font-medium text-ink-600">Details</summary>
-                        <pre className="mt-1 max-h-32 overflow-auto rounded-lg bg-mist-50 p-2 text-[10px] text-ink-700">
+                        <summary className="cursor-pointer text-[11px] font-medium text-ink-600">
+                          Details
+                        </summary>
+                        <pre className="mt-1 max-h-32 overflow-auto rounded-lg bg-mist-100 p-2 text-[10px] text-ink-700">
                           {JSON.stringify(finding.details, null, 2)}
                         </pre>
                       </details>
@@ -186,32 +177,36 @@ export default function AdminReconciliationPage() {
         )}
       </AdminPanel>
 
-      <AdminPanel className="mt-6" title="Reconciliation runs" bodyClassName="p-0">
+      <AdminPanel className="mt-5" title="Reconciliation runs" bodyClassName="p-0">
         {runs.length === 0 ? (
           <div className="p-5">
-            <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No reconciliation runs yet.</p>
+            <p className="rounded-xl bg-mist-100 p-4 text-sm text-ink-600">
+              No reconciliation runs yet.
+            </p>
           </div>
         ) : (
-          <AdminTable minWidth={640}>
-            <thead className="bg-mist-50 text-[11px] uppercase tracking-wide text-ink-600">
+          <AdminTable minWidth={640} caption="Reconciliation runs">
+            <thead>
               <tr>
-                <th className="px-5 py-3 font-medium">Started</th>
-                <th className="px-5 py-3 font-medium">Completed</th>
-                <th className="px-5 py-3 text-right font-medium">Accounts checked</th>
-                <th className="px-5 py-3 text-right font-medium">Findings</th>
+                <th className={adminThClass}>Started</th>
+                <th className={adminThClass}>Completed</th>
+                <th className={cn(adminThClass, 'text-right')}>Accounts checked</th>
+                <th className={cn(adminThClass, 'text-right')}>Findings</th>
               </tr>
             </thead>
             <tbody>
               {runs.map((item) => (
-                <tr key={item.id} className="border-t border-line">
-                  <td className="px-5 py-3 text-xs text-ink-700">
-                    {new Date(item.startedAt).toLocaleString('en-GB')}
+                <tr key={item.id} className={adminTrClass}>
+                  <td className={cn(adminTdClass, 'text-xs text-ink-700')}>
+                    {formatDateTime(item.startedAt)}
                   </td>
-                  <td className="px-5 py-3 text-xs text-ink-700">
-                    {item.completedAt ? new Date(item.completedAt).toLocaleString('en-GB') : 'Running'}
+                  <td className={cn(adminTdClass, 'text-xs text-ink-700')}>
+                    {item.completedAt ? formatDateTime(item.completedAt) : 'Running'}
                   </td>
-                  <td className="px-5 py-3 text-right tabular-nums">{item.checkedAccounts}</td>
-                  <td className="px-5 py-3 text-right tabular-nums">{item.findings}</td>
+                  <td className={cn(adminTdClass, 'text-right tabular-nums')}>
+                    {item.checkedAccounts}
+                  </td>
+                  <td className={cn(adminTdClass, 'text-right tabular-nums')}>{item.findings}</td>
                 </tr>
               ))}
             </tbody>
@@ -228,7 +223,11 @@ export default function AdminReconciliationPage() {
         description="Marking a finding resolved records your decision. The finding and audit history are never deleted."
         footer={
           <>
-            <Button variant="secondary" onClick={() => setConfirming(null)} disabled={Boolean(resolving)}>
+            <Button
+              variant="secondary"
+              onClick={() => setConfirming(null)}
+              disabled={Boolean(resolving)}
+            >
               Cancel
             </Button>
             <Button
@@ -242,8 +241,10 @@ export default function AdminReconciliationPage() {
         }
       >
         {confirming ? (
-          <div className="rounded-xl border border-line bg-mist-50 p-4 text-sm">
-            <p className="font-semibold capitalize text-ink-950">{confirming.kind.replaceAll('_', ' ')}</p>
+          <div className="rounded-xl border border-line bg-mist-100 p-4 text-sm">
+            <p className="font-semibold capitalize text-ink-950">
+              {confirming.kind.replaceAll('_', ' ')}
+            </p>
             <p className="mt-1 text-ink-700">{confirming.message}</p>
             <p className="mt-2 text-xs text-ink-600">
               Severity: {confirming.severity}

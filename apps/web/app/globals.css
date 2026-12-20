@@ -102,6 +102,27 @@
   border-radius: 999px;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mobile App Design surfaces: #F7F7F7 canvas, white 16px cards, glass pills. */
+.bg-mobile-canvas {
+  background-color: #f7f7f7;
+}
+.mobile-card {
+  @apply rounded-2xl border border-[#e4e4e4]/60 bg-white;
+}
+.glass-pill {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
 @keyframes pop-in {
   from {
     opacity: 0;

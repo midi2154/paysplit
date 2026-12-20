@@ -3,14 +3,25 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Loader2, MailCheck, XCircle } from 'lucide-react';
+import { Loader2, MailCheck, XCircle } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage } from '@/lib/api';
-import { Button, ButtonLink, Field, Input } from '@/components/ui';
+import { Input } from '@/components/ui';
 import { useToast } from '@/components/toast';
+import { cn } from '@/lib/cn';
+import {
+  AuthAlert,
+  AuthField,
+  AuthMobileHeader,
+  AuthSubmitButton,
+  AuthSuccessHero,
+  authInputClass,
+  authLinkClass,
+  authPrimaryButtonClass,
+  authSecondaryButtonClass,
+} from '@/components/auth/auth-ui';
 
-const textLink =
-  'rounded-sm font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
+const RESEND_COOLDOWN_SECONDS = 60;
 
 function VerifyEmailInner() {
   const searchParams = useSearchParams();
@@ -23,6 +34,16 @@ function VerifyEmailInner() {
   const [message, setMessage] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [resent, setResent] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((value) => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
 
   useEffect(() => {
     if (!token) return;
@@ -52,9 +73,11 @@ function VerifyEmailInner() {
   if (state === 'verifying') {
     return (
       <div className="py-10 text-center" role="status">
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-600" aria-hidden />
-        <h1 className="mt-4 text-[24px] font-semibold tracking-[-0.02em]">Verifying your email…</h1>
-        <p className="mt-2 text-sm text-ink-600">One moment while we confirm your link.</p>
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-700" aria-hidden />
+        <h1 className="mt-4 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          Verifying your email…
+        </h1>
+        <p className="mt-2 text-sm text-[#475467]">One moment while we confirm your link.</p>
       </div>
     );
   }
@@ -62,21 +85,21 @@ function VerifyEmailInner() {
   if (state === 'success') {
     return (
       <div className="text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-          <CheckCircle2 className="h-7 w-7" aria-hidden />
-        </div>
-        <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em]">Email verified</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
+        <AuthSuccessHero />
+        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-[#101828] lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          Email verified
+        </h1>
+        <p className="mx-auto mt-2 max-w-[330px] text-[14px] leading-5 text-[#475467] lg:max-w-[420px] lg:text-[15px]">
           Your account is active. Next: add your country and phone number, then complete identity
           verification to unlock salary splitting.
         </p>
-        <div className="mt-6 flex flex-col gap-2">
-          <ButtonLink href="/onboarding" size="lg" className="w-full">
+        <div className="mt-6 flex flex-col gap-3 lg:flex-row">
+          <Link href="/onboarding" className={cn(authPrimaryButtonClass, 'lg:flex-1')}>
             Continue onboarding
-          </ButtonLink>
-          <ButtonLink href="/dashboard" variant="secondary" size="lg" className="w-full">
+          </Link>
+          <Link href="/dashboard" className={cn(authSecondaryButtonClass, 'lg:flex-1')}>
             Go to dashboard
-          </ButtonLink>
+          </Link>
         </div>
       </div>
     );
@@ -88,76 +111,99 @@ function VerifyEmailInner() {
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-red-50 text-danger">
           <XCircle className="h-7 w-7" aria-hidden />
         </div>
-        <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em]">
+        <h1 className="mt-5 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
           That link did not work
         </h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
+        <p className="mx-auto mt-2 max-w-[330px] text-[14px] leading-5 text-[#475467] lg:max-w-[420px] lg:text-[15px]">
           {message ?? 'The verification link is invalid or has expired.'} Request a fresh one below.
         </p>
-        <ButtonLink href="/verify-email" variant="secondary" size="lg" className="mt-6">
-          Request a new link
-        </ButtonLink>
+        <div className="mt-6">
+          <Link
+            href="/verify-email"
+            className={cn(authPrimaryButtonClass, 'mx-auto max-w-[360px]')}
+          >
+            Request a new link
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div>
-      <div className="text-center">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">
-          Verify your email
+    <>
+      <AuthMobileHeader backHref="/login" />
+
+      <div className="text-center lg:mb-5">
+        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          <span className="lg:hidden">Check Your Email</span>
+          <span className="hidden lg:inline">Verify your email</span>
         </h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
+        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
           Enter the email you signed up with and we will send a new verification link. Links expire
           after 24 hours.
         </p>
       </div>
 
       <form
-        className="mt-7 space-y-4"
+        className="mt-8 lg:mt-0"
+        noValidate
         onSubmit={async (event) => {
           event.preventDefault();
+          setMessage(null);
+          setResending(true);
           try {
             await api.auth.resendVerification(email);
             setResent(true);
+            setCooldown(RESEND_COOLDOWN_SECONDS);
           } catch (error) {
             setMessage(errorMessage(error));
+          } finally {
+            setResending(false);
           }
         }}
       >
         {message ? (
-          <div
-            className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger"
-            role="alert"
-          >
-            {message}
+          <div className="mb-4">
+            <AuthAlert>{message}</AuthAlert>
           </div>
         ) : null}
-        <Field label="Email address" htmlFor="verify-email">
+        <AuthField label="Email" htmlFor="verify-email">
           <Input
             id="verify-email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
-            className="h-[56px]"
+            placeholder="Enter your email"
+            className={authInputClass}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
           />
-        </Field>
-        <Button type="submit" size="lg" className="w-full" disabled={resent}>
-          {resent ? 'Request sent — check your inbox' : 'Resend verification link'}
-        </Button>
+        </AuthField>
+
+        <div className="mt-6 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
+          <AuthSubmitButton loading={resending} disabled={cooldown > 0}>
+            {cooldown > 0
+              ? `Request sent — resend in ${cooldown}s`
+              : resent
+                ? 'Request sent — check your inbox'
+                : 'Resend verification link'}
+          </AuthSubmitButton>
+          {resent ? (
+            <p role="status" className="mt-3 text-center text-sm leading-5 text-[#475467]">
+              If that address needs verification, a new link is on its way.
+            </p>
+          ) : null}
+        </div>
       </form>
 
-      <p className="mt-6 flex items-center justify-center gap-1 text-center text-sm text-ink-600">
-        <MailCheck className="h-4 w-4 text-brand-600" aria-hidden />
+      <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-sm text-[#475467]">
+        <MailCheck className="h-4 w-4 text-brand-700" aria-hidden />
         Already verified?{' '}
-        <Link href="/login" className={textLink}>
+        <Link href="/login" className={authLinkClass}>
           Sign in
         </Link>
       </p>
-    </div>
+    </>
   );
 }
 
@@ -165,7 +211,10 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-20 text-sm text-ink-600" role="status">
+        <div
+          className="flex items-center justify-center py-20 text-sm text-[#475467]"
+          role="status"
+        >
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> Loading…
         </div>
       }

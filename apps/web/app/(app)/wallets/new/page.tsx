@@ -2,21 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ListTree, Save, Wallet as WalletIcon } from 'lucide-react';
 import { CATEGORY_LABELS, WALLET_CATEGORIES, parseAmountToMinor } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/toast';
-import {
-  Button,
-  ButtonLink,
-  Field,
-  Input,
-  MoneyInput,
-  Select,
-  Textarea,
-} from '@/components/ui';
+import { Button, Field, Input, MoneyInput, Select, Textarea } from '@/components/ui';
+import { DestinationFormShell } from '@/components/destinations/form-shell';
+import { accentFor } from '@/components/destinations/wallet-visual';
 
 export default function NewWalletPage() {
   const router = useRouter();
@@ -25,9 +17,12 @@ export default function NewWalletPage() {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('savings');
   const [target, setTarget] = useState('');
+  const [noTarget, setNoTarget] = useState(false);
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState<'save' | 'rule' | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const accent = accentFor(category);
 
   const submit = async (next: 'save' | 'rule') => {
     setError(null);
@@ -36,7 +31,7 @@ export default function NewWalletPage() {
       return;
     }
     let targetMinor: string | undefined;
-    if (target.trim()) {
+    if (!noTarget && target.trim()) {
       try {
         const minor = parseAmountToMinor(target);
         if (minor <= 0n) throw new Error('Target must be positive');
@@ -69,113 +64,122 @@ export default function NewWalletPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[678px]">
-      <Link
-        href="/wallets"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 transition hover:text-ink-950"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Destinations
-      </Link>
-
-      <div className="overflow-hidden rounded-[24px] border border-line bg-white">
-        <div className="border-b border-line px-5 py-5 sm:px-6 sm:py-6">
-          <h1 className="text-2xl font-semibold text-ink-950">Create a wallet</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
-            Wallets are internal PaySplit destinations. A newly created wallet starts at a zero balance.
-          </p>
-        </div>
-
-        <div className="px-5 py-5 sm:px-6 sm:py-6">
-          {error ? (
-            <div
-              className="mb-5 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
-              role="alert"
-            >
-              {error}
-            </div>
-          ) : null}
-
-          <div className="space-y-5">
-            <Field
-              label="Wallet name"
-              htmlFor="wallet-name"
-              hint="Something recognisable, like “Emergency fund” or “December rent”."
-            >
-              <Input
-                id="wallet-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Emergency fund"
-                maxLength={80}
-              />
-            </Field>
-            <Field label="Category" htmlFor="wallet-category">
-              <Select
-                id="wallet-category"
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-              >
-                {WALLET_CATEGORIES.map((value) => (
-                  <option key={value} value={value}>
-                    {CATEGORY_LABELS[value] ?? value}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field
-              label="Target amount"
-              htmlFor="wallet-target"
-              optional
-              hint="Progress uses the current balance against this target. It does not lock funds or change split execution."
-            >
-              <MoneyInput id="wallet-target" value={target} onChange={setTarget} placeholder="500,000.00" />
-            </Field>
-            <Field
-              label="Description"
-              htmlFor="wallet-description"
-              optional
-              hint="Shown on the wallet and its detail page. Up to 500 characters."
-            >
-              <Textarea
-                id="wallet-description"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="What is this wallet for?"
-                maxLength={500}
-              />
-            </Field>
-          </div>
-        </div>
-
-        <div className="flex flex-col-reverse gap-2 border-t border-line bg-[#f9f9f9] px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
-          <ButtonLink href="/wallets" variant="secondary" className="sm:mr-auto">
-            Cancel
-          </ButtonLink>
+    <DestinationFormShell
+      title="Create New Wallet"
+      subtitle="Wallets are internal PaySplit destinations. Save creates the wallet; Create Rule also opens the split-rule builder."
+      closeHref="/wallets"
+      closeLabel="Close and return to destinations"
+      error={error}
+      footer={
+        <>
           <Button
             variant="secondary"
+            className="flex-1"
             onClick={() => submit('save')}
             loading={saving === 'save'}
-            icon={<Save className="h-4 w-4" />}
           >
-            Save wallet
+            Save
           </Button>
           <Button
+            className="flex-1"
             onClick={() => submit('rule')}
             loading={saving === 'rule'}
-            icon={<ListTree className="h-4 w-4" />}
           >
-            Save and create split rule
+            Create Rule
           </Button>
+        </>
+      }
+    >
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Field label="Wallet Name *" htmlFor="wallet-name">
+          <Input
+            id="wallet-name"
+            className="h-[52px]"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="e.g Children school fees"
+            maxLength={80}
+          />
+        </Field>
+        <Field label="Select Category" htmlFor="wallet-category">
+          <Select
+            id="wallet-category"
+            className="h-[52px]"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            {WALLET_CATEGORIES.map((value) => (
+              <option key={value} value={value}>
+                {CATEGORY_LABELS[value] ?? value}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <Field
+            label="Budget Target Amount (₦)"
+            htmlFor="wallet-target"
+            hint="Progress uses the current balance against this target. It does not lock funds or change split execution."
+          >
+            <MoneyInput
+              id="wallet-target"
+              value={target}
+              onChange={setTarget}
+              placeholder="e.g ₦1,500,000"
+              disabled={noTarget}
+            />
+          </Field>
+          <label
+            htmlFor="wallet-no-target"
+            className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-ink-800"
+          >
+            <input
+              id="wallet-no-target"
+              type="checkbox"
+              checked={noTarget}
+              onChange={(event) => {
+                setNoTarget(event.target.checked);
+                if (event.target.checked) setTarget('');
+              }}
+              className="h-4 w-4 rounded border-line text-brand-700 focus:ring-brand-700"
+            />
+            No Targeted Amount
+          </label>
+        </div>
+
+        <div>
+          <span className="field-label">Accent Colour</span>
+          <div className="field-input flex h-[52px] items-center gap-2.5 bg-[#f9f9f9]">
+            <span
+              aria-hidden
+              className="h-6 w-6 shrink-0 rounded-full border border-black/5"
+              style={{ backgroundColor: accent.tile }}
+            />
+            <span className="text-[15px] text-ink-950">{accent.label}</span>
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-600">
+            Set automatically from the selected category.
+          </p>
         </div>
       </div>
 
-      <div className="mt-4 flex items-start gap-2.5 rounded-[20px] border border-line bg-white p-4 text-xs leading-relaxed text-ink-600">
-        <WalletIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-        <p>
-          A wallet can have at most one split rule. If you already have a rule for a destination, open it
-          from the wallet detail page to reconfigure it instead.
-        </p>
-      </div>
-    </div>
+      <Field
+        label="Description"
+        htmlFor="wallet-description"
+        optional
+        hint="Shown on the wallet and its detail page. Up to 500 characters."
+      >
+        <Textarea
+          id="wallet-description"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder="What is this wallet for?"
+          maxLength={500}
+        />
+      </Field>
+    </DestinationFormShell>
   );
 }

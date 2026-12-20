@@ -2,12 +2,19 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
-import { Button, Field, Input } from '@/components/ui';
-
-const backLink =
-  'inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
+import { Input } from '@/components/ui';
+import { cn } from '@/lib/cn';
+import {
+  AuthAlert,
+  AuthField,
+  AuthMobileHeader,
+  AuthSubmitButton,
+  authInputClass,
+  authLinkClass,
+  authPrimaryButtonClass,
+} from '@/components/auth/auth-ui';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -17,35 +24,50 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <div className="text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-          <MailCheck className="h-7 w-7" aria-hidden />
+      <>
+        <AuthMobileHeader backHref="/login" />
+        <div className="text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-700">
+            <MailCheck className="h-7 w-7" aria-hidden />
+          </div>
+          <h1 className="mt-5 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+            Check your inbox
+          </h1>
+          <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-5 text-[#475467] lg:max-w-[380px] lg:text-[15px]">
+            If an account exists for{' '}
+            <strong className="font-semibold text-ink-950">{email}</strong>, a password reset link
+            is on its way. It expires in one hour and can be used once.
+          </p>
+          <div className="mt-7">
+            <Link href="/login" className={cn(authPrimaryButtonClass, 'mx-auto max-w-[360px]')}>
+              Back to sign in
+            </Link>
+          </div>
         </div>
-        <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em]">Check your inbox</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          If an account exists for <strong className="font-semibold text-ink-900">{email}</strong>,
-          a password reset link is on its way. It expires in one hour and can be used once.
-        </p>
-        <Link href="/login" className={`mt-6 ${backLink}`}>
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to sign in
-        </Link>
-      </div>
+      </>
     );
   }
 
   return (
-    <div>
-      <div className="text-center">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">
-          Reset your password
+    <>
+      <AuthMobileHeader backHref="/login" />
+
+      <div className="text-center lg:mb-5">
+        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          <span className="lg:hidden">Forgot Password</span>
+          <span className="hidden lg:inline">Reset your password</span>
         </h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          Enter the email you use for PaySplit and we will send a secure reset link.
+        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
+          <span className="lg:hidden">Enter your registered email to reset password</span>
+          <span className="hidden lg:inline">
+            Enter the email you use for PaySplit and we will send a secure reset link.
+          </span>
         </p>
       </div>
 
       <form
-        className="mt-7 space-y-4"
+        className="mt-8 lg:mt-0"
+        noValidate
         onSubmit={async (event) => {
           event.preventDefault();
           setLoading(true);
@@ -61,35 +83,41 @@ export default function ForgotPasswordPage() {
         }}
       >
         {error ? (
-          <div
-            className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger"
-            role="alert"
-          >
-            {error}
+          <div className="mb-4">
+            <AuthAlert>{error}</AuthAlert>
           </div>
         ) : null}
-        <Field label="Email address" htmlFor="forgot-email">
+        <AuthField label="Email" htmlFor="forgot-email">
           <Input
             id="forgot-email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
-            className="h-[56px]"
+            placeholder="Enter your email"
+            className={authInputClass}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
           />
-        </Field>
-        <Button type="submit" size="lg" className="w-full" loading={loading}>
-          Send reset link
-        </Button>
+        </AuthField>
+
+        <div className="mt-6 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
+          <AuthSubmitButton loading={loading}>
+            <span className="lg:hidden">Continue</span>
+            <span className="hidden lg:inline">Send reset link</span>
+          </AuthSubmitButton>
+          <div className="mt-4 hidden justify-center lg:flex">
+            <Link href="/login" className={authLinkClass}>
+              Back to sign in
+            </Link>
+          </div>
+        </div>
       </form>
 
-      <div className="mt-6 flex justify-center">
-        <Link href="/login" className={backLink}>
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to sign in
+      <div className="mt-6 flex justify-center lg:hidden">
+        <Link href="/login" className={authLinkClass}>
+          Back to sign in
         </Link>
       </div>
-    </div>
+    </>
   );
 }

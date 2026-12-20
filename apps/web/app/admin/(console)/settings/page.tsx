@@ -7,8 +7,9 @@ import { KeyRound, LogOut, Save, ShieldCheck } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { useMe } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
-import { Button, Card, ErrorState, Field, Input, PageSkeleton } from '@/components/ui';
-import { AdminPageHeader, AdminPanel } from '@/components/admin-shell';
+import { Button, ErrorState, Field, Input, PageSkeleton } from '@/components/ui';
+import { AdminPageHeader } from '@/components/admin-shell';
+import { AdminAvatar } from '@/components/admin/admin-ui';
 
 export default function AdminSettingsPage() {
   const me = useMe();
@@ -35,7 +36,7 @@ export default function AdminSettingsPage() {
   if (me.isError || !me.data) return <ErrorState onRetry={() => me.refetch()} />;
 
   const user = me.data.user;
-  const initials = `${user.firstName.slice(0, 1)}${user.lastName.slice(0, 1)}`.toUpperCase();
+  const fullName = `${user.firstName} ${user.lastName}`.trim();
 
   const signOut = async () => {
     await api.auth.logout().catch(() => undefined);
@@ -87,155 +88,178 @@ export default function AdminSettingsPage() {
 
   return (
     <div>
-      <AdminPageHeader
-        breadcrumb={[{ label: 'Settings' }]}
-        title="Settings"
-        description="Update your administrator profile and password. Changes are audit-logged."
-      />
+      <AdminPageHeader breadcrumb={[{ label: 'Setting' }]} title="Setting" />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:items-start">
-        <Card className="overflow-hidden border-brand-150 bg-brand-50/70">
-          <div className="p-5">
-            <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white text-xl font-semibold text-brand-700 shadow-card">
-              {initials}
-            </span>
-            <h2 className="mt-4 text-xl font-semibold text-ink-950">
-              {user.firstName} {user.lastName}
-            </h2>
-            <p className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink-600">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand-500" aria-hidden /> Administrator
-            </p>
-
-            <dl className="mt-5 space-y-3 border-t border-brand-150 pt-4 text-sm">
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-ink-600">Account ID</dt>
-                <dd className="break-all text-right font-medium text-ink-950">{user.email}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-600">Created</dt>
-                <dd className="font-medium tabular-nums text-ink-950">
-                  {new Date(user.createdAt).toLocaleDateString('en-GB')}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-ink-600">Role</dt>
-                <dd className="font-medium capitalize text-ink-950">{user.role}</dd>
-              </div>
-            </dl>
-
-            <Button
-              variant="secondary"
-              className="mt-5 w-full border-brand-300 bg-white text-brand-700 hover:bg-brand-50"
-              onClick={signOut}
-              icon={<LogOut className="h-4 w-4" aria-hidden />}
-            >
-              Sign out
-            </Button>
+      <div className="grid gap-4 lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start">
+        <section className="rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
+          <div className="flex items-center gap-4">
+            <AdminAvatar name={fullName} size="lg" />
+            <div className="min-w-0">
+              <h2 className="truncate text-[26px] font-medium leading-8 tracking-[-0.01em] text-ink-950 sm:text-[30px]">
+                {fullName}
+              </h2>
+              <p className="mt-1 text-sm text-ink-600">Administrator</p>
+            </div>
           </div>
-        </Card>
 
-        <div className="space-y-6">
-          <AdminPanel title="Personal details">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="First name" htmlFor="admin-first-name">
-                <Input
-                  id="admin-first-name"
-                  value={firstName}
-                  onChange={(event) => setFirstName(event.target.value)}
-                />
-              </Field>
-              <Field label="Last name" htmlFor="admin-last-name">
-                <Input
-                  id="admin-last-name"
-                  value={lastName}
-                  onChange={(event) => setLastName(event.target.value)}
-                />
-              </Field>
-              <Field
-                label="Email address"
-                htmlFor="admin-email-readonly"
-                hint="Admin email is fixed for this assessment build."
-              >
-                <Input id="admin-email-readonly" value={user.email} disabled />
-              </Field>
-              <Field label="Phone number" htmlFor="admin-phone">
-                <Input
-                  id="admin-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                />
-              </Field>
+          <dl className="mt-5 space-y-3 border-t border-brand-500/10 pt-5 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <dt className="text-ink-600">Account ID:</dt>
+              <dd className="break-all text-right font-medium text-ink-950">{user.email}</dd>
             </div>
-            <div className="mt-4 flex justify-end">
-              <Button
-                onClick={saveProfile}
-                loading={savingProfile}
-                icon={<Save className="h-4 w-4" aria-hidden />}
-              >
-                Save profile
-              </Button>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ink-600">Created:</dt>
+              <dd className="font-medium tabular-nums text-ink-950">
+                {new Date(user.createdAt).toLocaleDateString('en-CA')}
+              </dd>
             </div>
-          </AdminPanel>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ink-600">Role:</dt>
+              <dd className="font-medium capitalize text-ink-950">{user.role}</dd>
+            </div>
+          </dl>
 
-          <AdminPanel
-            title="Security"
-            description="Password changes sign you out of every session."
+          <button
+            type="button"
+            onClick={signOut}
+            className="mt-5 inline-flex h-[60px] w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-brand-500 bg-white text-base font-medium text-brand-700 transition hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2"
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Field label="Current password" htmlFor="admin-current-password">
+            <LogOut className="h-4 w-4" aria-hidden />
+            Sign Out
+          </button>
+        </section>
+
+        <div className="space-y-5 rounded-[24px] border border-line bg-[#F9F9F9] p-4">
+          <section>
+            <h2 className="px-2 text-[18px] font-normal leading-[22px] text-ink-950">
+              Personal details
+            </h2>
+            <div className="mt-2 rounded-[20px] border border-line bg-white p-5">
+              <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+                <Field label="First name" htmlFor="admin-first-name">
                   <Input
-                    id="admin-current-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
+                    id="admin-first-name"
+                    className="h-[56px]"
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(event) => setFirstName(event.target.value)}
+                  />
+                </Field>
+                <Field label="Last name" htmlFor="admin-last-name">
+                  <Input
+                    id="admin-last-name"
+                    className="h-[56px]"
+                    autoComplete="family-name"
+                    value={lastName}
+                    onChange={(event) => setLastName(event.target.value)}
+                  />
+                </Field>
+                <Field
+                  label="Email address"
+                  htmlFor="admin-email-readonly"
+                  hint="Admin email is fixed for this assessment build."
+                >
+                  <Input
+                    id="admin-email-readonly"
+                    className="h-[56px]"
+                    value={user.email}
+                    disabled
+                  />
+                </Field>
+                <Field label="Phone Number" htmlFor="admin-phone">
+                  <Input
+                    id="admin-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    className="h-[56px]"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
                   />
                 </Field>
               </div>
-              <Field label="New password" htmlFor="admin-new-password">
-                <Input
-                  id="admin-new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                />
-              </Field>
-              <Field label="Confirm new password" htmlFor="admin-confirm-password">
-                <Input
-                  id="admin-confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                />
-              </Field>
+              <div className="mt-5 flex justify-end">
+                <Button
+                  onClick={saveProfile}
+                  loading={savingProfile}
+                  icon={<Save className="h-4 w-4" aria-hidden />}
+                >
+                  Save profile
+                </Button>
+              </div>
             </div>
-            <div className="mt-4 flex justify-end">
-              <Button
-                variant="secondary"
-                onClick={changePassword}
-                loading={savingPassword}
-                icon={<KeyRound className="h-4 w-4" aria-hidden />}
-              >
-                Change password
-              </Button>
-            </div>
-          </AdminPanel>
+          </section>
 
-          <Card className="flex items-start gap-3 p-5 text-xs leading-relaxed text-ink-600">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden />
+          <section>
+            <h2 className="px-2 text-[18px] font-normal leading-[22px] text-ink-950">Security</h2>
+            <div className="mt-2 rounded-[20px] border border-line bg-white p-5">
+              <div>
+                <p className="text-sm font-medium text-ink-950">Password</p>
+                <p className="mt-0.5 text-xs text-ink-600">
+                  Password changes sign you out of every session.
+                </p>
+              </div>
+              <div className="mt-4 grid gap-x-5 gap-y-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <Field label="Current Password" htmlFor="admin-current-password">
+                    <Input
+                      id="admin-current-password"
+                      type="password"
+                      autoComplete="current-password"
+                      placeholder="Enter current password"
+                      className="h-[56px]"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <Field label="New Password" htmlFor="admin-new-password">
+                  <Input
+                    id="admin-new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Enter new password"
+                    className="h-[56px]"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                  />
+                </Field>
+                <Field label="Confirm New Password" htmlFor="admin-confirm-password">
+                  <Input
+                    id="admin-confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Re-enter new password"
+                    className="h-[56px]"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                  />
+                </Field>
+              </div>
+              <div className="mt-5">
+                <Button
+                  variant="secondary"
+                  className="!h-11 !rounded-xl !border-brand-500 !bg-white !px-5 !text-brand-700 hover:!bg-brand-50"
+                  onClick={changePassword}
+                  loading={savingPassword}
+                  icon={<KeyRound className="h-4 w-4" aria-hidden />}
+                >
+                  Change password
+                </Button>
+              </div>
+            </div>
+          </section>
+
+          <div className="flex items-start gap-3 rounded-[20px] border border-line bg-white p-5 text-xs leading-relaxed text-ink-600">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden />
             <div>
-              <p className="text-sm font-semibold text-ink-900">Role and access</p>
+              <p className="text-sm font-semibold text-ink-950">Role and access</p>
               <p className="mt-1">
                 Your session has the <strong>admin</strong> role. Admin routes are separate from the
                 customer app and every sensitive action is recorded in the audit log. Never share
                 admin credentials in the demo video.
               </p>
             </div>
-          </Card>
+          </div>
         </div>
       </div>
     </div>

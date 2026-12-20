@@ -1,25 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Bell,
-  BellRing,
-  CalendarDays,
-  CheckCheck,
-  ChevronRight,
-  Clock3,
-  Landmark,
-  ShieldAlert,
-  Split,
-  Wallet,
-} from 'lucide-react';
+import { Bell, CheckCheck } from 'lucide-react';
+import type { Notification } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useNotifications } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
+import { MobileBackHeader } from '@/components/mobile';
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -27,29 +17,111 @@ import {
   PageSkeleton,
   cn,
 } from '@/components/ui';
+import {
+  NotificationCardMobile,
+  NotificationRowDesktop,
+  groupNotifications,
+} from '@/components/notifications/notification-list';
 
-const icons: Record<string, any> = {
-  verification: ShieldAlert,
-  salary_received: Landmark,
-  split_executed: Split,
-  split_partial: Split,
-  transfer_failed: ShieldAlert,
-  transfer_retrying: ShieldAlert,
-  transfer_receipt: Wallet,
-  upcoming_split: BellRing,
-  monthly_summary: CalendarDays,
-  security: ShieldAlert,
-  wallet_moved: Wallet,
-  admin_payin: Landmark,
-  limit_exceeded: ShieldAlert,
-};
+type Filter = 'all' | 'unread' | 'read';
+
+const filterOptions: Array<{ key: Filter; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'unread', label: 'Unread' },
+  { key: 'read', label: 'Read' },
+];
+
+function FilterTabs({
+  value,
+  onChange,
+  counts,
+  showCounts = false,
+}: {
+  value: Filter;
+  onChange: (filter: Filter) => void;
+  counts: Record<Filter, number>;
+  showCounts?: boolean;
+}) {
+  return (
+    <div
+      className="inline-flex w-fit rounded-xl border border-line bg-[#E4E4E445] p-0.5"
+      role="group"
+      aria-label="Filter notifications"
+    >
+      {filterOptions.map((entry) => {
+        const active = value === entry.key;
+        return (
+          <button
+            key={entry.key}
+            type="button"
+            onClick={() => onChange(entry.key)}
+            aria-pressed={active}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-[10px] px-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
+              active
+                ? 'bg-white text-ink-950 shadow-sm'
+                : 'text-ink-700 hover:text-ink-950',
+            )}
+          >
+            {entry.label}
+            {showCounts ? (
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-0.5 text-[10px] tabular-nums',
+                  active ? 'bg-brand-50 text-brand-700' : 'bg-mist-100 text-ink-600',
+                )}
+              >
+                {counts[entry.key]}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function NotificationsPage() {
   const notifications = useNotifications(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [working, setWorking] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [filter, setFilter] = useState<Filter>('all');
+
+  const items = notifications.data?.items ?? [];
+  const unread = items.filter((item) => !item.readAt).length;
+  const counts: Record<Filter, number> = {
+    all: items.length,
+    unread,
+    read: items.length - unread,
+  };
+
+  const visible = useMemo(() => {
+    if (filter === 'unread') return items.filter((item) => !item.readAt);
+    if (filter === 'read') return items.filter((item) => item.readAt);
+    return items;
+  }, [items, filter]);
+
+  const groups = useMemo(() => groupNotifications(visible), [visible]);
+
+  const markRead = async (id: string) => {
+    try {
+      await api.notifications.read(id);
+      await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (error) {
+      toast({
+        kind: 'error',
+        title: 'Could not update notification',
+        description: errorMessage(error),
+      });
+    }
+  };
+
+  const handleOpen = (notification: Notification) => {
+    if (!notification.readAt) {
+      void markRead(notification.id);
+    }
+  };
 
   const markAll = async () => {
     setWorking(true);
@@ -58,190 +130,147 @@ export default function NotificationsPage() {
       await queryClient.invalidateQueries();
       toast({ kind: 'success', title: 'All notifications marked read' });
     } catch (error) {
-      toast({ kind: 'error', title: 'Could not update notifications', description: errorMessage(error) });
+      toast({
+        kind: 'error',
+        title: 'Could not update notifications',
+        description: errorMessage(error),
+      });
     } finally {
       setWorking(false);
     }
   };
 
-  const items = notifications.data?.items ?? [];
-  const unread = items.filter((item) => !item.readAt).length;
-  const visible = filter === 'unread' ? items.filter((item) => !item.readAt) : items;
-
-  const filters = [
-    { key: 'all' as const, label: 'All', count: items.length },
-    { key: 'unread' as const, label: 'Unread', count: unread },
-  ];
-
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-5">
-        <h1 className="font-display text-[26px] font-semibold leading-tight text-ink-950 sm:text-[30px]">
-          Notifications
-        </h1>
-        <nav aria-label="Breadcrumb" className="mt-1 flex items-center gap-2 text-xs">
-          <Link href="/dashboard" className="font-medium text-brand-700 hover:underline">
-            Dashboard
-          </Link>
-          <span className="text-ink-400" aria-hidden>
-            /
-          </span>
-          <span className="text-ink-600" aria-current="page">
-            Notifications
-          </span>
-        </nav>
+    <div className="-mx-4 bg-[#f7f7f7] px-4 pb-10 lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0">
+      {/* Mobile header + filter tabs (App Design 6579:13919) */}
+      <MobileBackHeader title="Notifications" backHref="/dashboard" />
+      <div className="-mx-4 -mt-4 bg-white px-4 pb-5 pt-2 lg:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <FilterTabs value={filter} onChange={setFilter} counts={counts} />
+          <button
+            type="button"
+            onClick={markAll}
+            disabled={working || unread === 0}
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-brand-700 disabled:text-ink-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          >
+            <CheckCheck className="h-3.5 w-3.5" aria-hidden />
+            Mark all read
+          </button>
+        </div>
       </div>
 
-      {notifications.isLoading ? (
-        <PageSkeleton />
-      ) : notifications.isError ? (
-        <ErrorState onRetry={() => notifications.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={<Bell className="h-6 w-6" />}
-          title="No notifications yet"
-          description="You will be notified about verification results, salary receipts, split outcomes and transfer failures."
-        />
-      ) : (
-        <>
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div
-              className="inline-flex w-fit rounded-xl border border-line bg-white p-1"
-              role="group"
-              aria-label="Filter notifications"
-            >
-              {filters.map((entry) => {
-                const active = filter === entry.key;
-                return (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    onClick={() => setFilter(entry.key)}
-                    aria-pressed={active}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                      active
-                        ? 'bg-brand-500 text-white shadow-sm'
-                        : 'text-ink-600 hover:bg-ink-50 hover:text-ink-950',
-                    )}
-                  >
-                    {entry.label}
-                    <span
-                      className={cn(
-                        'rounded-full px-1.5 py-0.5 text-[10px] tabular-nums',
-                        active ? 'bg-white/20 text-white' : 'bg-mist-100 text-ink-600',
-                      )}
-                    >
-                      {entry.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <Button
-              variant="secondary"
-              onClick={markAll}
-              loading={working}
-              disabled={unread === 0}
-              icon={<CheckCheck className="h-4 w-4" />}
-            >
-              Mark all read
-            </Button>
+      <div className="pt-5 lg:pt-0">
+        <div className="lg:mx-auto lg:max-w-3xl">
+          {/* Desktop header */}
+          <div className="mb-5 hidden lg:block">
+            <h1 className="font-display text-[30px] font-semibold leading-tight text-ink-950">
+              Notifications
+            </h1>
+            <nav aria-label="Breadcrumb" className="mt-1 flex items-center gap-2 text-xs">
+              <Link href="/dashboard" className="font-medium text-brand-700 hover:underline">
+                Dashboard
+              </Link>
+              <span className="text-ink-400" aria-hidden>
+                /
+              </span>
+              <span className="text-ink-600" aria-current="page">
+                Notifications
+              </span>
+            </nav>
           </div>
 
-          {visible.length === 0 ? (
+          {notifications.isLoading ? (
+            <PageSkeleton />
+          ) : notifications.isError ? (
+            <ErrorState onRetry={() => notifications.refetch()} />
+          ) : items.length === 0 ? (
             <EmptyState
-              icon={<CheckCheck className="h-6 w-6" />}
-              title="You're all caught up"
-              description="There are no unread notifications right now."
-              action={
-                <Button variant="secondary" size="sm" onClick={() => setFilter('all')}>
-                  View all notifications
-                </Button>
-              }
+              icon={<Bell className="h-6 w-6" />}
+              title="No notifications yet"
+              description="You will be notified about verification results, salary receipts, split outcomes and transfer failures."
             />
           ) : (
-            <Card className="overflow-hidden">
-              {visible.map((notification) => {
-                const Icon = icons[notification.type] ?? Bell;
-                const unreadItem = !notification.readAt;
-                return (
-                  <article
-                    key={notification.id}
-                    className={cn(
-                      'relative flex flex-col gap-3 border-b border-line p-4 last:border-0 sm:flex-row sm:items-start sm:gap-4 sm:p-5',
-                      unreadItem && 'bg-brand-50/40',
-                    )}
-                  >
-                    {unreadItem ? (
-                      <span
-                        className="absolute inset-y-4 left-0 w-0.5 rounded-r-full bg-brand-500"
-                        aria-hidden
-                      />
-                    ) : null}
-                    <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
-                      <span
-                        className={cn(
-                          'grid h-10 w-10 shrink-0 place-items-center rounded-xl',
-                          unreadItem ? 'bg-brand-50 text-brand-600' : 'bg-mist-100 text-ink-500',
-                        )}
-                      >
-                        <Icon className="h-[18px] w-[18px]" aria-hidden />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-sm font-semibold text-ink-950">{notification.title}</h2>
-                          {unreadItem ? <Badge tone="success">New</Badge> : null}
-                          {unreadItem ? <span className="sr-only">Unread notification</span> : null}
+            <>
+              <div className="mb-4 hidden flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex">
+                <FilterTabs
+                  value={filter}
+                  onChange={setFilter}
+                  counts={counts}
+                  showCounts
+                />
+                <Button
+                  variant="secondary"
+                  onClick={markAll}
+                  loading={working}
+                  disabled={unread === 0}
+                  icon={<CheckCheck className="h-4 w-4" />}
+                >
+                  Mark all read
+                </Button>
+              </div>
+
+              {visible.length === 0 ? (
+                <EmptyState
+                  icon={<CheckCheck className="h-6 w-6" />}
+                  title={filter === 'read' ? 'Nothing read yet' : "You're all caught up"}
+                  description={
+                    filter === 'read'
+                      ? 'Notifications you open or mark as read will appear here.'
+                      : 'There are no unread notifications right now.'
+                  }
+                  action={
+                    <Button variant="secondary" size="sm" onClick={() => setFilter('all')}>
+                      View all notifications
+                    </Button>
+                  }
+                />
+              ) : (
+                <>
+                  {/* Mobile grouped cards */}
+                  <div className="space-y-5 lg:hidden">
+                    {groups.map((group) => (
+                      <section key={group.key} aria-label={group.label}>
+                        <h2 className="mb-2.5 text-base font-medium text-[#323232]">
+                          {group.label}
+                        </h2>
+                        <div className="space-y-3">
+                          {group.items.map((notification) => (
+                            <NotificationCardMobile
+                              key={notification.id}
+                              notification={notification}
+                              onMarkRead={(id) => void markRead(id)}
+                              onOpen={handleOpen}
+                            />
+                          ))}
                         </div>
-                        <p className="mt-1 text-sm leading-relaxed text-ink-600">{notification.body}</p>
-                        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-500">
-                          <Clock3 className="h-3.5 w-3.5" aria-hidden />
-                          <time dateTime={notification.createdAt}>
-                            {new Intl.DateTimeFormat('en-GB', {
-                              dateStyle: 'medium',
-                              timeStyle: 'short',
-                              timeZone: 'Africa/Lagos',
-                            }).format(new Date(notification.createdAt))}
-                          </time>
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 pl-[52px] sm:w-auto sm:flex-col sm:items-end sm:justify-start sm:pl-0">
-                      {notification.link ? (
-                        <Link
-                          href={notification.link}
-                          onClick={async () => {
-                            if (!notification.readAt) {
-                              await api.notifications.read(notification.id).catch(() => undefined);
-                              await queryClient.invalidateQueries({ queryKey: ['notifications'] });
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
-                        >
-                          Open <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                        </Link>
-                      ) : null}
-                      {unreadItem ? (
-                        <button
-                          type="button"
-                          className="text-[11px] font-medium text-ink-600 hover:text-ink-950"
-                          onClick={async () => {
-                            await api.notifications.read(notification.id);
-                            await queryClient.invalidateQueries({ queryKey: ['notifications'] });
-                          }}
-                        >
-                          Mark read
-                        </button>
-                      ) : null}
-                    </div>
-                  </article>
-                );
-              })}
-            </Card>
+                      </section>
+                    ))}
+                  </div>
+
+                  {/* Desktop grouped list */}
+                  <div className="hidden space-y-5 lg:block">
+                    {groups.map((group) => (
+                      <section key={group.key} aria-label={group.label}>
+                        <h2 className="mb-2 text-sm font-medium text-ink-600">{group.label}</h2>
+                        <Card className="overflow-hidden">
+                          {group.items.map((notification) => (
+                            <NotificationRowDesktop
+                              key={notification.id}
+                              notification={notification}
+                              onMarkRead={(id) => void markRead(id)}
+                              onOpen={handleOpen}
+                            />
+                          ))}
+                        </Card>
+                      </section>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

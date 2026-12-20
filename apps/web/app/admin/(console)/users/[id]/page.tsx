@@ -1,44 +1,100 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Banknote,
   CheckCircle2,
-  Landmark,
+  ChevronRight,
   PlayCircle,
+  ShieldCheck,
   Users,
   Wallet,
 } from 'lucide-react';
 import {
+  CATEGORY_LABELS,
   formatBps,
-  formatMinor,
   parseAmountToMinor,
+  type AdminUserDetail,
   type SplitExecution,
 } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
 import { useAdminUser } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
 import {
+  Badge,
   Button,
-  Card,
   Dialog,
   ErrorState,
   Field,
-  InfoRow,
   MoneyInput,
   PageSkeleton,
   StatusBadge,
+  cn,
 } from '@/components/ui';
-import { AdminPageHeader, AdminPanel } from '@/components/admin-shell';
+import { AdminPageHeader, AdminTable } from '@/components/admin-shell';
+import {
+  AdminAvatar,
+  AdminSearch,
+  AdminSegmented,
+  AdminTabs,
+  AdminTablePanel,
+  adminTdClass,
+  adminThClass,
+  adminTrClass,
+  formatDateTime,
+  formatMoney,
+  formatShortDate,
+  ordinal,
+} from '@/components/admin/admin-ui';
+
+type TabKey = 'transactions' | 'split' | 'wallets' | 'beneficiary' | 'profile';
+type ActivityKind = 'salary' | 'wallet' | 'beneficiary';
+
+interface ActivityRow {
+  id: string;
+  reference: string;
+  kind: ActivityKind;
+  destination: string;
+  category: string;
+  date: string;
+  status: string;
+  amount: string;
+  direction: 'in' | 'out';
+}
+
+const WALLET_THEMES = [
+  { card: 'bg-[#EAF7EE]', tile: 'bg-[#1E9E3A]' },
+  { card: 'bg-[#FDF0EA]', tile: 'bg-[#F0501E]' },
+  { card: 'bg-[#F3EDFD]', tile: 'bg-[#7B3FE4]' },
+  { card: 'bg-[#EAF6FF]', tile: 'bg-brand-700' },
+];
+
+function ruleAmountLabel(method: string, value: string): string {
+  return method === 'fixed' ? formatMoney(value) : formatBps(Number(value));
+}
+
+function walletProgress(wallet: AdminUserDetail['wallets'][number]) {
+  if (!wallet.targetAmount) return null;
+  try {
+    const target = BigInt(wallet.targetAmount);
+    const balance = BigInt(wallet.balance);
+    if (target <= 0n) return null;
+    const percent = Math.max(0, Math.min(100, Number((balance * 100n) / target)));
+    return { target, balance, percent };
+  } catch {
+    return null;
+  }
+}
 
 export default function AdminUserDetailPage() {
   const params = useParams<{ id: string }>();
   const userQuery = useAdminUser(params.id);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [tab, setTab] = useState<TabKey>('transactions');
   const [payInOpen, setPayInOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -47,6 +103,17 @@ export default function AdminUserDetailPage() {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof api.admin.payInPreview>> | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [result, setResult] = useState<{ execution: SplitExecution | null; reason: string | null } | null>(null);
+
+  const [activityQuery, setActivityQuery] = useState('');
+  const [activityFilter, setActivityFilter] = useState<'all' | 'wallet' | 'beneficiary'>('all');
+  const [ruleQuery, setRuleQuery] = useState('');
+  const [ruleFilter, setRuleFilter] = useState<'all' | 'active' | 'paused'>('all');
+  const [walletQuery, setWalletQuery] = useState('');
+  const [walletFlow, setWalletFlow] = useState<'all' | 'in' | 'out'>('all');
+  const [beneficiaryQuery, setBeneficiaryQuery] = useState('');
+  const [beneficiaryFilter, setBeneficiaryFilter] = useState<'all' | 'active' | 'paused'>('all');
+
+  const autoOpened = useRef(false);
 
   useEffect(() => {
     if (!payInOpen) return;
@@ -59,15 +126,118 @@ export default function AdminUserDetailPage() {
       .catch((err) => setPreviewError(errorMessage(err)));
   }, [payInOpen, params.id]);
 
+  useEffect(() => {
+    if (autoOpened.current) return;
+    if (typeof window === 'undefined') return;
+    const wantsPayIn = new URLSearchParams(window.location.search).get('payin') === '1';
+    if (wantsPayIn && userQuery.data?.eligibleForPayIn) {
+      autoOpened.current = true;
+      setPayInOpen(true);
+    }
+  }, [userQuery.data?.eligibleForPayIn]);
+
+  const activity = useMemo<ActivityRow[]>(() => {
+    const user = userQuery.data;
+    if (!user) return [];
+    const rows: ActivityRow[] = [];
+    for (const payment of user.salaryPayments) {
+      rows.push({
+        id: `pay-${payment.id}`,
+        reference: payment.providerRef,
+        kind: 'salary',
+        destination: payment.source === 'admin_test' ? 'Salary — admin pay-in' : 'Salary — provider credit',
+        category: 'Salary',
+        date: payment.confirmedAt ?? payment.createdAt,
+        status: payment.status === 'confirmed' ? 'success' : payment.status,
+        amount: payment.amount,
+        direction: 'in',
+      });
+    }
+    for (const execution of user.executions) {
+      const reference =
+        user.salaryPayments.find((payment) => payment.id === execution.salaryPaymentId)?.providerRef ??
+        `EXE-${execution.id.slice(0, 8)}`;
+      for (const item of execution.items) {
+        rows.push({
+          id: item.id,
+          reference,
+          kind: item.destinationType,
+          destination: item.destinationName ?? item.ruleName,
+          category: item.destinationCategory
+            ? (CATEGORY_LABELS[item.destinationCategory] ?? item.destinationCategory)
+            : item.destinationType === 'wallet'
+              ? 'Wallet'
+              : 'Beneficiary',
+          date: execution.createdAt,
+          status: item.transactionStatus ?? item.status,
+          amount: item.allocated,
+          direction: 'out',
+        });
+      }
+    }
+    return rows.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [userQuery.data]);
+
+  const filteredActivity = useMemo(() => {
+    const needle = activityQuery.trim().toLowerCase();
+    return activity.filter((row) => {
+      if (activityFilter !== 'all' && row.kind !== activityFilter) return false;
+      if (!needle) return true;
+      return `${row.reference} ${row.destination} ${row.category}`
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [activity, activityQuery, activityFilter]);
+
   if (userQuery.isLoading) return <PageSkeleton />;
   if (userQuery.isError || !userQuery.data) return <ErrorState onRetry={() => userQuery.refetch()} />;
   const user = userQuery.data;
-  const initials = user.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
+
+  const activeWallets = user.wallets.filter((wallet) => !wallet.archivedAt);
+  const walletBalance = activeWallets.reduce((total, wallet) => {
+    try {
+      return total + BigInt(wallet.balance);
+    } catch {
+      return total;
+    }
+  }, 0n);
+  const activeRules = user.rules.filter((rule) => rule.status === 'active').length;
+  const expectedSalaryLabel = user.profile.expectedSalaryDay
+    ? `${ordinal(user.profile.expectedSalaryDay)} of month`
+    : 'Not set';
+
+  const filteredRules = user.rules
+    .filter((rule) => {
+      if (ruleFilter !== 'all' && rule.status !== ruleFilter) return false;
+      const needle = ruleQuery.trim().toLowerCase();
+      if (!needle) return true;
+      return `${rule.name} ${rule.destinationName ?? ''} ${rule.destinationType} ${rule.method}`
+        .toLowerCase()
+        .includes(needle);
+    })
+    .sort((a, b) => a.priority - b.priority);
+
+  const walletActivity = activity.filter((row) => row.kind === 'wallet');
+  const filteredWalletActivity = walletActivity.filter((row) => {
+    if (walletFlow === 'out') return false;
+    const needle = walletQuery.trim().toLowerCase();
+    if (!needle) return true;
+    return `${row.reference} ${row.destination} ${row.category}`.toLowerCase().includes(needle);
+  });
+
+  const filteredBeneficiaries = user.beneficiaries.filter((beneficiary) => {
+    if (beneficiaryFilter === 'active') {
+      if (beneficiary.removedAt || beneficiary.rule?.status !== 'active') return false;
+    }
+    if (beneficiaryFilter === 'paused') {
+      if (beneficiary.removedAt || beneficiary.rule?.status !== 'paused') return false;
+    }
+    const needle = beneficiaryQuery.trim().toLowerCase();
+    if (!needle) return true;
+    return `${beneficiary.name} ${beneficiary.bankName} ${beneficiary.accountNumberMasked} ${beneficiary.category}`
+      .toLowerCase()
+      .includes(needle);
+  });
 
   const submit = async () => {
     setError(null);
@@ -84,14 +254,18 @@ export default function AdminUserDetailPage() {
     }
     setWorking(true);
     try {
-      const outcome = await api.admin.payIn({ userId: user.id, amount: minor.toString(), note: note.trim() || undefined });
+      const outcome = await api.admin.payIn({
+        userId: user.id,
+        amount: minor.toString(),
+        note: note.trim() || undefined,
+      });
       setResult({ execution: outcome.execution, reason: outcome.splitReason });
       await queryClient.invalidateQueries();
       toast({
         kind: outcome.execution?.status === 'failed' ? 'error' : 'success',
         title: 'Pay-in confirmed',
         description: outcome.execution
-          ? `Split ${outcome.execution.status.replaceAll('_', ' ')} — ${formatMinor(outcome.execution.totalAllocated)} allocated.`
+          ? `Split ${outcome.execution.status.replaceAll('_', ' ')} — ${formatMoney(outcome.execution.totalAllocated)} allocated.`
           : 'Salary confirmed. No split execution was created.',
       });
       setAmount('');
@@ -105,251 +279,710 @@ export default function AdminUserDetailPage() {
   return (
     <div>
       <AdminPageHeader
-        breadcrumb={[{ label: 'Users', href: '/admin/users' }, { label: user.name }]}
-        title={user.name}
-        description="Profile, verification, salary account, destinations, rules and execution outcomes."
-        actions={
+        breadcrumb={[{ label: 'Manage Users', href: '/admin/users' }, { label: user.name }]}
+        title="Users"
+      />
+
+      <section className="rounded-[20px] bg-[#F9F9F9] p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <AdminAvatar name={user.name} size="lg" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-[26px] font-medium leading-8 tracking-[-0.01em] text-ink-950 sm:text-[30px]">
+                  {user.name}
+                </h2>
+                {user.kycStatus === 'approved' ? (
+                  <Badge tone="success">Verified</Badge>
+                ) : (
+                  <StatusBadge status={user.kycStatus} />
+                )}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-700 sm:text-base">
+                <span className="break-all text-ink-900">{user.email}</span>
+                <span>Country: {user.profile.country ?? '—'}</span>
+                <span>Joined: {new Date(user.createdAt).toLocaleDateString('en-CA')}</span>
+              </div>
+            </div>
+          </div>
           <Button
             onClick={() => setPayInOpen(true)}
             disabled={!user.eligibleForPayIn}
             icon={<PlayCircle className="h-4 w-4" aria-hidden />}
+            className="shrink-0"
           >
             Initiate pay-in
           </Button>
-        }
-      />
-
-      <Card className="mb-6 overflow-hidden border-brand-150 bg-brand-50/70">
-        <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center">
-          <div className="flex min-w-0 items-start gap-4">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white text-lg font-semibold text-brand-700 shadow-card">
-              {initials || <Users className="h-6 w-6" aria-hidden />}
-            </span>
-            <div className="min-w-0">
-              <h2 className="truncate text-xl font-semibold text-ink-950">{user.name}</h2>
-              <p className="truncate text-sm text-ink-600">{user.email}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <StatusBadge status={user.kycStatus} />
-                <StatusBadge status={user.salaryAccountStatus ?? 'not_started'} />
-                <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink-600">
-                  {user.eligibleForPayIn ? 'Pay-in eligible' : 'Pay-in not available'}
-                </span>
-              </div>
-            </div>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <div>
-              <dt className="text-xs text-ink-600">Country</dt>
-              <dd className="mt-0.5 font-medium text-ink-950">{user.profile.country ?? '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-ink-600">Phone</dt>
-              <dd className="mt-0.5 font-medium text-ink-950">{user.profile.phone ?? '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-ink-600">Expected salary day</dt>
-              <dd className="mt-0.5 font-medium text-ink-950">
-                {user.profile.expectedSalaryDay ? String(user.profile.expectedSalaryDay) : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-ink-600">Joined</dt>
-              <dd className="mt-0.5 font-medium text-ink-950">
-                {new Date(user.createdAt).toLocaleDateString('en-GB')}
-              </dd>
-            </div>
-          </dl>
         </div>
-      </Card>
+      </section>
 
       {!user.eligibleForPayIn ? (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden />
           <div>
             <p className="font-semibold">Not eligible for a pay-in</p>
             <p className="mt-0.5">
               Only KYC-approved users with a successfully provisioned salary account can receive an
-              administrative test pay-in. Current KYC: {user.kycStatus.replaceAll('_', ' ')}; salary account:{' '}
-              {user.salaryAccountStatus ?? 'not provisioned'}.
+              administrative test pay-in. Current KYC: {user.kycStatus.replaceAll('_', ' ')}; salary
+              account: {user.salaryAccountStatus ?? 'not provisioned'}.
             </p>
           </div>
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-6">
-          <AdminPanel
-            title="Salary account"
-            description="Sensitive details are masked for admin views."
-            action={<StatusBadge status={user.salaryAccountStatus ?? 'not_started'} />}
-          >
-            {user.salaryAccount ? (
-              <dl>
-                <InfoRow label="Provider" value={<span className="capitalize">{user.salaryAccount.provider}</span>} />
-                <InfoRow label="Bank" value={user.salaryAccount.bankName ?? '—'} />
-                <InfoRow
-                  label="Account"
-                  value={<span className="tabular-nums">{user.salaryAccount.accountNumberMasked ?? '—'}</span>}
-                />
-                <InfoRow label="Account name" value={user.salaryAccount.accountName ?? '—'} />
-                <InfoRow label="Status" value={<StatusBadge status={user.salaryAccount.status} />} />
-                {user.salaryAccount.failureReason ? (
-                  <InfoRow label="Failure reason" value={<span className="text-danger">{user.salaryAccount.failureReason}</span>} />
-                ) : null}
-              </dl>
-            ) : (
-              <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No salary account provisioned.</p>
-            )}
-          </AdminPanel>
-
-          <AdminPanel title="Rules & destinations" description="Only active rules execute; historical records remain after deletion.">
-            <div className="space-y-3">
-              {user.rules.length === 0 ? (
-                <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No rules configured.</p>
-              ) : (
-                user.rules.map((rule) => (
-                  <div
-                    key={rule.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-ink-950">{rule.name}</p>
-                      <p className="text-xs text-ink-600">
-                        {rule.destinationType} · {rule.destinationName} ·{' '}
-                        {rule.method === 'fixed' ? formatMinor(rule.value) : formatBps(Number(rule.value))} · priority{' '}
-                        {rule.priority}
-                      </p>
-                    </div>
-                    <StatusBadge status={rule.status} />
-                  </div>
-                ))
-              )}
-            </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                  <Wallet className="h-3.5 w-3.5" aria-hidden /> Wallets
-                </p>
-                {user.wallets.length === 0 ? (
-                  <p className="mt-2 text-sm text-ink-600">None</p>
-                ) : (
-                  <ul className="mt-2 space-y-1.5 text-sm">
-                    {user.wallets.map((wallet) => (
-                      <li key={wallet.id} className="flex justify-between gap-3">
-                        <span className="text-ink-700">{wallet.name}</span>
-                        <span className="font-medium tabular-nums text-ink-950">{formatMinor(wallet.balance)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div>
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                  <Users className="h-3.5 w-3.5" aria-hidden /> Beneficiaries
-                </p>
-                {user.beneficiaries.length === 0 ? (
-                  <p className="mt-2 text-sm text-ink-600">None</p>
-                ) : (
-                  <ul className="mt-2 space-y-1.5 text-sm">
-                    {user.beneficiaries.map((beneficiary) => (
-                      <li key={beneficiary.id}>
-                        <span className="text-ink-700">{beneficiary.name}</span>
-                        <span className="ml-2 text-xs text-ink-600">{beneficiary.accountNumberMasked}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </AdminPanel>
-
-          <AdminPanel title="Split executions" description="Snapshots of what was requested and what happened.">
-            <div className="space-y-2">
-              {user.executions.length === 0 ? (
-                <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No executions yet.</p>
-              ) : (
-                user.executions.map((execution) => (
-                  <details
-                    key={execution.id}
-                    className="rounded-xl border border-line p-3 open:bg-mist-50/60"
-                  >
-                    <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-ink-950">
-                          {formatMinor(execution.salaryAmount)} · {execution.trigger}
-                        </p>
-                        <p className="text-xs text-ink-600">
-                          {new Date(execution.createdAt).toLocaleString('en-GB')} · remainder{' '}
-                          {formatMinor(execution.remainderAmount)}
-                        </p>
-                      </div>
-                      <StatusBadge status={execution.status} />
-                    </summary>
-                    <div className="mt-3 space-y-1.5 border-t border-line pt-3">
-                      {execution.items.map((item) => (
-                        <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span>
-                            <span className="font-medium text-ink-950">{item.ruleName}</span>
-                            <span className="ml-1.5 text-ink-600">
-                              {item.destinationType} · {item.destinationName} · P{item.priority}
-                            </span>
-                            {item.reason ? (
-                              <span className="mt-0.5 block text-[11px] text-amber-800">{item.reason}</span>
-                            ) : null}
-                          </span>
-                          <span className="flex items-center gap-2">
-                            <span className="tabular-nums text-ink-700">
-                              {formatMinor(item.allocated)} / {formatMinor(item.requested)}
-                            </span>
-                            <StatusBadge status={item.status} />
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                ))
-              )}
-            </div>
-          </AdminPanel>
+      <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[16px] text-ink-950">Active Wallet</p>
+            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
+          </div>
+          <p className="mt-4 flex-1 text-[32px] font-semibold leading-[40px] text-ink-950 tabular-nums">
+            {activeWallets.length}
+          </p>
+          <p className="mt-3 text-sm text-ink-600">
+            Cumulative balance: {formatMoney(walletBalance)}
+          </p>
         </div>
-
-        <div className="space-y-6">
-          <AdminPanel title="Salary payments">
-            <div className="space-y-2">
-              {user.salaryPayments.length === 0 ? (
-                <p className="rounded-xl bg-mist-50 p-4 text-sm text-ink-600">No confirmed salary yet.</p>
-              ) : (
-                user.salaryPayments.map((payment) => (
-                  <div key={payment.id} className="rounded-xl border border-line p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold tabular-nums text-ink-950">{formatMinor(payment.amount)}</p>
-                      <StatusBadge status={payment.status === 'confirmed' ? 'success' : payment.status} />
-                    </div>
-                    <p className="mt-1 text-[11px] text-ink-600">
-                      {payment.source} · {payment.providerRef}
-                    </p>
-                  </div>
-                ))
-              )}
-            </div>
-          </AdminPanel>
-
-          <Card className="p-5 text-xs leading-relaxed text-ink-600">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-900">
-              <Landmark className="h-4 w-4 text-brand-600" aria-hidden /> Pay-in notes
-            </div>
-            <p className="mt-2">
-              Admin pay-ins use the provider&apos;s real credit-wallet salary API against the test balance.
-              The confirmation is synchronous; the split runs immediately with the same engine as the
-              customer flow.
-            </p>
-            <p className="mt-2">
-              Every run records the admin, amount, timestamp, provider reference and split result in the
-              audit log.
-            </p>
-          </Card>
+        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[16px] text-ink-950">Saved Beneficiaries</p>
+            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
+          </div>
+          <p className="mt-4 flex-1 text-[32px] font-semibold leading-[40px] text-ink-950 tabular-nums">
+            {user.beneficiaries.length}
+          </p>
+          <p className="mt-3 text-sm text-ink-600">
+            Across {new Set(user.beneficiaries.map((item) => item.category)).size} categories
+          </p>
+        </div>
+        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[16px] text-ink-950">Active Split Rule</p>
+            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
+          </div>
+          <p className="mt-4 flex-1 text-[32px] font-semibold leading-[40px] text-ink-950 tabular-nums">
+            {activeRules}
+          </p>
+          <p className="mt-3 text-sm text-ink-600">
+            {user.rules.length} rule{user.rules.length === 1 ? '' : 's'} configured
+          </p>
+        </div>
+        <div className="flex min-h-[168px] flex-col rounded-[20px] bg-[linear-gradient(180deg,#EAF6FF_0%,rgba(234,246,255,0)_100%)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[16px] text-ink-950">Expected Salary Date</p>
+            <ChevronRight className="h-[18px] w-[18px] text-ink-950" aria-hidden />
+          </div>
+          <p className="mt-4 flex flex-1 items-center text-[26px] font-semibold leading-8 text-ink-950 sm:text-[32px] sm:leading-[40px]">
+            {expectedSalaryLabel}
+          </p>
         </div>
       </div>
+
+      <div className="mt-5">
+        <AdminTabs
+          label="User detail sections"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'transactions', label: 'Transactions' },
+            { value: 'split', label: 'Split' },
+            { value: 'wallets', label: 'Wallets' },
+            { value: 'beneficiary', label: 'Beneficiary' },
+            { value: 'profile', label: 'Profile & Verification' },
+          ]}
+        />
+      </div>
+
+      <section
+        className="mt-4 rounded-[32px] border border-line bg-white p-4"
+        role="tabpanel"
+        aria-label={tab}
+      >
+        {tab === 'transactions' ? (
+          <AdminTablePanel
+            title="Financial Activity"
+            action={
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <AdminSearch
+                  label="Search financial activity"
+                  placeholder="Search"
+                  value={activityQuery}
+                  onChange={setActivityQuery}
+                />
+                <AdminSegmented
+                  label="Filter activity by destination"
+                  value={activityFilter}
+                  onChange={setActivityFilter}
+                  options={[
+                    { value: 'all', label: 'All' },
+                    { value: 'wallet', label: 'Wallet' },
+                    { value: 'beneficiary', label: 'Beneficiary' },
+                  ]}
+                />
+              </div>
+            }
+            footer={
+              <span>
+                Showing {Math.min(filteredActivity.length, 50)} of {filteredActivity.length} activity
+                {filteredActivity.length === 1 ? '' : ' entries'}
+              </span>
+            }
+          >
+            {filteredActivity.length === 0 ? (
+              <p className="p-5 text-sm text-ink-600">
+                {activity.length === 0
+                  ? 'No financial activity yet.'
+                  : 'No activity matches this search or filter.'}
+              </p>
+            ) : (
+              <AdminTable minWidth={900} caption="Financial activity">
+                <thead>
+                  <tr>
+                    <th className={adminThClass}>Reference</th>
+                    <th className={adminThClass}>Destination</th>
+                    <th className={adminThClass}>Category</th>
+                    <th className={adminThClass}>Date</th>
+                    <th className={adminThClass}>Status</th>
+                    <th className={cn(adminThClass, 'text-right')}>Amount</th>
+                    <th className={cn(adminThClass, 'w-10')}>
+                      <span className="sr-only">Details</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredActivity.slice(0, 50).map((row) => (
+                    <tr key={row.id} className={adminTrClass}>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap font-mono text-xs')}>
+                        {row.reference}
+                      </td>
+                      <td className={adminTdClass}>
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={cn(
+                              'grid h-6 w-6 shrink-0 place-items-center rounded-md',
+                              row.kind === 'salary'
+                                ? 'bg-[#EAF7EE] text-[#1E7A3A]'
+                                : row.kind === 'wallet'
+                                  ? 'bg-brand-50 text-brand-700'
+                                  : 'bg-[#FDF0EA] text-[#B23A12]',
+                            )}
+                            aria-hidden
+                          >
+                            {row.kind === 'salary' ? (
+                              <Banknote className="h-3.5 w-3.5" />
+                            ) : row.kind === 'wallet' ? (
+                              <Wallet className="h-3.5 w-3.5" />
+                            ) : (
+                              <Users className="h-3.5 w-3.5" />
+                            )}
+                          </span>
+                          <span className="font-medium text-ink-950">{row.destination}</span>
+                        </div>
+                      </td>
+                      <td className={adminTdClass}>
+                        <span className="inline-flex rounded-lg border border-line bg-[#F9F9F9] px-2 py-0.5 text-xs text-ink-700">
+                          {row.category}
+                        </span>
+                      </td>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap text-ink-700')}>
+                        {formatDateTime(row.date)}
+                      </td>
+                      <td className={adminTdClass}>
+                        <StatusBadge status={row.status} />
+                      </td>
+                      <td
+                        className={cn(
+                          adminTdClass,
+                          'whitespace-nowrap text-right font-medium',
+                          row.direction === 'in'
+                            ? 'text-[#1E7A3A]'
+                            : row.kind === 'wallet'
+                              ? 'text-brand-700'
+                              : 'text-[#B42318]',
+                        )}
+                      >
+                        {row.direction === 'in' ? '+' : '−'}
+                        {formatMoney(row.amount)}
+                      </td>
+                      <td className={cn(adminTdClass, 'text-right')}>
+                        <ChevronRight className="ml-auto h-4 w-4 text-ink-600" aria-hidden />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AdminTable>
+            )}
+          </AdminTablePanel>
+        ) : null}
+
+        {tab === 'split' ? (
+          <AdminTablePanel
+            title="All Split Rules"
+            action={
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <AdminSearch
+                  label="Search split rules"
+                  placeholder="Search"
+                  value={ruleQuery}
+                  onChange={setRuleQuery}
+                />
+                <AdminSegmented
+                  label="Filter split rules by status"
+                  value={ruleFilter}
+                  onChange={setRuleFilter}
+                  options={[
+                    { value: 'all', label: 'All' },
+                    { value: 'active', label: 'Active' },
+                    { value: 'paused', label: 'Paused' },
+                  ]}
+                />
+              </div>
+            }
+            footer={
+              <span>
+                Showing {filteredRules.length} of {user.rules.length} rule
+                {user.rules.length === 1 ? '' : 's'}
+              </span>
+            }
+          >
+            {filteredRules.length === 0 ? (
+              <p className="p-5 text-sm text-ink-600">
+                {user.rules.length === 0
+                  ? 'No split rules configured.'
+                  : 'No rules match this search or filter.'}
+              </p>
+            ) : (
+              <AdminTable minWidth={860} caption="Split rules">
+                <thead>
+                  <tr>
+                    <th className={adminThClass}>Rule Name</th>
+                    <th className={adminThClass}>Destination</th>
+                    <th className={adminThClass}>Method</th>
+                    <th className={adminThClass}>Date Created</th>
+                    <th className={adminThClass}>Last Allocated</th>
+                    <th className={adminThClass}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRules.map((rule) => (
+                    <tr key={rule.id} className={adminTrClass}>
+                      <td className={adminTdClass}>
+                        <p className="font-medium text-ink-950">{rule.name}</p>
+                        <p className="mt-0.5 text-xs text-ink-600">Priority {rule.priority}</p>
+                      </td>
+                      <td className={adminTdClass}>
+                        {rule.destinationName ?? rule.destinationId}
+                        <span className="ml-1 text-xs text-ink-600">({rule.destinationType})</span>
+                      </td>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap font-medium')}>
+                        {ruleAmountLabel(rule.method, rule.value)}
+                      </td>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap text-ink-700')}>
+                        {formatDateTime(rule.createdAt)}
+                      </td>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap font-medium')}>
+                        {rule.lastExecution ? formatMoney(rule.lastExecution.allocated) : '—'}
+                      </td>
+                      <td className={adminTdClass}>
+                        <StatusBadge status={rule.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AdminTable>
+            )}
+          </AdminTablePanel>
+        ) : null}
+
+        {tab === 'wallets' ? (
+          <div className="space-y-4">
+            {activeWallets.length === 0 ? (
+              <div className="rounded-[24px] border border-line bg-[#F9F9F9] p-5 text-sm text-ink-600">
+                No active wallets for this user.
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {activeWallets.map((wallet, index) => {
+                  const theme = WALLET_THEMES[index % WALLET_THEMES.length]!;
+                  const progress = walletProgress(wallet);
+                  return (
+                    <article
+                      key={wallet.id}
+                      className={cn('rounded-[24px] p-5', theme.card)}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={cn(
+                              'grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-white',
+                              theme.tile,
+                            )}
+                            aria-hidden
+                          >
+                            <Wallet className="h-5 w-5" />
+                          </span>
+                          <div>
+                            <h3 className="text-base font-semibold text-ink-950">{wallet.name}</h3>
+                            <p className="text-xs text-ink-600">
+                              {CATEGORY_LABELS[wallet.category] ?? wallet.category}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="whitespace-nowrap text-xl font-semibold tabular-nums text-ink-950">
+                          {formatMoney(wallet.balance)}
+                        </p>
+                      </div>
+
+                      <div className="mt-5">
+                        <div className="flex items-center justify-between text-xs text-ink-700">
+                          <span>
+                            {progress ? `Target: ${formatMoney(progress.target)}` : 'No target set'}
+                          </span>
+                          {progress ? (
+                            <span className="font-semibold text-ink-950">{progress.percent}%</span>
+                          ) : null}
+                        </div>
+                        {progress ? (
+                          <div
+                            className="relative mt-2 h-3 rounded-full bg-black/[0.07]"
+                            role="progressbar"
+                            aria-label={`${wallet.name} progress toward target`}
+                            aria-valuenow={progress.percent}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                          >
+                            <div
+                              className="h-full rounded-full bg-[repeating-linear-gradient(45deg,#171918_0px,#171918_2px,#3a3b3a_2px,#3a3b3a_4px)]"
+                              style={{ width: `${progress.percent}%` }}
+                            />
+                            <span
+                              aria-hidden
+                              className="absolute top-1/2 h-6 w-6 -translate-y-1/2 rounded-full border-2 border-ink-950 bg-white shadow"
+                              style={{
+                                left: `clamp(0px, calc(${progress.percent}% - 12px), calc(100% - 24px))`,
+                              }}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+
+                      <div className="mt-5 border-t border-black/5 pt-3 text-center text-xs text-ink-600">
+                        Created: {formatShortDate(wallet.createdAt)}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            <AdminTablePanel
+              title="All Wallet Activity"
+              action={
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                  <AdminSearch
+                    label="Search wallet activity"
+                    placeholder="Search"
+                    value={walletQuery}
+                    onChange={setWalletQuery}
+                  />
+                  <AdminSegmented
+                    label="Filter wallet activity by flow"
+                    value={walletFlow}
+                    onChange={setWalletFlow}
+                    options={[
+                      { value: 'all', label: 'All' },
+                      { value: 'in', label: 'Money in' },
+                      { value: 'out', label: 'Money out' },
+                    ]}
+                  />
+                </div>
+              }
+              footer={
+                <span>
+                  Showing {filteredWalletActivity.length} of {walletActivity.length} wallet activit
+                  {walletActivity.length === 1 ? 'y' : 'ies'}
+                </span>
+              }
+            >
+              {filteredWalletActivity.length === 0 ? (
+                <p className="p-5 text-sm text-ink-600">
+                  {walletFlow === 'out'
+                    ? 'No wallet withdrawals recorded for this user.'
+                    : walletActivity.length === 0
+                      ? 'No wallet activity yet.'
+                      : 'No wallet activity matches this search.'}
+                </p>
+              ) : (
+                <AdminTable minWidth={820} caption="Wallet activity">
+                  <thead>
+                    <tr>
+                      <th className={adminThClass}>Reference</th>
+                      <th className={adminThClass}>Destination</th>
+                      <th className={adminThClass}>Category</th>
+                      <th className={adminThClass}>Date</th>
+                      <th className={adminThClass}>Status</th>
+                      <th className={cn(adminThClass, 'text-right')}>Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredWalletActivity.map((row) => (
+                      <tr key={row.id} className={adminTrClass}>
+                        <td className={cn(adminTdClass, 'whitespace-nowrap font-mono text-xs')}>
+                          {row.reference}
+                        </td>
+                        <td className={adminTdClass}>
+                          <span className="font-medium text-ink-950">{row.destination}</span>
+                        </td>
+                        <td className={adminTdClass}>
+                          <span className="inline-flex rounded-lg border border-line bg-[#F9F9F9] px-2 py-0.5 text-xs text-ink-700">
+                            {row.category}
+                          </span>
+                        </td>
+                        <td className={cn(adminTdClass, 'whitespace-nowrap text-ink-700')}>
+                          {formatDateTime(row.date)}
+                        </td>
+                        <td className={adminTdClass}>
+                          <StatusBadge status={row.status} />
+                        </td>
+                        <td
+                          className={cn(
+                            adminTdClass,
+                            'whitespace-nowrap text-right font-medium text-[#1E7A3A]',
+                          )}
+                        >
+                          +{formatMoney(row.amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AdminTable>
+              )}
+            </AdminTablePanel>
+          </div>
+        ) : null}
+
+        {tab === 'beneficiary' ? (
+          <AdminTablePanel
+            title="All Beneficiary"
+            action={
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <AdminSearch
+                  label="Search beneficiaries"
+                  placeholder="Search"
+                  value={beneficiaryQuery}
+                  onChange={setBeneficiaryQuery}
+                />
+                <AdminSegmented
+                  label="Filter beneficiaries by status"
+                  value={beneficiaryFilter}
+                  onChange={setBeneficiaryFilter}
+                  options={[
+                    { value: 'all', label: 'All' },
+                    { value: 'active', label: 'Active' },
+                    { value: 'paused', label: 'Paused' },
+                  ]}
+                />
+              </div>
+            }
+            footer={
+              <span>
+                Showing {filteredBeneficiaries.length} of {user.beneficiaries.length} beneficiar
+                {user.beneficiaries.length === 1 ? 'y' : 'ies'}
+              </span>
+            }
+          >
+            {filteredBeneficiaries.length === 0 ? (
+              <p className="p-5 text-sm text-ink-600">
+                {user.beneficiaries.length === 0
+                  ? 'No beneficiaries saved.'
+                  : 'No beneficiaries match this search or filter.'}
+              </p>
+            ) : (
+              <AdminTable minWidth={820} caption="Beneficiaries">
+                <thead>
+                  <tr>
+                    <th className={adminThClass}>Recipient / Entity</th>
+                    <th className={adminThClass}>Bank Name</th>
+                    <th className={adminThClass}>Account Number</th>
+                    <th className={adminThClass}>Category</th>
+                    <th className={adminThClass}>Rule</th>
+                    <th className={adminThClass}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredBeneficiaries.map((beneficiary) => (
+                    <tr key={beneficiary.id} className={adminTrClass}>
+                      <td className={adminTdClass}>
+                        <p className="font-medium text-ink-950">{beneficiary.name}</p>
+                        <p className="mt-0.5 text-xs text-ink-600">{beneficiary.accountName}</p>
+                      </td>
+                      <td className={adminTdClass}>{beneficiary.bankName}</td>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap tabular-nums')}>
+                        {beneficiary.accountNumberMasked}
+                      </td>
+                      <td className={adminTdClass}>
+                        <span className="inline-flex rounded-lg border border-line bg-[#F9F9F9] px-2 py-0.5 text-xs text-ink-700">
+                          {CATEGORY_LABELS[beneficiary.category] ?? beneficiary.category}
+                        </span>
+                      </td>
+                      <td className={adminTdClass}>
+                        {beneficiary.rule ? (
+                          <span>
+                            <span className="block font-medium text-ink-950">
+                              {beneficiary.rule.name}
+                            </span>
+                            <span className="text-xs text-ink-600">
+                              {ruleAmountLabel(beneficiary.rule.method, beneficiary.rule.value)}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-ink-600">No rule linked</span>
+                        )}
+                      </td>
+                      <td className={adminTdClass}>
+                        {beneficiary.removedAt ? (
+                          <StatusBadge status="deleted" />
+                        ) : beneficiary.rule ? (
+                          <StatusBadge status={beneficiary.rule.status} />
+                        ) : (
+                          <Badge tone="neutral">No rule</Badge>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AdminTable>
+            )}
+          </AdminTablePanel>
+        ) : null}
+
+        {tab === 'profile' ? (
+          <div className="grid gap-4 lg:grid-cols-[420px_minmax(0,1fr)]">
+            <div className="space-y-4">
+              <div className="rounded-[24px] border border-line bg-[#F9F9F9] p-2">
+                <h3 className="px-4 py-2 text-[18px] font-normal text-ink-950">Account Details</h3>
+                <div className="rounded-[20px] border border-line bg-white p-5">
+                  {user.salaryAccount ? (
+                    <dl className="space-y-4">
+                      <div>
+                        <dt className="text-xs text-ink-600">Account Number</dt>
+                        <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink-950">
+                          {user.salaryAccount.accountNumberMasked ?? '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-ink-600">Account Name</dt>
+                        <dd className="mt-1 text-sm font-medium text-ink-950">
+                          {user.salaryAccount.accountName ?? '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-ink-600">Bank Name</dt>
+                        <dd className="mt-1 text-sm font-medium text-ink-950">
+                          {user.salaryAccount.bankName ?? '—'}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+                        <dt className="text-xs text-ink-600">Status</dt>
+                        <dd>
+                          <StatusBadge status={user.salaryAccount.status} />
+                        </dd>
+                      </div>
+                      {user.salaryAccount.failureReason ? (
+                        <div>
+                          <dt className="text-xs text-ink-600">Failure reason</dt>
+                          <dd className="mt-1 text-sm text-danger">
+                            {user.salaryAccount.failureReason}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  ) : (
+                    <p className="text-sm text-ink-600">No salary account provisioned.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-[24px] border border-line bg-[#F9F9F9] p-2">
+                <h3 className="px-4 py-2 text-[18px] font-normal text-ink-950">Other Details</h3>
+                <div className="rounded-[20px] border border-line bg-white p-5">
+                  <dl className="space-y-4 text-sm">
+                    <div>
+                      <dt className="text-xs text-ink-600">Phone Number</dt>
+                      <dd className="mt-1 font-medium text-ink-950">
+                        {user.profile.phone ?? '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-600">Country</dt>
+                      <dd className="mt-1 font-medium text-ink-950">
+                        {user.profile.country ?? '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-600">Expected Salary Date</dt>
+                      <dd className="mt-1 font-medium text-ink-950">
+                        {user.profile.expectedSalaryDay
+                          ? ordinal(user.profile.expectedSalaryDay)
+                          : '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-600">Joined</dt>
+                      <dd className="mt-1 font-medium text-ink-950">
+                        {formatShortDate(user.createdAt)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-600">Salary account provider</dt>
+                      <dd className="mt-1 font-medium capitalize text-ink-950">
+                        {user.salaryAccount?.provider ?? '—'}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-[24px] border border-line bg-[#F9F9F9] p-2">
+              <h3 className="px-4 py-2 text-[18px] font-normal text-ink-950">
+                KYC Verification Checklist
+              </h3>
+              <div className="rounded-[20px] border border-line bg-white p-5">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                    <div>
+                      <p className="text-sm font-medium text-ink-950">Identity verification</p>
+                      <p className="mt-0.5 text-xs text-ink-600">
+                        Current status: {user.kycStatus.replaceAll('_', ' ')}
+                      </p>
+                    </div>
+                    <StatusBadge status={user.kycStatus} />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                    <div>
+                      <p className="text-sm font-medium text-ink-950">Salary account provisioning</p>
+                      <p className="mt-0.5 text-xs text-ink-600">
+                        {user.salaryAccount
+                          ? `${user.salaryAccount.bankName ?? 'Provider account'} · ${user.salaryAccount.accountNumberMasked ?? '—'}`
+                          : 'No salary account on record'}
+                      </p>
+                    </div>
+                    <StatusBadge status={user.salaryAccountStatus ?? 'not_started'} />
+                  </div>
+                  <div className="flex items-start gap-2 rounded-xl bg-[#F9F9F9] p-3 text-xs leading-relaxed text-ink-600">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+                    <span>
+                      Administrators see verification outcomes only. Identity numbers and sensitive
+                      credentials are masked and never exposed in this console.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       <Dialog
         open={payInOpen}
@@ -379,7 +1012,7 @@ export default function AdminUserDetailPage() {
           </div>
         ) : preview ? (
           <div className="space-y-4">
-            <div className="rounded-xl bg-mist-50 p-3 text-sm">
+            <div className="rounded-xl bg-mist-100 p-3 text-sm">
               <p className="font-semibold text-ink-950">{preview.user.name}</p>
               <p className="text-xs text-ink-600">{preview.user.email}</p>
               <p className="mt-1 text-xs text-ink-600">
@@ -389,7 +1022,9 @@ export default function AdminUserDetailPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-600">Active rules</p>
               {preview.rules.length === 0 ? (
-                <p className="mt-2 text-sm text-ink-600">No active rules. Salary will be confirmed with no split.</p>
+                <p className="mt-2 text-sm text-ink-600">
+                  No active rules. Salary will be confirmed with no split.
+                </p>
               ) : (
                 <ul className="mt-2 space-y-1.5 text-sm">
                   {preview.rules.map((rule) => (
@@ -397,8 +1032,8 @@ export default function AdminUserDetailPage() {
                       <span>
                         <span className="font-medium">{rule.name}</span>
                         <span className="ml-2 text-xs text-ink-600">
-                          {rule.method === 'fixed' ? formatMinor(rule.value) : formatBps(Number(rule.value))} · P
-                          {rule.priority}
+                          {rule.method === 'fixed' ? formatMoney(rule.value) : formatBps(Number(rule.value))} ·
+                          P{rule.priority}
                         </span>
                       </span>
                       <span className="text-xs text-ink-600">{rule.destinationName}</span>
@@ -441,14 +1076,16 @@ export default function AdminUserDetailPage() {
                           {item.ruleName} · {item.destinationName}
                         </span>
                         <span className="flex items-center gap-2">
-                          <span className="tabular-nums">{formatMinor(item.allocated)}</span>
+                          <span className="tabular-nums">{formatMoney(item.allocated)}</span>
                           <StatusBadge status={item.status} />
                         </span>
                       </div>
                     ))}
                     <div className="flex justify-between border-t border-brand-200 pt-1.5 text-xs font-semibold">
                       <span>Remaining salary</span>
-                      <span className="tabular-nums">{formatMinor(result.execution.remainderAmount)}</span>
+                      <span className="tabular-nums">
+                        {formatMoney(result.execution.remainderAmount)}
+                      </span>
                     </div>
                   </div>
                 ) : (

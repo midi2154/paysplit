@@ -1,13 +1,28 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Eye, EyeOff, MailCheck, UserPlus } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { registerSchema } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
-import { Button, Field, Input } from '@/components/ui';
+import { Input } from '@/components/ui';
+import { cn } from '@/lib/cn';
+import {
+  AuthAlert,
+  AuthField,
+  AuthMobileHeader,
+  AuthPasswordInput,
+  AuthStepCard,
+  AuthSubmitButton,
+  AuthSuccessHero,
+  AuthSwitchPrompt,
+  authInputClass,
+  authLinkClass,
+  authPrimaryButtonClass,
+  authSecondaryButtonClass,
+} from '@/components/auth/auth-ui';
 
 interface SignupValues {
   firstName: string;
@@ -18,27 +33,38 @@ interface SignupValues {
   acceptTerms: boolean;
 }
 
-const textLink =
-  'rounded-sm font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
-
 function Requirement({ met, children }: { met: boolean; children: string }) {
   return (
     <li
-      className={
-        met ? 'flex items-center gap-1.5 text-brand-700' : 'flex items-center gap-1.5 text-ink-600'
-      }
+      className={cn(
+        'flex items-center gap-1.5',
+        met ? 'text-brand-700' : 'text-[#475467]',
+      )}
     >
-      <CheckCircle2 className={`h-3.5 w-3.5 ${met ? 'opacity-100' : 'opacity-40'}`} aria-hidden />
+      <CheckCircle2 className={cn('h-3.5 w-3.5', met ? 'opacity-100' : 'opacity-40')} aria-hidden />
       {children}
     </li>
   );
 }
 
+const RESEND_COOLDOWN_SECONDS = 60;
+
 export default function SignupPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ email: string; firstName: string } | null>(null);
   const [resent, setResent] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendError, setResendError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((value) => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
   const {
     register,
     handleSubmit,
@@ -68,166 +94,246 @@ export default function SignupPage() {
         confirmPassword: values.confirmPassword,
         acceptTerms: true,
       });
-      setCreated(values.email);
+      setCreated({ email: values.email, firstName: values.firstName });
+      setResent(false);
+      setResendError(null);
+      setCooldown(0);
     } catch (error) {
       setFormError(errorMessage(error));
     }
   });
 
   if (created) {
+    const resend = async () => {
+      setResending(true);
+      setResendError(null);
+      try {
+        await api.auth.resendVerification(created.email);
+        setResent(true);
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+      } catch (error) {
+        setResendError(errorMessage(error));
+      } finally {
+        setResending(false);
+      }
+    };
+
     return (
-      <div className="text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-          <MailCheck className="h-7 w-7" aria-hidden />
-        </div>
-        <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em]">Check your inbox</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          We sent a verification link to{' '}
-          <strong className="font-semibold text-ink-900">{created}</strong>. Open it to activate
-          your PaySplit account.
-        </p>
-        <div className="mt-6 rounded-xl border border-line bg-ink-50 p-4 text-left text-sm text-ink-600">
-          <p className="font-semibold text-ink-900">Link expired or not arrived?</p>
-          <p className="mt-1 leading-relaxed">
-            You can request a fresh link once every few minutes.
+      <>
+        <AuthMobileHeader
+          backHref="/login"
+          right={
+            <AuthSwitchPrompt
+              prompt="Already have an account?"
+              linkLabel="Login"
+              href="/login"
+            />
+          }
+        />
+
+        <div className="text-center">
+          <AuthSuccessHero />
+          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-[#101828] lg:text-[24px] lg:font-medium lg:leading-[28px]">
+            Welcome to PaySplit, {created.firstName}
+          </h1>
+          <p className="mx-auto mt-2 max-w-[330px] text-[14px] leading-5 text-[#475467] lg:max-w-[511px]">
+            Your account has been created. Check your inbox to verify your email, then personalise
+            your profile and set up your salary partitions in under 3 minutes.
           </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-3"
-            onClick={async () => {
-              await api.auth.resendVerification(created).catch(() => undefined);
-              setResent(true);
-            }}
-          >
-            {resent ? 'Link requested' : 'Resend verification'}
-          </Button>
         </div>
-        <p className="mt-6 text-sm text-ink-600">
+
+        <div className="mt-7 grid gap-3 lg:mt-6 lg:grid-cols-2 lg:gap-4">
+          <AuthStepCard
+            step="Step 1"
+            title="Profile & Identity Verification"
+            description="Biometric liveness"
+            active
+          />
+          <AuthStepCard
+            step="Step 2"
+            title="Setup Checklist"
+            description="Income, vaults & rules"
+          />
+        </div>
+
+        {resendError ? (
+          <div className="mt-4">
+            <AuthAlert>{resendError}</AuthAlert>
+          </div>
+        ) : null}
+        {resent ? (
+          <p
+            role="status"
+            className="mt-4 rounded-xl border border-success/30 bg-[#e8f7ec] px-4 py-3 text-center text-sm leading-5 text-[#1f6f36]"
+          >
+            Verification email sent. Check your inbox again.
+          </p>
+        ) : null}
+
+        <div className="mt-6 flex flex-col gap-3 lg:flex-row-reverse">
+          <button
+            type="button"
+            onClick={resend}
+            disabled={resending || cooldown > 0}
+            className={cn(authPrimaryButtonClass, 'lg:flex-1')}
+          >
+            {resending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend verification email'}
+          </button>
+          <Link href="/login" className={cn(authSecondaryButtonClass, 'lg:flex-1')}>
+            Back to sign in
+          </Link>
+        </div>
+
+        <p className="mt-4 text-center text-sm text-[#475467]">
           Already verified?{' '}
-          <Link href="/login" className={textLink}>
+          <Link href="/login" className={authLinkClass}>
             Sign in
           </Link>
         </p>
-      </div>
+      </>
     );
   }
 
   return (
-    <div>
-      <div className="text-center">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">
-          Create your account
+    <>
+      <AuthMobileHeader
+        backHref="/login"
+        right={
+          <AuthSwitchPrompt
+            prompt="Already have an account?"
+            linkLabel="Login"
+            href="/login"
+          />
+        }
+      />
+
+      <div className="text-center lg:mb-5">
+        <h1 className="text-[24px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          Create Account
         </h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          Set up your account now. You can configure wallets and rules before verification — money
-          movement unlocks only after KYC is approved.
+        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
+          Enter your details, to create your account
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-7 space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="mt-8 lg:mt-0" noValidate>
         {formError ? (
-          <div
-            className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger"
-            role="alert"
-          >
-            {formError}
+          <div className="mb-4">
+            <AuthAlert>{formError}</AuthAlert>
           </div>
         ) : null}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="First name" htmlFor="firstName" error={errors.firstName?.message}>
+
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AuthField label="First Name" htmlFor="firstName" error={errors.firstName?.message}>
+              <Input
+                id="firstName"
+                autoComplete="given-name"
+                placeholder="e.g. John"
+                className={authInputClass}
+                aria-invalid={Boolean(errors.firstName)}
+                aria-describedby={errors.firstName ? 'firstName-error' : undefined}
+                {...register('firstName')}
+              />
+            </AuthField>
+            <AuthField label="Last Name" htmlFor="lastName" error={errors.lastName?.message}>
+              <Input
+                id="lastName"
+                autoComplete="family-name"
+                placeholder="e.g. John"
+                className={authInputClass}
+                aria-invalid={Boolean(errors.lastName)}
+                aria-describedby={errors.lastName ? 'lastName-error' : undefined}
+                {...register('lastName')}
+              />
+            </AuthField>
+          </div>
+
+          <AuthField label="Email Address" htmlFor="email" error={errors.email?.message}>
             <Input
-              id="firstName"
-              autoComplete="given-name"
-              className="h-[56px]"
-              {...register('firstName')}
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="e.g. john@gmail.com"
+              className={authInputClass}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'email-error' : undefined}
+              {...register('email')}
             />
-          </Field>
-          <Field label="Last name" htmlFor="lastName" error={errors.lastName?.message}>
-            <Input
-              id="lastName"
-              autoComplete="family-name"
-              className="h-[56px]"
-              {...register('lastName')}
-            />
-          </Field>
-        </div>
-        <Field label="Email address" htmlFor="email" error={errors.email?.message}>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            className="h-[56px]"
-            {...register('email')}
-          />
-        </Field>
-        <Field label="Password" htmlFor="password" error={errors.password?.message}>
-          <div className="relative">
-            <Input
+          </AuthField>
+
+          <AuthField label="Password" htmlFor="password" error={errors.password?.message}>
+            <AuthPasswordInput
               id="password"
-              type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
-              className="h-[56px] pr-12"
+              placeholder="Create a password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'password-error' : 'password-hint'}
               {...register('password')}
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-ink-500 hover:bg-ink-50 hover:text-ink-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            <ul
+              id="password-hint"
+              className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-            <Requirement met={password.length >= 12}>12+ characters</Requirement>
-            <Requirement met={/[A-Z]/.test(password)}>Uppercase letter</Requirement>
-            <Requirement met={/[a-z]/.test(password)}>Lowercase letter</Requirement>
-            <Requirement met={/[0-9]/.test(password)}>Number</Requirement>
-          </ul>
-        </Field>
-        <Field
-          label="Confirm password"
-          htmlFor="confirmPassword"
-          error={errors.confirmPassword?.message}
-        >
-          <Input
-            id="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            className="h-[56px]"
-            {...register('confirmPassword')}
-          />
-        </Field>
-        <div>
-          <label className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-600">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-line accent-brand-500"
-              {...register('acceptTerms')}
-            />
-            <span>I agree to the PaySplit sandbox terms and understand no real money moves.</span>
-          </label>
-          {errors.acceptTerms ? <p className="field-error">{errors.acceptTerms.message}</p> : null}
-        </div>
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          loading={isSubmitting}
-          icon={<UserPlus className="h-4 w-4" aria-hidden />}
-        >
-          Create account
-        </Button>
-      </form>
+              <Requirement met={password.length >= 12}>12+ characters</Requirement>
+              <Requirement met={/[A-Z]/.test(password)}>Uppercase letter</Requirement>
+              <Requirement met={/[a-z]/.test(password)}>Lowercase letter</Requirement>
+              <Requirement met={/[0-9]/.test(password)}>Number</Requirement>
+            </ul>
+          </AuthField>
 
-      <p className="mt-6 text-center text-sm text-ink-600">
-        Already have an account?{' '}
-        <Link href="/login" className={textLink}>
-          Sign in
-        </Link>
-      </p>
-    </div>
+          <AuthField
+            label="Confirm password"
+            htmlFor="confirmPassword"
+            error={errors.confirmPassword?.message}
+          >
+            <AuthPasswordInput
+              id="confirmPassword"
+              autoComplete="new-password"
+              placeholder="Re-enter your password"
+              aria-invalid={Boolean(errors.confirmPassword)}
+              aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
+              {...register('confirmPassword')}
+            />
+          </AuthField>
+
+          <div>
+            <label className="flex items-start gap-2.5 text-[13px] leading-5 text-[#475467] lg:text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 rounded border-[#D0D5DD] accent-brand-700"
+                aria-invalid={Boolean(errors.acceptTerms)}
+                {...register('acceptTerms')}
+              />
+              <span>
+                I agree to the PaySplit sandbox terms and understand no real money moves.
+              </span>
+            </label>
+            {errors.acceptTerms ? (
+              <p className="mt-1.5 text-[13px] text-danger" role="alert">
+                {errors.acceptTerms.message}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="mt-6 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
+          <AuthSubmitButton loading={isSubmitting}>
+            <span className="lg:hidden">Sign Up</span>
+            <span className="hidden lg:inline">Create account</span>
+          </AuthSubmitButton>
+          <p className="mt-3 hidden text-center text-base leading-6 text-[#6C6C6C] lg:block">
+            Already have an account?{' '}
+            <Link
+              href="/login"
+              className="rounded-sm font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+            >
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </form>
+    </>
   );
 }

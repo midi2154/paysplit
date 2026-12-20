@@ -21,7 +21,9 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
   const startCamera = async () => {
     setError(null);
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera is not available in this browser.');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Camera is not available in this browser.');
+      }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
         audio: false,
@@ -105,17 +107,18 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
 
   return (
     <div>
-      <p className="mb-2 text-center text-xs font-medium text-ink-600">
-        Position your face inside the oval
-      </p>
-      <div className="relative overflow-hidden rounded-[28px] border border-line bg-gradient-to-b from-brand-50 via-white to-white p-3">
-        <div className="relative overflow-hidden rounded-[50%] border border-brand-100 bg-ink-950">
+      <div className="relative mx-auto w-full max-w-[360px]">
+        <div
+          className={`relative overflow-hidden rounded-[50%] border-2 border-dashed ${
+            mode === 'preview'
+              ? 'border-success'
+              : mode === 'error'
+                ? 'border-danger/60'
+                : 'border-brand-500'
+          } bg-white`}
+        >
           {mode === 'preview' && preview ? (
-            <img
-              src={preview}
-              alt="Your captured selfie"
-              className="aspect-[4/5] w-full object-cover"
-            />
+            <img src={preview} alt="Your captured selfie" className="aspect-[4/5] w-full object-cover" />
           ) : mode === 'camera' ? (
             <video
               ref={videoRef}
@@ -131,7 +134,11 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
                   mode === 'error' ? 'text-danger' : 'text-brand-600'
                 }`}
               >
-                {mode === 'error' ? <CameraOff className="h-7 w-7" /> : <Camera className="h-7 w-7" />}
+                {mode === 'error' ? (
+                  <CameraOff className="h-7 w-7" aria-hidden />
+                ) : (
+                  <Camera className="h-7 w-7" aria-hidden />
+                )}
               </span>
               <div>
                 <p className="text-sm font-semibold text-ink-950">
@@ -143,21 +150,16 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
               </div>
             </div>
           )}
-          {mode === 'camera' ? (
-            <>
-              <span
-                className="pointer-events-none absolute inset-4 rounded-[50%] border-2 border-white/70"
-                aria-hidden
-              />
-              <div className="absolute inset-x-0 bottom-4 flex justify-center">
-                <Button type="button" size="sm" onClick={capture} icon={<Camera className="h-4 w-4" />}>
-                  Capture
-                </Button>
-              </div>
-            </>
-          ) : null}
         </div>
       </div>
+
+      <p className="mt-3 text-center text-sm text-ink-600">
+        {mode === 'camera'
+          ? 'Keep your face within the frame and follow the instructions.'
+          : mode === 'preview'
+            ? 'Selfie captured. Retake if your face is not clearly visible.'
+            : 'Position your face inside the oval.'}
+      </p>
 
       {error ? (
         <p className="mt-2 rounded-lg bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
@@ -165,9 +167,9 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
         </p>
       ) : null}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3">
         {mode === 'preview' ? (
-          <>
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <Button
               type="button"
               variant="secondary"
@@ -182,24 +184,42 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
               Retake
             </Button>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
-              <Check className="h-3.5 w-3.5" /> Selfie captured
+              <Check className="h-3.5 w-3.5" aria-hidden /> Selfie captured
             </span>
-          </>
+          </div>
+        ) : mode === 'camera' ? (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              className="w-full"
+              onClick={capture}
+              icon={<Camera className="h-4 w-4" />}
+            >
+              Capture
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                stopCamera();
+                setMode('idle');
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
         ) : (
-          <>
-            {mode !== 'camera' ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={startCamera}
-                icon={<Camera className="h-4 w-4" />}
-              >
-                Use camera
-              </Button>
-            ) : null}
-            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink-900 hover:bg-ink-50">
-              <Upload className="h-4 w-4" /> Upload photo
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              className="w-full"
+              onClick={startCamera}
+              icon={<Camera className="h-4 w-4" />}
+            >
+              Take shot
+            </Button>
+            <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink-900 hover:bg-ink-50 focus-within:ring-2 focus-within:ring-brand-700">
+              <Upload className="h-4 w-4" aria-hidden /> Upload photo
               <input
                 type="file"
                 accept="image/jpeg,image/png"
@@ -211,7 +231,7 @@ export function SelfieCapture({ onChange }: { onChange: (base64: string | null) 
                 }}
               />
             </label>
-          </>
+          </div>
         )}
       </div>
     </div>

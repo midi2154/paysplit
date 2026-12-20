@@ -1,15 +1,25 @@
 'use client';
 
 import { Suspense, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { resetPasswordSchema } from '@paysplit/shared';
 import { api, errorMessage } from '@/lib/api';
-import { Button, ButtonLink, Field, Input } from '@/components/ui';
+import { cn } from '@/lib/cn';
+import {
+  AuthAlert,
+  AuthField,
+  AuthMobileHeader,
+  AuthPasswordInput,
+  AuthSubmitButton,
+  AuthSuccessHero,
+  authPrimaryButtonClass,
+} from '@/components/auth/auth-ui';
 
 type Values = z.infer<typeof resetPasswordSchema>;
 
@@ -29,48 +39,69 @@ function ResetForm() {
 
   if (!token) {
     return (
-      <div className="text-center">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Reset link missing</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          Open the reset link from your email, or request a new one.
-        </p>
-        <ButtonLink href="/forgot-password" size="lg" className="mt-6">
-          Request a reset link
-        </ButtonLink>
-      </div>
+      <>
+        <AuthMobileHeader backHref="/login" />
+        <div className="text-center">
+          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+            Reset link missing
+          </h1>
+          <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-5 text-[#475467] lg:max-w-[380px] lg:text-[15px]">
+            Open the reset link from your email, or request a new one.
+          </p>
+          <div className="mt-6">
+            <Link
+              href="/forgot-password"
+              className={cn(authPrimaryButtonClass, 'mx-auto max-w-[360px]')}
+            >
+              Request a reset link
+            </Link>
+          </div>
+        </div>
+      </>
     );
   }
 
   if (done) {
     return (
-      <div className="text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-          <CheckCircle2 className="h-7 w-7" aria-hidden />
+      <>
+        <AuthMobileHeader backHref="/login" />
+        <div className="text-center">
+          <AuthSuccessHero />
+          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+            Password updated
+          </h1>
+          <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-5 text-[#475467] lg:max-w-[380px] lg:text-[15px]">
+            Sign in with your new password. All other sessions have been signed out.
+          </p>
+          <div className="mt-6">
+            <Link href="/login" className={cn(authPrimaryButtonClass, 'mx-auto max-w-[360px]')}>
+              Sign in
+            </Link>
+          </div>
         </div>
-        <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em]">Password updated</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          Sign in with your new password. All other sessions have been signed out.
-        </p>
-        <ButtonLink href="/login" size="lg" className="mt-6">
-          Sign in
-        </ButtonLink>
-      </div>
+      </>
     );
   }
 
   return (
-    <div>
-      <div className="text-center">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">
-          Choose a new password
+    <>
+      <AuthMobileHeader backHref="/login" />
+
+      <div className="text-center lg:mb-5">
+        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-black lg:text-[24px] lg:font-medium lg:leading-[28px]">
+          <span className="lg:hidden">Reset Password</span>
+          <span className="hidden lg:inline">Choose a new password</span>
         </h1>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-600">
-          Use at least 12 characters with upper and lower case letters and a number.
+        <p className="mt-1 text-[14px] leading-5 text-[#475467]">
+          <span className="lg:hidden">Kindly enter your new password</span>
+          <span className="hidden lg:inline">
+            Use at least 12 characters with upper and lower case letters and a number.
+          </span>
         </p>
       </div>
 
       <form
-        className="mt-7 space-y-4"
+        className="mt-8 lg:mt-0"
         onSubmit={handleSubmit(async (values) => {
           setError(null);
           try {
@@ -89,40 +120,46 @@ function ResetForm() {
         noValidate
       >
         {error ? (
-          <div
-            className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger"
-            role="alert"
-          >
-            {error}
+          <div className="mb-4">
+            <AuthAlert>{error}</AuthAlert>
           </div>
         ) : null}
-        <Field label="New password" htmlFor="new-password" error={errors.password?.message}>
-          <Input
-            id="new-password"
-            type="password"
-            autoComplete="new-password"
-            className="h-[56px]"
-            {...register('password')}
-          />
-        </Field>
-        <Field
-          label="Confirm new password"
-          htmlFor="confirm-new-password"
-          error={errors.confirmPassword?.message}
-        >
-          <Input
-            id="confirm-new-password"
-            type="password"
-            autoComplete="new-password"
-            className="h-[56px]"
-            {...register('confirmPassword')}
-          />
-        </Field>
-        <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
-          Update password
-        </Button>
+
+        <div className="space-y-4">
+          <AuthField label="New password" htmlFor="new-password" error={errors.password?.message}>
+            <AuthPasswordInput
+              id="new-password"
+              autoComplete="new-password"
+              placeholder="Enter new password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'new-password-error' : undefined}
+              {...register('password')}
+            />
+          </AuthField>
+          <AuthField
+            label="Confirm new password"
+            htmlFor="confirm-new-password"
+            error={errors.confirmPassword?.message}
+          >
+            <AuthPasswordInput
+              id="confirm-new-password"
+              autoComplete="new-password"
+              placeholder="Re-enter new password"
+              aria-invalid={Boolean(errors.confirmPassword)}
+              aria-describedby={errors.confirmPassword ? 'confirm-new-password-error' : undefined}
+              {...register('confirmPassword')}
+            />
+          </AuthField>
+        </div>
+
+        <div className="mt-6 lg:-mx-6 lg:mt-8 lg:border-t lg:border-[#E4E7EC] lg:px-6 lg:pt-6">
+          <AuthSubmitButton loading={isSubmitting}>
+            <span className="lg:hidden">Continue</span>
+            <span className="hidden lg:inline">Update password</span>
+          </AuthSubmitButton>
+        </div>
       </form>
-    </div>
+    </>
   );
 }
 
@@ -130,7 +167,10 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-20 text-sm text-ink-600" role="status">
+        <div
+          className="flex items-center justify-center py-20 text-sm text-[#475467]"
+          role="status"
+        >
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> Loading…
         </div>
       }

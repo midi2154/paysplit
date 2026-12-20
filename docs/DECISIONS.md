@@ -194,3 +194,22 @@ net. `WORKER_ENABLED=false` on Vercel. `@fastify/swagger-ui` was replaced by a s
 handler (`apps/api/src/infra/docs-ui.ts` + swagger-ui-dist assets in `apps/web/public/docs/static`)
 because `@fastify/static` pulls ESM-only `content-disposition`, which Next's require hook rejects
 with `ERR_REQUIRE_ESM` inside the serverless bundle.
+
+## 2026-12-20 · Web + mobile App Design implemented via Figwright (responsive Next.js)
+
+**Decision:** Both Figma pages — "Web App design" (1440px frames) and "App Design" (390px mobile
+frames) — are implemented in the single Next.js app using responsive breakpoints. At `lg` and above
+the desktop shell and Web App layouts apply; below `lg` the mobile App Design chrome applies: a
+full-bleed dark hero on Home, the floating glass bottom tab bar (Home, History, Destination, Split
+Rules) on the four tab roots, iOS-style centred/back page headers, `#F7F7F7` canvas, white 16px
+cards, and blue `#33A7F5` pill actions. Shared mobile chrome lives in `apps/web/components/mobile.tsx`
+and is mounted by `AppShell`; pages own their mobile headers so detail screens can show a back
+button without the tab bar.
+**Why:** The assessment deliverable is one deployed web app, not a separate native binary; the
+App Design frames describe the same product on a phone, so responsive layouts share the same API,
+auth, ledger and tests. Figwright (`get_design_context` / `get_screenshot`) is the visual source of
+truth for measurements, colours and spacing.
+**Trade-off:** Native-only affordances (device status bar, glass material, biometrics toggle,
+2FA, delete-account) are not fabricated: where no backend feature exists the UI shows an honest
+disabled/unavailable state rather than a fake control. Placeholder figures in the frames are never
+hard-coded — screens render real API data or an honest empty state.

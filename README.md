@@ -7,7 +7,7 @@ salary account. Every movement is recorded in an append-only, double-entry ledge
 statements, notifications and an administrator console.
 
 > **Sandbox product.** No real money moves. All provider calls use test/sandbox credentials.
-> **Live URL:** https://paysplit-sigma-ebon.vercel.app (web + API, single Vercel project; Neon Postgres
+> **Live URL:** [https://paysplit-sigma-ebon.vercel.app](https://paysplit-sigma-ebon.vercel.app) (web + API, single Vercel project; Neon Postgres
 > in `eu-central-1`; HePaid, Dojah and ZeptoMail sandboxes live). Health: `/health`, readiness: `/ready`,
 > API docs: `/docs`.
 
@@ -117,6 +117,80 @@ packages/
   shared/ money, basis points, allocation engine, zod schemas, API types
 docs/     architecture, providers, decisions, checklist, demo script, OpenAPI
 ```
+
+## Tool choices (writeup)
+
+**Live deployment:** **https://paysplit-sigma-ebon.vercel.app** — web app + API on one Vercel project,
+Neon Postgres (`eu-central-1`), with the HePaid, Dojah and ZeptoMail sandboxes wired in. The full
+table with alternatives and trade-offs is in [`docs/TOOL_CHOICES.md`](docs/TOOL_CHOICES.md).
+
+**Languages**
+
+- **TypeScript** across API, web, tests and shared packages — one language lets the allocation math,
+  money helpers and zod schemas be shared so the UI preview and the API cannot drift. SQL is kept
+  explicit for ledger triggers and locks. _(Alternative: Go/Python backend — stronger for CPU work,
+  but duplicates the domain and slows a one-week build.)_
+- **Money is `BigInt`/`bigint` minor units (kobo)**, basis points for percentages, explicit `NGN` —
+  no floats anywhere in the money path.
+
+**Frameworks and libraries**
+
+- **Next.js 16 (App Router) + React 19 + Tailwind CSS + TanStack Query + react-hook-form + zod** —
+  file-based routing, a same-origin rewrite to the API so session/CSRF cookies stay first-party,
+  Tailwind for the Figma-following design system, and query caching with explicit loading/empty/error
+  states. _(Alternatives: Remix/Vite SPA need manual proxy/routing; MUI/Chakra fight the custom design.)_
+- **Fastify 5 + zod 4 + fastify-type-provider-zod + @fastify/swagger** — schema validation on every
+  endpoint, low overhead, generated OpenAPI at `/docs`, and hooks for auth, CSRF and rate limiting.
+  _(Alternatives: Express needs more wiring for validation/docs; NestJS is heavier than needed.)_
+- **PostgreSQL (Neon in production) + Drizzle ORM** and committed SQL migrations — real transactions,
+  `SELECT … FOR UPDATE`, advisory locks, partial unique indexes, `bigint`, deferred constraint triggers
+  for balanced journal entries, and `FOR UPDATE SKIP LOCKED` jobs. Database-enforced guarantees back
+  the money rules rather than relying on application convention. _(Alternatives: SQLite loses
+  locking/trigger parity; Prisma hides triggers and locks; raw `pg` loses schema typing.)_
+- **Hexagonal ports & adapters + region router** — `PaymentProvider` and `VerificationProvider` ports
+  with HePaid, Dojah, ZeptoMail adapters; the domain, allocation engine and ledger never import a
+  provider SDK or HTTP client. _(Trade-off: more indirection upfront, but providers are swappable.)_
+- **Auth:** Argon2id (`@node-rs/argon2`), opaque 256-bit session tokens hashed in the database,
+  httpOnly/Secure/SameSite cookies and double-submit CSRF — server-side revocation without JWT
+  key-management pitfalls.
+- **Jobs/scheduler:** Postgres `jobs` table + `SKIP LOCKED` + idempotent `POST /internal/cron/tick`
+  — no Redis or paid queue dependency. _(Alternative: pg-boss adds another moving part.)_
+- **PDF receipts/statements:** `pdfkit` — deterministic server-side PDFs with no headless browser.
+- **Testing and tooling:** **Vitest** (unit/integration against real Postgres), **fast-check**
+  (property tests for allocation invariants), **Playwright-core** (browser smoke/E2E against installed
+  Chrome), **axe-core** (WCAG 2.2 AA checks), **ESLint + Prettier + TypeScript strict**, **gitleaks**
+  for secret scanning, and **embedded-postgres** for local dev/tests without Docker.
+
+**Platforms and hosting**
+
+- **Vercel** hosts the Next.js web app and the Fastify API in one project via a serverless adapter
+  (`app.inject()` in route handlers), keeping cookies and CSRF same-origin on one free tier.
+- **Neon Postgres** (`eu-central-1`) provides the database with pooled connections.
+- **GitHub Actions** runs CI (lint, typecheck, tests, ledger verify, build, gitleaks) and the
+  15-minute scheduler tick; Vercel Hobby cron is daily-only, so the safety net lives in Actions.
+- _(Alternative: separate Render API + Vercel web — kept in `render.yaml`, but needs two services
+  and cross-origin cookie configuration.)_
+
+**Sandboxes / third-party services**
+
+- **HePaid** (payments, provided test environment): a per-user wallet funding account is the
+  dedicated salary collection account; payouts use `POST /v1/transfers` with `sourceWallet` and a
+  deterministic `Idempotency-Key`; signed `wallet.credited` webhooks confirm bank credits; admin
+  test pay-ins use HePaid's real credit-wallet primitive.
+- **Dojah** (Nigeria KYC): liveness plus BVN/NIN-with-selfie verification; the region router keeps
+  the port provider-agnostic and the international stub returns a documented `unsupported_region`
+  rather than a fake approval.
+- **ZeptoMail** (transactional email via SMTP/nodemailer) behind a durable `email_outbox` with
+  dedupe and retry; local dev uses a console transport writing `.eml` files.
+- _(Alternatives: Paystack/Flutterwave, Smile ID/Prembly, Resend/SendGrid are drop-in adapter swaps;
+  the required HePaid/Dojah/ZeptoMail sandboxes were provided and verified live.)_
+
+**Other tools**
+
+- **pino** structured logs with PII redaction, `/health` and `/ready` probes, and an audit log —
+  zero-cost observability with no sensitive data in logs.
+- **Figma MCP + duplicate design file** for the design system and screens; **Neon MCP/CLI** for
+  database inspection and migrations; **HePaid/Dojah/ZeptoMail sandboxes** exercised live.
 
 ## How money is handled
 
@@ -333,12 +407,13 @@ standalone API (`apps/api/src/index.ts`) applies migrations then boots on Render
 
 ## Known limitations / what I would do next
 
-- **Live provider calls are partially verified.** The HePaid sandbox adapter was exercised against the
-  real test API (wallet → credit → balance → resolve → transfer → status) with the supplied Test key,
-  and `npm run hepaid:check` passed. Dojah, ZeptoMail and live HePaid webhook delivery still need real
-  sandbox credentials/endpoint registration; until then their contract behaviour is exercised with
-  test doubles. Run `npm run hepaid:check`, complete the Dojah sandbox flow and register the webhook to
-  validate the remaining live paths (see `docs/HUMAN_TODO.md`).
+- **Live provider calls are verified for HePaid, Dojah and ZeptoMail.** The HePaid sandbox adapter
+  was exercised live (wallet → credit → balance → resolve → transfer → status, `npm run hepaid:check`),
+  Dojah sandbox KYC was completed live (BVN `22222222222` + liveness selfie approved) and ZeptoMail
+  delivered the verification, split, receipt and security emails. The one remaining live step is
+  registering the production HePaid webhook endpoint and setting `HEPAID_WEBHOOK_SECRET`
+  (see `docs/HUMAN_TODO.md`); until then real bank credits rely on the 15-minute reconciliation tick,
+  and the admin pay-in path works end to end.
 - **No WebSocket/SSE client.** HePaid has no socket or streaming API (verified against its docs and
   OpenAPI): event delivery is signed HTTP webhooks plus reconciliation polling of
   `GET /v1/transfers/{reference}`. The UI reads through TanStack Query; there is no realtime push channel.

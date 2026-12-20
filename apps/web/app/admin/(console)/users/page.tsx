@@ -1,25 +1,29 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Clock3, Search, Users, WalletCards } from 'lucide-react';
-import { useAdminUsers } from '@/lib/hooks';
+import Link from 'next/link';
+import { Eye, Users } from 'lucide-react';
+import { useAdminOverview, useAdminUsers } from '@/lib/hooks';
 import type { AdminUserRow, KycStatus } from '@paysplit/shared';
 import {
   Badge,
   ButtonLink,
   EmptyState,
   ErrorState,
-  Input,
-  Select,
   Skeleton,
   StatusBadge,
+  cn,
 } from '@/components/ui';
+import { AdminMetric, AdminPageHeader, AdminTable } from '@/components/admin-shell';
 import {
-  AdminMetric,
-  AdminPageHeader,
-  AdminPanel,
-  AdminTable,
-} from '@/components/admin-shell';
+  AdminSearch,
+  AdminSegmented,
+  AdminTablePanel,
+  adminTdClass,
+  adminThClass,
+  adminTrClass,
+  formatShortDate,
+} from '@/components/admin/admin-ui';
 
 type KycFilter = 'all' | 'verified' | 'pending' | 'attention';
 
@@ -42,6 +46,7 @@ export default function AdminUsersPage() {
     return () => window.clearTimeout(timer);
   }, [input]);
   const users = useAdminUsers(search);
+  const overview = useAdminOverview();
 
   const items = users.data?.items ?? [];
   const filtered = useMemo(() => items.filter((user) => matchesFilter(user, filter)), [items, filter]);
@@ -49,105 +54,103 @@ export default function AdminUsersPage() {
     () => ({
       verified: items.filter((user) => user.kycStatus === 'approved').length,
       pending: items.filter((user) => pendingStatuses.includes(user.kycStatus)).length,
-      eligible: items.filter((user) => user.eligibleForPayIn).length,
     }),
     [items],
   );
 
+  const totalUsers = overview.data?.totalUsers ?? (users.data ? items.length : null);
+  const verifiedUsers = overview.data?.verifiedUsers ?? (users.data ? counts.verified : null);
+  const pendingUsers = overview.data?.unverifiedUsers ?? (users.data ? counts.pending : null);
+  const verificationRate =
+    overview.data && overview.data.totalUsers > 0
+      ? Math.round((overview.data.verifiedUsers / overview.data.totalUsers) * 100)
+      : totalUsers && verifiedUsers !== null
+        ? Math.round((verifiedUsers / totalUsers) * 100)
+        : null;
+
   return (
     <div>
-      <AdminPageHeader
-        breadcrumb={[{ label: 'Manage users' }]}
-        title="Users"
-        description="Search registered users, review verification status and open a profile to initiate a sandbox pay-in."
-      />
+      <AdminPageHeader breadcrumb={[{ label: 'Manage Users' }]} title="Users" />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AdminMetric
-          label="Users in view"
-          value={items.length}
-          hint={search ? `Matching “${search}”` : 'Current result set'}
-          icon={<Users className="h-4 w-4" />}
+          label="Total Users"
+          value={totalUsers ?? '—'}
+          hint="Enrolled employees"
+          onClick={() => setFilter('all')}
         />
         <AdminMetric
-          label="Verified users"
-          value={counts.verified}
-          hint="KYC approved"
-          icon={<CheckCircle2 className="h-4 w-4" />}
+          label="Verified Users"
+          value={verifiedUsers ?? '—'}
+          hint={verificationRate !== null ? `${verificationRate}% verification rate` : 'KYC approved'}
+          onClick={() => setFilter('verified')}
         />
         <AdminMetric
-          label="Pending verification"
-          value={counts.pending}
-          hint="In progress or pending review"
-          icon={<Clock3 className="h-4 w-4" />}
-        />
-        <AdminMetric
-          label="Eligible for pay-in"
-          value={counts.eligible}
-          hint="Active salary account"
-          icon={<WalletCards className="h-4 w-4" />}
+          label="Pending Verification"
+          value={pendingUsers ?? '—'}
+          hint="Pending compliance ID review"
+          onClick={() => setFilter('pending')}
         />
       </div>
 
-      {users.isLoading ? (
-        <div className="mt-6 space-y-2">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-16 rounded-xl" />
-          ))}
-        </div>
-      ) : users.isError ? (
-        <div className="mt-6">
-          <ErrorState onRetry={() => users.refetch()} />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="mt-6">
-          <EmptyState
-            icon={<Users className="h-6 w-6" />}
-            title="No users found"
-            description={search ? 'Try a different name or email.' : 'No customer accounts have been created yet.'}
-          />
-        </div>
-      ) : (
-        <AdminPanel
-          className="mt-6"
-          title="All users"
-          description="Search by name or email. KYC filters apply to the current result set."
+      <div className="mt-5">
+        <AdminTablePanel
+          title="All Users"
           action={
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <div className="relative w-full sm:w-64">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500"
-                  aria-hidden
-                />
-                <Input
-                  aria-label="Search users by name or email"
-                  placeholder="Search name or email"
-                  className="h-10 pl-9"
-                  value={input}
-                  onChange={(event) => setInput(event.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="user-status-filter" className="sr-only">
-                  Filter by KYC status
-                </label>
-                <Select
-                  id="user-status-filter"
-                  className="h-10 py-0"
-                  value={filter}
-                  onChange={(event) => setFilter(event.target.value as KycFilter)}
-                >
-                  <option value="all">All statuses</option>
-                  <option value="verified">Verified</option>
-                  <option value="pending">Pending verification</option>
-                  <option value="attention">Needs attention</option>
-                </Select>
-              </div>
+              <AdminSearch
+                label="Search users by name or email"
+                placeholder="Search"
+                value={input}
+                onChange={setInput}
+                className="sm:w-[200px]"
+              />
+              <AdminSegmented
+                label="Filter by KYC status"
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  { value: 'all', label: 'All' },
+                  { value: 'verified', label: 'Verified' },
+                  { value: 'pending', label: 'Pending' },
+                  { value: 'attention', label: 'Attention' },
+                ]}
+              />
             </div>
           }
-          bodyClassName="p-0"
+          footer={
+            <>
+              <span>
+                Showing {filtered.length} of {items.length} user{items.length === 1 ? '' : 's'}
+                {search ? ` matching “${search}”` : ''}.
+              </span>
+              {users.data?.nextCursor ? (
+                <span>More users available — refine your search to narrow the list.</span>
+              ) : null}
+            </>
+          }
         >
-          {filtered.length === 0 ? (
+          {users.isLoading && !users.data ? (
+            <div className="space-y-2 p-4">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <Skeleton key={index} className="h-14 rounded-xl" />
+              ))}
+            </div>
+          ) : users.isError ? (
+            <div className="p-5">
+              <ErrorState onRetry={() => users.refetch()} />
+            </div>
+          ) : items.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                icon={<Users className="h-6 w-6" />}
+                title="No users found"
+                description={
+                  search ? 'Try a different name or email.' : 'No customer accounts have been created yet.'
+                }
+              />
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className="text-sm font-medium text-ink-950">No users match this filter.</p>
               <button
@@ -159,65 +162,76 @@ export default function AdminUsersPage() {
               </button>
             </div>
           ) : (
-            <AdminTable minWidth={900}>
-              <thead className="bg-mist-50 text-[11px] uppercase tracking-wide text-ink-600">
+            <AdminTable minWidth={900} caption="Registered users">
+              <thead>
                 <tr>
-                  <th className="px-5 py-3 font-medium">User</th>
-                  <th className="px-5 py-3 font-medium">Role</th>
-                  <th className="px-5 py-3 font-medium">KYC</th>
-                  <th className="px-5 py-3 font-medium">Salary account</th>
-                  <th className="px-5 py-3 font-medium">Pay-in</th>
-                  <th className="px-5 py-3 font-medium">Joined</th>
-                  <th className="px-5 py-3 text-right font-medium">Action</th>
+                  <th className={adminThClass}>Employee</th>
+                  <th className={adminThClass}>Date Joined</th>
+                  <th className={adminThClass}>KYC Verification</th>
+                  <th className={adminThClass}>Salary Account</th>
+                  <th className={adminThClass}>Status</th>
+                  <th className={cn(adminThClass, 'text-right')}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((user) => (
-                  <tr key={user.id} className="border-t border-line hover:bg-mist-50/60">
-                    <td className="px-5 py-3">
+                  <tr key={user.id} className={adminTrClass}>
+                    <td className={adminTdClass}>
                       <p className="font-medium text-ink-950">{user.name}</p>
-                      <p className="text-xs text-ink-600">{user.email}</p>
+                      <p className="mt-1 text-xs text-ink-600">{user.email}</p>
                     </td>
-                    <td className="px-5 py-3">
-                      <Badge tone="neutral">Customer</Badge>
+                    <td className={cn(adminTdClass, 'whitespace-nowrap')}>
+                      {formatShortDate(user.createdAt)}
                     </td>
-                    <td className="px-5 py-3">
-                      <StatusBadge status={user.kycStatus} />
+                    <td className={adminTdClass}>
+                      {user.kycStatus === 'approved' ? (
+                        <div>
+                          <p className="font-medium text-[#2f7a44]">Verified</p>
+                          <p className="mt-0.5 text-xs text-ink-600">KYC approved</p>
+                        </div>
+                      ) : (
+                        <StatusBadge status={user.kycStatus} />
+                      )}
                     </td>
-                    <td className="px-5 py-3">
+                    <td className={adminTdClass}>
                       {user.salaryAccountStatus ? (
                         <StatusBadge status={user.salaryAccountStatus} />
                       ) : (
                         <span className="text-xs text-ink-600">Not provisioned</span>
                       )}
                     </td>
-                    <td className="px-5 py-3">
+                    <td className={adminTdClass}>
                       <Badge tone={user.eligibleForPayIn ? 'success' : 'neutral'} dot>
-                        {user.eligibleForPayIn ? 'Eligible' : 'Not eligible'}
+                        {user.eligibleForPayIn ? 'Active' : 'Not eligible'}
                       </Badge>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3 text-xs text-ink-600">
-                      {new Date(user.createdAt).toLocaleDateString('en-GB')}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <ButtonLink href={`/admin/users/${user.id}`} size="sm" className="rounded-lg">
-                        View
-                      </ButtonLink>
+                    <td className={adminTdClass}>
+                      <div className="flex items-center justify-end gap-2">
+                        {user.eligibleForPayIn ? (
+                          <ButtonLink
+                            href={`/admin/users/${user.id}?payin=1`}
+                            size="sm"
+                            className="h-9 rounded-lg px-3 text-xs"
+                          >
+                            Pay salary
+                          </ButtonLink>
+                        ) : null}
+                        <Link
+                          href={`/admin/users/${user.id}`}
+                          aria-label={`View ${user.name}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-700 hover:bg-ink-50 hover:text-ink-950"
+                        >
+                          <Eye className="h-[18px] w-[18px]" aria-hidden />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </AdminTable>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-ink-600">
-            <p>
-              Showing {filtered.length} of {items.length} user{items.length === 1 ? '' : 's'}
-              {search ? ` matching “${search}”` : ''}.
-            </p>
-            {users.data?.nextCursor ? <p>More users available — refine your search to narrow the list.</p> : null}
-          </div>
-        </AdminPanel>
-      )}
+        </AdminTablePanel>
+      </div>
     </div>
   );
 }
