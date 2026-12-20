@@ -186,6 +186,50 @@ describe('split execution', () => {
     expect(total).toBeLessThanOrEqual(60_000_000n);
   });
 
+  it('Run Now includes wallet funds moved back into the salary account and agrees with the ledger', async () => {
+    const user = await seedUser(harness);
+    const [wallet] = await Promise.all([createWallet(user.userId, { name: 'Savings' })]);
+    await createRule(user.userId, {
+      name: 'Savings',
+      destinationType: 'wallet',
+      destinationId: wallet!.id,
+      method: 'fixed',
+      value: 10_000_000n,
+      priority: 1,
+    });
+    const paymentId = await createSalaryPayment(harness, user.userId, 60_000_000n);
+    await harness.container.splits.execute({
+      userId: user.userId,
+      salaryPaymentId: paymentId,
+      trigger: 'auto',
+    });
+    // Move ₦1,000 from the wallet back to the salary account.
+    await harness.container.wallets.moveToSalary({
+      userId: user.userId,
+      walletId: wallet!.id,
+      amountMinor: 100_000n,
+      idempotencyKey: 'split-test-move-back-1',
+    });
+
+    const preview = await harness.container.splits.preview(user.userId);
+    expect(preview.availableAmount).toBe('50100000');
+    expect(preview.remainderAmount).toBe('40100000');
+
+    const manual = await harness.container.splits.execute({
+      userId: user.userId,
+      salaryPaymentId: paymentId,
+      trigger: 'manual',
+      idempotencyKey: 'split-test-manual-after-move',
+    });
+    expect(manual.execution!.totalAllocated).toBe('10000000');
+    expect(manual.execution!.remainderAmount).toBe('40100000');
+
+    const balances = await harness.container.ledger.getUserBalances(db, user.userId);
+    expect(balances.salary).toBe(40_100_000n);
+    expect(balances.wallets.get(wallet!.id)).toBe(19_900_000n);
+    expect((await verifyLedger(db)).ok).toBe(true);
+  });
+
   it('concurrent auto and manual runs cannot allocate the same funds twice', async () => {
     const user = await seedUser(harness);
     const wallets = await Promise.all(['One', 'Two'].map((name) => createWallet(user.userId, { name })));

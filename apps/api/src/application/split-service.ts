@@ -172,7 +172,44 @@ export class SplitService {
       const allocated = await this.allocatedForPayment(db, row.id);
       if (row.amountMinor - allocated > 0n) return row;
     }
+    // No payment has an unallocated remainder, but funds moved back from a
+    // wallet into the salary account are still splittable; attribute them to
+    // the latest confirmed payment so percentage rules keep a salary base.
+    if (rows.length > 0) {
+      const balances = await this.ledger.getUserBalances(db, userId);
+      if (balances.salary > 0n) return rows[rows.length - 1]!;
+    }
     return null;
+  }
+
+  /**
+   * Eligible salary funds for a payment: the authoritative ledger salary balance
+   * (which includes wallet funds moved back into the salary account and excludes
+   * in-flight transfer holds) minus the unallocated remainders of other confirmed
+   * payments, so one split never consumes another salary credit's funds.
+   */
+  private async availableForPayment(
+    executor: any,
+    userId: string,
+    payment: { id: string; amountMinor: bigint },
+  ): Promise<bigint> {
+    const balances = await this.ledger.getUserBalances(executor, userId);
+    const rows = (await executor
+      .select({ id: salaryPayments.id, amountMinor: salaryPayments.amountMinor })
+      .from(salaryPayments)
+      .where(and(eq(salaryPayments.userId, userId), eq(salaryPayments.status, 'confirmed')))) as Array<{
+      id: string;
+      amountMinor: bigint;
+    }>;
+    let otherUnallocated = 0n;
+    for (const row of rows) {
+      if (row.id === payment.id) continue;
+      const allocated = await this.allocatedForPayment(executor, row.id);
+      const left = row.amountMinor - allocated;
+      if (left > 0n) otherUnallocated += left;
+    }
+    const available = balances.salary - otherUnallocated;
+    return available > 0n ? available : 0n;
   }
 
   async preview(userId: string, salaryPaymentId?: string): Promise<RunNowPreview> {
@@ -190,8 +227,7 @@ export class SplitService {
         blockedReason: 'There are no unallocated salary funds to split',
       };
     }
-    const allocated = await this.allocatedForPayment(db, payment.id);
-    const available = payment.amountMinor - allocated;
+    const available = await this.availableForPayment(db, userId, payment);
     const rules = await this.activeRulesWithDestinations(userId);
     const engineRules: EngineRule[] = rules.map(({ rule }) => ({
       id: rule.id,
@@ -317,8 +353,7 @@ export class SplitService {
         .for('update');
       if (!payment) throw Errors.notFound('Salary payment');
 
-      const allocatedBefore = await this.allocatedForPayment(tx, payment.id);
-      const available = payment.amountMinor - allocatedBefore;
+      const available = await this.availableForPayment(tx, input.userId, payment);
       if (available <= 0n) {
         if (input.trigger === 'manual') throw Errors.nothingToSplit();
         return { executionId: null as string | null, reason: 'already_allocated' };
