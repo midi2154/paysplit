@@ -7,14 +7,7 @@ import { KeyRound, LogOut, Save, ShieldCheck } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { useMe } from '@/lib/hooks';
 import { useToast } from '@/components/toast';
-import {
-  Button,
-  Card,
-  ErrorState,
-  Field,
-  Input,
-  PageSkeleton,
-} from '@/components/ui';
+import { Button, Card, ErrorState, Field, Input, PageSkeleton } from '@/components/ui';
 import { AdminPageHeader, AdminPanel } from '@/components/admin-shell';
 
 export default function AdminSettingsPage() {
@@ -46,6 +39,7 @@ export default function AdminSettingsPage() {
 
   const signOut = async () => {
     await api.auth.logout().catch(() => undefined);
+    queryClient.clear();
     router.replace('/admin/login');
   };
 
@@ -74,10 +68,18 @@ export default function AdminSettingsPage() {
     setSavingPassword(true);
     try {
       await api.auth.changePassword({ currentPassword, password: newPassword, confirmPassword });
-      toast({ kind: 'success', title: 'Password changed', description: 'Sign in again with your new password.' });
+      toast({
+        kind: 'success',
+        title: 'Password changed',
+        description: 'Sign in again with your new password.',
+      });
       window.location.href = '/admin/login';
     } catch (error) {
-      toast({ kind: 'error', title: 'Could not change password', description: errorMessage(error) });
+      toast({
+        kind: 'error',
+        title: 'Could not change password',
+        description: errorMessage(error),
+      });
     } finally {
       setSavingPassword(false);
     }
@@ -136,26 +138,50 @@ export default function AdminSettingsPage() {
           <AdminPanel title="Personal details">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="First name" htmlFor="admin-first-name">
-                <Input id="admin-first-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+                <Input
+                  id="admin-first-name"
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                />
               </Field>
               <Field label="Last name" htmlFor="admin-last-name">
-                <Input id="admin-last-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
+                <Input
+                  id="admin-last-name"
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                />
               </Field>
-              <Field label="Email address" htmlFor="admin-email-readonly" hint="Admin email is fixed for this assessment build.">
+              <Field
+                label="Email address"
+                htmlFor="admin-email-readonly"
+                hint="Admin email is fixed for this assessment build."
+              >
                 <Input id="admin-email-readonly" value={user.email} disabled />
               </Field>
               <Field label="Phone number" htmlFor="admin-phone">
-                <Input id="admin-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+                <Input
+                  id="admin-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                />
               </Field>
             </div>
             <div className="mt-4 flex justify-end">
-              <Button onClick={saveProfile} loading={savingProfile} icon={<Save className="h-4 w-4" aria-hidden />}>
+              <Button
+                onClick={saveProfile}
+                loading={savingProfile}
+                icon={<Save className="h-4 w-4" aria-hidden />}
+              >
                 Save profile
               </Button>
             </div>
           </AdminPanel>
 
-          <AdminPanel title="Security" description="Password changes sign you out of every session.">
+          <AdminPanel
+            title="Security"
+            description="Password changes sign you out of every session."
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Field label="Current password" htmlFor="admin-current-password">
@@ -205,8 +231,8 @@ export default function AdminSettingsPage() {
               <p className="text-sm font-semibold text-ink-900">Role and access</p>
               <p className="mt-1">
                 Your session has the <strong>admin</strong> role. Admin routes are separate from the
-                customer app and every sensitive action is recorded in the audit log. Never share admin
-                credentials in the demo video.
+                customer app and every sensitive action is recorded in the audit log. Never share
+                admin credentials in the demo video.
               </p>
             </div>
           </Card>

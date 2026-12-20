@@ -78,7 +78,10 @@ function ToggleRow({
     <label htmlFor={id} className="flex cursor-pointer items-start justify-between gap-4 py-3.5">
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-ink-950">{label}</span>
-        <span id={`${id}-description`} className="mt-0.5 block text-xs leading-relaxed text-ink-600">
+        <span
+          id={`${id}-description`}
+          className="mt-0.5 block text-xs leading-relaxed text-ink-600"
+        >
           {description}
         </span>
       </span>
@@ -131,11 +134,15 @@ export default function SettingsPage() {
     if (!me.data) return;
     setCountry(me.data.profile.country ?? 'NG');
     setPhone(me.data.profile.phone ?? '');
-    setExpectedDay(me.data.profile.expectedSalaryDay ? String(me.data.profile.expectedSalaryDay) : '');
+    setExpectedDay(
+      me.data.profile.expectedSalaryDay ? String(me.data.profile.expectedSalaryDay) : '',
+    );
     setNotifyTransactions(me.data.notificationPreferences.notifyTransactions);
     setNotifySummaries(me.data.notificationPreferences.notifySummaries);
     const today = new Date();
-    setStatementFrom(`${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, '0')}-01`);
+    setStatementFrom(
+      `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, '0')}-01`,
+    );
     setStatementTo(today.toISOString().slice(0, 10));
   }, [me.data]);
 
@@ -151,7 +158,11 @@ export default function SettingsPage() {
     }
     setSavingProfile(true);
     try {
-      await api.profile.update({ country, phone: normalisePhone(country, phone), timezone: 'Africa/Lagos' });
+      await api.profile.update({
+        country,
+        phone: normalisePhone(country, phone),
+        timezone: 'Africa/Lagos',
+      });
       await queryClient.invalidateQueries();
       toast({ kind: 'success', title: 'Profile saved' });
     } catch (error) {
@@ -186,7 +197,11 @@ export default function SettingsPage() {
       await queryClient.invalidateQueries();
       toast({ kind: 'success', title: 'Notification preferences saved' });
     } catch (error) {
-      toast({ kind: 'error', title: 'Could not save preferences', description: errorMessage(error) });
+      toast({
+        kind: 'error',
+        title: 'Could not save preferences',
+        description: errorMessage(error),
+      });
     } finally {
       setSavingNotifications(false);
     }
@@ -200,10 +215,19 @@ export default function SettingsPage() {
     setSavingPassword(true);
     try {
       await api.auth.changePassword({ currentPassword, password: newPassword, confirmPassword });
-      toast({ kind: 'success', title: 'Password changed', description: 'Sign in again with your new password.' });
+      toast({
+        kind: 'success',
+        title: 'Password changed',
+        description: 'Sign in again with your new password.',
+      });
+      queryClient.clear();
       router.replace('/login');
     } catch (error) {
-      toast({ kind: 'error', title: 'Could not change password', description: errorMessage(error) });
+      toast({
+        kind: 'error',
+        title: 'Could not change password',
+        description: errorMessage(error),
+      });
     } finally {
       setSavingPassword(false);
     }
@@ -247,10 +271,12 @@ export default function SettingsPage() {
     timeZone: 'Africa/Lagos',
   }).format(new Date(data.user.createdAt));
   const accountId = `PS-${data.user.id.slice(0, 8).toUpperCase()}`;
-  const initials = `${data.user.firstName.slice(0, 1)}${data.user.lastName.slice(0, 1)}`.toUpperCase();
-  const copyableAccount = salaryActive && salaryAccount?.accountNumber
-    ? `${salaryAccount.accountNumber}\n${salaryAccount.bankName ?? ''}\n${salaryAccount.accountName ?? ''}`
-    : null;
+  const initials =
+    `${data.user.firstName.slice(0, 1)}${data.user.lastName.slice(0, 1)}`.toUpperCase();
+  const copyableAccount =
+    salaryActive && salaryAccount?.accountNumber
+      ? `${salaryAccount.accountNumber}\n${salaryAccount.bankName ?? ''}\n${salaryAccount.accountName ?? ''}`
+      : null;
 
   return (
     <div className="mx-auto max-w-[1120px]">
@@ -283,8 +309,14 @@ export default function SettingsPage() {
                   <p className="truncate text-lg font-semibold text-ink-950">
                     {data.user.firstName} {data.user.lastName}
                   </p>
-                  <p className="mt-0.5 text-xs capitalize text-ink-600">{data.limits.tier} account</p>
-                  <Badge tone={data.kyc.status === 'approved' ? 'success' : 'pending'} dot className="mt-2">
+                  <p className="mt-0.5 text-xs capitalize text-ink-600">
+                    {data.limits.tier} account
+                  </p>
+                  <Badge
+                    tone={data.kyc.status === 'approved' ? 'success' : 'pending'}
+                    dot
+                    className="mt-2"
+                  >
                     KYC {data.kyc.status.replaceAll('_', ' ')}
                   </Badge>
                 </div>
@@ -300,7 +332,9 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-ink-600">Email</dt>
-                  <dd className="max-w-[170px] truncate font-medium text-ink-950">{data.user.email}</dd>
+                  <dd className="max-w-[170px] truncate font-medium text-ink-950">
+                    {data.user.email}
+                  </dd>
                 </div>
               </dl>
               <ButtonLink href="/onboarding/kyc" variant="secondary" className="mt-5 w-full">
@@ -315,7 +349,9 @@ export default function SettingsPage() {
                 <h2 className="text-[15px] font-semibold text-ink-950">Account Details</h2>
                 <p className="mt-0.5 text-xs text-ink-600">Dedicated salary collection account</p>
               </div>
-              {copyableAccount ? <CopyButton value={copyableAccount} label="Copy account details" /> : null}
+              {copyableAccount ? (
+                <CopyButton value={copyableAccount} label="Copy account details" />
+              ) : null}
             </div>
             {salaryAccount ? (
               <div className="mt-4">
@@ -324,8 +360,8 @@ export default function SettingsPage() {
                 </p>
                 <p className="mt-1 break-all font-display text-[26px] font-semibold leading-tight tracking-tight tabular-nums text-ink-950">
                   {salaryActive
-                    ? salaryAccount.accountNumber ?? salaryAccount.accountNumberMasked
-                    : salaryAccount.accountNumberMasked ?? '••••••••••'}
+                    ? (salaryAccount.accountNumber ?? salaryAccount.accountNumberMasked)
+                    : (salaryAccount.accountNumberMasked ?? '••••••••••')}
                 </p>
                 <dl className="mt-4 space-y-2 text-sm">
                   <div>
@@ -336,7 +372,9 @@ export default function SettingsPage() {
                   </div>
                   <div>
                     <dt className="text-xs text-ink-600">Bank Name</dt>
-                    <dd className="font-medium text-ink-950">{salaryAccount.bankName ?? 'Bank pending'}</dd>
+                    <dd className="font-medium text-ink-950">
+                      {salaryAccount.bankName ?? 'Bank pending'}
+                    </dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-3">
@@ -352,7 +390,10 @@ export default function SettingsPage() {
             ) : (
               <div className="mt-4 rounded-xl border border-dashed border-line bg-mist-50 p-4 text-sm text-ink-600">
                 No salary account yet. Complete KYC and provisioning first.{' '}
-                <Link href="/onboarding/kyc" className="font-semibold text-brand-700 hover:underline">
+                <Link
+                  href="/onboarding/kyc"
+                  className="font-semibold text-brand-700 hover:underline"
+                >
                   Go to verification
                 </Link>
               </div>
@@ -365,10 +406,7 @@ export default function SettingsPage() {
               <InfoRow label="Email" value={data.user.email} />
               <InfoRow label="Role" value={<span className="capitalize">{data.user.role}</span>} />
               <InfoRow label="Email verified" value={data.user.emailVerified ? 'Yes' : 'No'} />
-              <InfoRow
-                label="KYC status"
-                value={<StatusBadge status={data.kyc.status} />}
-              />
+              <InfoRow label="KYC status" value={<StatusBadge status={data.kyc.status} />} />
             </dl>
           </Card>
 
@@ -378,10 +416,15 @@ export default function SettingsPage() {
               description="Verified-tier controls applied before every split runs."
             />
             <dl className="mt-3">
-              <InfoRow label="Tier" value={<span className="capitalize">{data.limits.tier}</span>} />
+              <InfoRow
+                label="Tier"
+                value={<span className="capitalize">{data.limits.tier}</span>}
+              />
               <InfoRow
                 label="Per beneficiary transfer"
-                value={<span className="tabular-nums">{formatMinor(data.limits.maxPerTransfer)}</span>}
+                value={
+                  <span className="tabular-nums">{formatMinor(data.limits.maxPerTransfer)}</span>
+                }
               />
               <InfoRow
                 label="Per pay cycle"
@@ -403,8 +446,8 @@ export default function SettingsPage() {
               <div>
                 <p className="text-sm font-semibold text-ink-950">Need help?</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-600">
-                  Check the split breakdown, transaction detail or provider reference before contacting
-                  support. Uncertain provider outcomes are reconciled, never guessed.
+                  Check the split breakdown, transaction detail or provider reference before
+                  contacting support. Uncertain provider outcomes are reconciled, never guessed.
                 </p>
                 <Link
                   href="/transactions"
@@ -476,7 +519,11 @@ export default function SettingsPage() {
               </Field>
             </div>
             <div className="mt-4 flex justify-end">
-              <Button onClick={saveProfile} loading={savingProfile} icon={<Save className="h-4 w-4" />}>
+              <Button
+                onClick={saveProfile}
+                loading={savingProfile}
+                icon={<Save className="h-4 w-4" />}
+              >
                 Save changes
               </Button>
             </div>
@@ -588,7 +635,9 @@ export default function SettingsPage() {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-ink-950">Password</p>
-                  <p className="text-xs text-ink-600">Use a unique password you do not use elsewhere.</p>
+                  <p className="text-xs text-ink-600">
+                    Use a unique password you do not use elsewhere.
+                  </p>
                 </div>
               </div>
               <Button
@@ -635,7 +684,11 @@ export default function SettingsPage() {
                     onChange={(event) => setConfirmPassword(event.target.value)}
                   />
                 </Field>
-                <Button onClick={changePassword} loading={savingPassword} icon={<KeyRound className="h-4 w-4" />}>
+                <Button
+                  onClick={changePassword}
+                  loading={savingPassword}
+                  icon={<KeyRound className="h-4 w-4" />}
+                >
                   Update password
                 </Button>
               </div>

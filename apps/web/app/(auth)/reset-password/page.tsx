@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +15,7 @@ type Values = z.infer<typeof resetPasswordSchema>;
 
 function ResetForm() {
   const token = useSearchParams().get('token') ?? '';
+  const queryClient = useQueryClient();
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -77,6 +79,8 @@ function ResetForm() {
               password: values.password,
               confirmPassword: values.confirmPassword,
             });
+            // The server revokes every session; drop any cached user so /login does not bounce.
+            queryClient.clear();
             setDone(true);
           } catch (err) {
             setError(errorMessage(err));

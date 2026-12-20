@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpRight,
   BookOpenCheck,
@@ -36,6 +37,7 @@ const nav = [
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const me = useMe();
   const [open, setOpen] = useState(false);
 
@@ -78,6 +80,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await api.auth.logout().catch(() => undefined);
+    queryClient.clear();
     router.replace('/admin/login');
   };
 
@@ -107,7 +110,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 >
                   {item.short}
                   {active ? (
-                    <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-brand-500" aria-hidden />
+                    <span
+                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-brand-500"
+                      aria-hidden
+                    />
                   ) : null}
                 </Link>
               );
@@ -158,7 +164,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
               aria-expanded={open}
               aria-controls="admin-mobile-nav"
             >
-              {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+              {open ? (
+                <X className="h-5 w-5" aria-hidden />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden />
+              )}
             </button>
           </div>
         </div>
@@ -168,7 +178,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
               <nav className="grid gap-1" aria-label="Admin mobile">
                 {nav.map((item) => {
-                  const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+                  const active = item.exact
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href);
                   return (
                     <Link
                       key={item.href}
@@ -304,7 +316,10 @@ export function AdminMetric({
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-ink-600">{label}</p>
         {icon ? (
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-600" aria-hidden>
+          <span
+            className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-600"
+            aria-hidden
+          >
             {icon}
           </span>
         ) : null}

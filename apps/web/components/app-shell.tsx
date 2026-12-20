@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   Building2,
@@ -46,6 +47,7 @@ function isActive(pathname: string, href: string) {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const me = useMe();
   const notifications = useNotifications(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -103,7 +105,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-4 mt-4 rounded-xl border border-line bg-ink-50 p-3">
           <div className="flex items-center gap-2 text-ink-600">
             <Building2 className="h-3.5 w-3.5" aria-hidden />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">Salary account</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">
+              Salary account
+            </span>
           </div>
           <p className="mt-1.5 text-sm font-semibold text-ink-950">
             {salaryAccount.bankName ?? 'Collection account'}
@@ -193,6 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Sign out"
             onClick={async () => {
               await api.auth.logout().catch(() => undefined);
+              queryClient.clear();
               router.replace('/login');
             }}
           >
@@ -314,6 +319,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     role="menuitem"
                     onClick={async () => {
                       await api.auth.logout().catch(() => undefined);
+                      queryClient.clear();
                       router.replace('/login');
                     }}
                   >
@@ -336,13 +342,26 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <div className="animate-pop-in absolute inset-y-0 left-0 w-[300px] max-w-[85vw] shadow-2xl">{mobileMenu}</div>
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <div
+            className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="animate-pop-in absolute inset-y-0 left-0 w-[300px] max-w-[85vw] shadow-2xl">
+            {mobileMenu}
+          </div>
         </div>
       ) : null}
 
-      <main id="main" className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-9 lg:py-8 print:max-w-none print:p-0">
+      <main
+        id="main"
+        className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-9 lg:py-8 print:max-w-none print:p-0"
+      >
         {children}
       </main>
     </div>
