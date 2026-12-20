@@ -116,8 +116,24 @@ async function snap(name, target = page) {
   });
 }
 
+// The reskin renders desktop and mobile variants in the same DOM and toggles them
+// with CSS (`hidden lg:block` / `lg:hidden`), so text waits must ignore hidden copies.
 async function waitText(target, text, timeout = 30000) {
-  await target.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout });
+  await target
+    .getByText(text, { exact: false })
+    .filter({ visible: true })
+    .first()
+    .waitFor({ state: 'visible', timeout });
+}
+
+async function waitEnabled(locator, timeout = 20000) {
+  await locator.waitFor({ state: 'visible', timeout });
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (await locator.isEnabled()) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`Element did not become enabled: ${locator}`);
 }
 
 const passed = [];
@@ -138,25 +154,65 @@ async function step(name, fn) {
   }
 }
 
+// Auth forms are client components: submitting before React hydrates does a native
+// form submit that goes nowhere. Wait for the app's initial client requests to settle.
+async function gotoHydrated(target, url) {
+  await target.goto(url, { waitUntil: 'domcontentloaded' });
+  await target.waitForLoadState('networkidle').catch(() => {});
+}
+
 async function loginCustomer(target, email, password, expectUrl = /\/dashboard/) {
-  await target.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
+  await gotoHydrated(target, `${BASE}/login`);
   await target.fill('#email', email);
   await target.fill('#password', password);
   await target.getByRole('button', { name: 'Sign in', exact: true }).click();
   await target.waitForURL(expectUrl, { timeout: 30000 });
 }
 
+// On Vercel there is no long-lived worker: mutating requests drain the Postgres job table
+// from `after()`, and the idempotent `POST /internal/cron/tick` (called by the GitHub Actions
+// scheduler workflow every 15 minutes) is the safety net. HePaid returns a freshly created
+// transfer as `Pending` even when it settles a second later, so the app holds it pending and
+// queues a reconcile job for +60s. Polling with GETs never triggers the drain, and GitHub
+// heavily throttles scheduled workflows, so while waiting we invoke the same documented
+// idempotent tick (never print the secret). Reconciliation still runs through the real
+// TransferService.reconcile() -> HePaid GET /transfers/:reference path.
+const CRON_SECRET = process.env.CRON_SECRET ?? process.env.E2E_CRON_SECRET ?? '';
+async function nudgeScheduler() {
+  if (!CRON_SECRET) return null;
+  try {
+    const res = await fetch(`${BASE}/api/v1/internal/cron/tick`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${CRON_SECRET}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function pollLatestSplit(predicate, timeoutMs = 120000) {
   const started = Date.now();
   let last = null;
+  let lastNudge = -15000;
   while (Date.now() - started < timeoutMs) {
-    const res = await context.request.get(`${BASE}/api/v1/splits?limit=5`);
-    if (res.ok()) {
-      const body = await res.json();
-      last = body.items?.[0] ?? null;
-      if (last && predicate(last)) return last;
+    try {
+      const res = await context.request.get(`${BASE}/api/v1/splits?limit=5`);
+      if (res.ok()) {
+        const body = await res.json();
+        last = body.items?.[0] ?? null;
+        if (last && predicate(last)) return last;
+      }
+    } catch {
+      // Transient network error (e.g. ECONNRESET) — retry until the deadline.
     }
-    await page.waitForTimeout(2000);
+    const elapsed = Date.now() - started;
+    if (elapsed - lastNudge >= 15000) {
+      lastNudge = elapsed;
+      await nudgeScheduler();
+    }
+    await new Promise((r) => setTimeout(r, 2000));
   }
   throw new Error(`Timed out waiting for split: ${JSON.stringify(last)?.slice(0, 300)}`);
 }
@@ -188,7 +244,7 @@ try {
 
   // ------------------------------------------------------------------ signup
   await step('sign up a new customer', async () => {
-    await page.goto(`${BASE}/signup`, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page, `${BASE}/signup`);
     await page.fill('#firstName', 'Eve');
     await page.fill('#lastName', 'Tester');
     await page.fill('#email', EMAIL);
@@ -213,11 +269,14 @@ try {
 
   // ------------------------------------------------------------ onboarding
   await step('complete profile onboarding (phone + expected day)', async () => {
-    await page.fill('#phone', '08012345678');
-    await page.selectOption('#expected-day', '25');
-    await page.getByRole('button', { name: 'Save and continue' }).click();
+    // Desktop variant is visible at the 1440px viewport; mobile ids (#m-onboarding-*) are hidden.
+    await page.fill('#d-onboarding-phone', '08012345678');
+    await page.selectOption('#d-onboarding-expected-day', '25');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.waitForURL(/\/onboarding\/kyc/, { timeout: 30000 });
-    await waitText(page, 'Verify your identity');
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await waitText(page, 'Select Verification Region');
+    await page.locator('#d-kyc-id-number').waitFor({ state: 'visible', timeout: 30000 });
     await snap('04-kyc-form');
   });
 
@@ -244,14 +303,20 @@ try {
     await gen.close();
     assert.ok(selfieB64.length > 500, 'selfie jpeg generated');
 
-    await page.locator('#id-number').fill('22222222222');
-    await page.locator('input[type=file]').setInputFiles({
-      name: 'selfie.jpg',
-      mimeType: 'image/jpeg',
-      buffer: Buffer.from(selfieB64, 'base64'),
-    });
+    // The KYC flow is three steps: identity details -> Continue -> biometrics liveness -> submit.
+    await page.locator('#d-kyc-id-number').fill('22222222222');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await waitText(page, 'Biometric Liveness Verification');
+    await page
+      .locator('input[type=file]')
+      .filter({ visible: true })
+      .setInputFiles({
+        name: 'selfie.jpg',
+        mimeType: 'image/jpeg',
+        buffer: Buffer.from(selfieB64, 'base64'),
+      });
     await waitText(page, 'Selfie captured', 15000);
-    await page.locator('input[type=checkbox]').check();
+    await page.locator('input[type=checkbox]').filter({ visible: true }).check();
     await page.getByRole('button', { name: /Submit for verification/ }).click();
     await waitText(page, 'Identity approved', 90000);
     await waitText(page, 'KYC approved');
@@ -281,11 +346,11 @@ try {
     await page.selectOption('#wallet-category', 'savings');
     await page.fill('#wallet-target', '50000');
     await page.fill('#wallet-description', 'E2E savings wallet');
-    await page.getByRole('button', { name: 'Save wallet' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.waitForURL(/\/wallets\/[0-9a-f-]+$/, { timeout: 30000 });
     ids.wallet1 = page.url().split('/wallets/')[1].split('?')[0];
-    await waitText(page, 'Wallet overview');
-    await waitText(page, 'Available balance');
+    await waitText(page, 'Available Balance');
+    await waitText(page, 'Linked Rule');
     await snap('07-wallet-created');
   });
 
@@ -293,10 +358,10 @@ try {
     await page.goto(`${BASE}/wallets/new`, { waitUntil: 'domcontentloaded' });
     await page.fill('#wallet-name', 'E2E Big Goal');
     await page.selectOption('#wallet-category', 'other');
-    await page.getByRole('button', { name: 'Save wallet' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.waitForURL(/\/wallets\/[0-9a-f-]+$/, { timeout: 30000 });
     ids.wallet2 = page.url().split('/wallets/')[1].split('?')[0];
-    await waitText(page, 'Wallet overview');
+    await waitText(page, 'Available Balance');
   });
 
   await step('create beneficiary with live HePaid account-name lookup', async () => {
@@ -308,11 +373,11 @@ try {
       .waitFor({ state: 'attached', timeout: 30000 });
     await page.selectOption('#beneficiary-bank', '011');
     await page.fill('#beneficiary-account', '3046507407');
-    await page.getByRole('button', { name: 'Verify account' }).click();
+    await page.getByRole('button', { name: 'Verify', exact: true }).click();
     await waitText(page, 'SALIU MOSHOOD KOLAWOLE', 30000);
     await page.fill('#beneficiary-narration', 'Family support');
     await snap('08-beneficiary-resolved');
-    await page.getByRole('button', { name: 'Save beneficiary' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.waitForURL(/\/beneficiaries\/[0-9a-f-]+$/, { timeout: 30000 });
     ids.beneficiary = page.url().split('/beneficiaries/')[1].split('?')[0];
     await waitText(page, 'E2E Mother');
@@ -321,15 +386,17 @@ try {
   // ------------------------------------------------------------ rules
   await step('rule 1: 10% of salary to E2E Savings (wallet)', async () => {
     await page.goto(`${BASE}/wallets/${ids.wallet1}`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'Create rule' }).click();
-    await page.waitForURL(/\/rules\/new/, { timeout: 30000 });
-    await page.fill('#rule-name', 'E2E Ten Percent');
-    await page.selectOption('#rule-priority', '1');
+    await page.getByRole('link', { name: 'Create Rule', exact: true }).click();
+    await page.waitForURL(/\/rules\/new\?.*destinationType=wallet/, { timeout: 30000 });
+    await page.fill('#create-rule-name', 'E2E Ten Percent');
+    await page.selectOption('#create-rule-priority', '1');
+    // Destination arrives preset from the wallet link; confirm it is resolved and shown.
+    await waitText(page, 'E2E Savings', 20000);
     await page.getByRole('button', { name: 'Percentage (%)' }).click();
-    await page.fill('#rule-value', '10');
+    await page.fill('#create-rule-value', '10');
     await waitText(page, 'Live allocation preview');
     await snap('09-rule-builder-preview');
-    await page.getByRole('button', { name: 'Save draft and review' }).click();
+    await page.getByRole('button', { name: 'Save & Review Rule' }).click();
     await page.waitForURL(/\/rules\/[0-9a-f-]+\?review=1/, { timeout: 30000 });
     ids.rule1 = page.url().split('/rules/')[1].split('?')[0];
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 20000 });
@@ -341,12 +408,13 @@ try {
 
   await step('rule 2: fixed ₦100,000 to E2E Mother (beneficiary)', async () => {
     await page.goto(`${BASE}/beneficiaries/${ids.beneficiary}`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'Create split rule' }).click();
-    await page.waitForURL(/\/rules\/new/, { timeout: 30000 });
-    await page.fill('#rule-name', 'E2E Mother');
-    await page.selectOption('#rule-priority', '2');
-    await page.fill('#rule-value', '100000');
-    await page.getByRole('button', { name: 'Save draft and review' }).click();
+    await page.getByRole('link', { name: 'Create Rule', exact: true }).click();
+    await page.waitForURL(/\/rules\/new\?.*destinationType=beneficiary/, { timeout: 30000 });
+    await page.fill('#create-rule-name', 'E2E Mother');
+    await page.selectOption('#create-rule-priority', '2');
+    await waitText(page, 'E2E Mother', 20000);
+    await page.fill('#create-rule-value', '100000');
+    await page.getByRole('button', { name: 'Save & Review Rule' }).click();
     await page.waitForURL(/\/rules\/[0-9a-f-]+\?review=1/, { timeout: 30000 });
     ids.rule2 = page.url().split('/rules/')[1].split('?')[0];
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 20000 });
@@ -357,12 +425,13 @@ try {
 
   await step('rule 3: fixed ₦1,000,000 to E2E Big Goal (will be skipped whole)', async () => {
     await page.goto(`${BASE}/wallets/${ids.wallet2}`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'Create rule' }).click();
-    await page.waitForURL(/\/rules\/new/, { timeout: 30000 });
-    await page.fill('#rule-name', 'E2E Big Goal');
-    await page.selectOption('#rule-priority', '3');
-    await page.fill('#rule-value', '1000000');
-    await page.getByRole('button', { name: 'Save draft and review' }).click();
+    await page.getByRole('link', { name: 'Create Rule', exact: true }).click();
+    await page.waitForURL(/\/rules\/new\?.*destinationType=wallet/, { timeout: 30000 });
+    await page.fill('#create-rule-name', 'E2E Big Goal');
+    await page.selectOption('#create-rule-priority', '3');
+    await waitText(page, 'E2E Big Goal', 20000);
+    await page.fill('#create-rule-value', '1000000');
+    await page.getByRole('button', { name: 'Save & Review Rule' }).click();
     await page.waitForURL(/\/rules\/[0-9a-f-]+\?review=1/, { timeout: 30000 });
     ids.rule3 = page.url().split('/rules/')[1].split('?')[0];
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 20000 });
@@ -373,14 +442,15 @@ try {
 
   await step('rules list shows all three active rules', async () => {
     await page.goto(`${BASE}/rules`, { waitUntil: 'domcontentloaded' });
-    // "Split Rules" also appears in the nav, so wait for the loaded rule cards instead.
+    // "Split Rules" also appears in the nav, so wait for the loaded rule table instead.
     await waitText(page, 'E2E Ten Percent', 20000);
-    await waitText(page, '3 active rules', 20000);
+    await page.getByRole('tab', { name: 'Active' }).click();
+    await waitText(page, 'Showing 3 of 3 active salary rules', 20000);
     const body = await page.locator('body').innerText();
     assert.ok(body.includes('E2E Ten Percent'), 'rule 1 listed');
     assert.ok(body.includes('E2E Mother'), 'rule 2 listed');
     assert.ok(body.includes('E2E Big Goal'), 'rule 3 listed');
-    assert.ok(body.includes('3 active rules'), '3 active rules count');
+    assert.ok(body.includes('Showing 3 of 3 active salary rules'), '3 active rules count');
     await snap('11-rules-active');
   });
 
@@ -401,21 +471,22 @@ try {
   watch(adminPage, 'admin');
 
   await step('admin signs in and finds the new customer', async () => {
-    await adminPage.goto(`${BASE}/admin/login`, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(adminPage, `${BASE}/admin/login`);
     await adminPage.fill('#admin-email', ADMIN_EMAIL);
     await adminPage.fill('#admin-password', ADMIN_PASSWORD);
     await adminPage.getByRole('button', { name: 'Confirm' }).click();
     await adminPage.waitForURL(/\/admin$/, { timeout: 30000 });
-    await waitText(adminPage, 'Overview');
+    await waitText(adminPage, 'Total Users');
     await adminPage.goto(`${BASE}/admin/users`, { waitUntil: 'domcontentloaded' });
     await waitText(adminPage, 'Users');
     await adminPage.getByLabel('Search users by name or email').fill(EMAIL);
     const row = adminPage.locator('tr', { hasText: EMAIL });
     await row.waitFor({ state: 'visible', timeout: 20000 });
-    await row.getByRole('link', { name: 'View' }).click();
+    await row.getByRole('link', { name: 'View Eve Tester' }).click();
     await adminPage.waitForURL(/\/admin\/users\/[0-9a-f-]+/, { timeout: 30000 });
     await waitText(adminPage, 'Eve Tester');
-    await waitText(adminPage, 'Pay-in eligible');
+    await waitText(adminPage, 'Initiate pay-in');
+    await waitEnabled(adminPage.getByRole('button', { name: 'Initiate pay-in' }));
     await snap('13-admin-user-detail', adminPage);
   });
 
@@ -424,10 +495,11 @@ try {
     const dialog = adminPage.getByRole('dialog');
     await dialog.waitFor({ state: 'visible', timeout: 15000 });
     await waitText(adminPage, 'Active rules', 15000);
-    await dialog.getByText('E2E Ten Percent').waitFor({ state: 'visible', timeout: 15000 });
+    await dialog.getByText('E2E Ten Percent').first().waitFor({ state: 'visible', timeout: 15000 });
     await adminPage.fill('#payin-amount', '600000');
     await adminPage.fill('#payin-note', `E2E run ${RUN_ID}`);
     await snap('14-admin-payin-dialog', adminPage);
+    await waitEnabled(dialog.getByRole('button', { name: 'Credit salary and split' }));
     await adminPage.getByRole('button', { name: 'Credit salary and split' }).click();
     await waitText(adminPage, 'Pay-in result', 120000);
     await waitText(adminPage, 'Remaining salary', 10000);
@@ -439,8 +511,11 @@ try {
   // ------------------------------------------------------------ split results
   let firstSplit;
   await step('background drain completes the admin split and HePaid transfers', async () => {
+    // A skipped rule makes the overall execution partially_completed (PRD FR / ARCHITECTURE §7):
+    // successful when all allocations succeed, partially_completed when at least one is skipped.
     firstSplit = await pollLatestSplit(
-      (ex) => ex.status === 'successful' && ex.items.every((i) => i.status !== 'pending'),
+      (ex) =>
+        ex.status === 'partially_completed' && ex.items.every((i) => i.status !== 'pending'),
       120000,
     );
     assert.equal(firstSplit.trigger, 'admin');
@@ -467,9 +542,9 @@ try {
   await step('split history and breakdown show skipped rule whole', async () => {
     await page.goto(`${BASE}/splits`, { waitUntil: 'domcontentloaded' });
     await waitText(page, 'Split history');
-    await waitText(page, 'Successful', 20000);
+    await waitText(page, 'Partially completed', 20000);
     await snap('17-splits-list');
-    await page.locator('a[href^="/splits/"]').first().click();
+    await page.locator('a[href^="/splits/"]').filter({ visible: true }).first().click();
     await page.waitForURL(/\/splits\/[0-9a-f-]+/, { timeout: 30000 });
     await waitText(page, 'Split execution');
     const body = await page.locator('body').innerText();
@@ -479,19 +554,19 @@ try {
     assert.ok(body.includes('E2E Mother'));
     assert.ok(body.includes('E2E Big Goal'));
     assert.ok(body.includes('Skipped — insufficient funds'));
-    assert.ok(body.includes('Successful'));
+    assert.ok(body.includes('Partially completed'));
     await snap('18-split-detail');
   });
 
   await step('wallet balances reflect allocations', async () => {
     await page.goto(`${BASE}/wallets/${ids.wallet1}`, { waitUntil: 'domcontentloaded' });
-    await waitText(page, 'Available balance');
-    await waitText(page, '₦60,000.00');
+    await waitText(page, 'Available Balance');
+    await waitText(page, '₦60,000');
     await snap('19-wallet-funded');
     await page.goto(`${BASE}/wallets/${ids.wallet2}`, { waitUntil: 'domcontentloaded' });
-    await waitText(page, 'Available balance');
+    await waitText(page, 'Available Balance');
     const body = await page.locator('body').innerText();
-    assert.ok(body.includes('₦0.00'), 'skipped rule wallet stays at ₦0.00');
+    assert.ok(body.includes('₦0'), 'skipped rule wallet stays at ₦0');
   });
 
   await step('transactions list, receipt PDF and statements download', async () => {
@@ -500,7 +575,7 @@ try {
     await waitText(page, 'Transfer to E2E Mother', 20000);
     await waitText(page, 'Allocation to E2E Savings');
     const body = await page.locator('body').innerText();
-    assert.ok(body.includes('Salary received'));
+    assert.ok(body.includes('Administrative test salary pay-in'));
     assert.ok(body.includes('Successful'));
     await snap('20-transactions');
 
@@ -510,7 +585,7 @@ try {
     const csvText = await readFile(csv.path, 'utf8');
     assert.ok(csvText.includes('Reference'), 'csv header');
     assert.ok(csvText.includes('Transfer to E2E Mother'), 'csv contains the beneficiary transfer');
-    assert.ok(csvText.includes('Salary received'), 'csv contains salary');
+    assert.ok(csvText.includes('Administrative test salary pay-in'), 'csv contains salary');
 
     // PDF statement
     const pdf = await downloadVia(page, 'PDF statement');
@@ -525,6 +600,7 @@ try {
     await waitText(page, 'Transfer to E2E Mother', 20000);
     await page
       .getByRole('link', { name: /Transfer to E2E Mother/ })
+      .filter({ visible: true })
       .first()
       .click();
     await page.waitForURL(/\/transactions\/[0-9a-f-]+/, { timeout: 30000 });
@@ -539,7 +615,7 @@ try {
   await step('notifications listed and marked read', async () => {
     await page.goto(`${BASE}/notifications`, { waitUntil: 'domcontentloaded' });
     await waitText(page, 'Notifications');
-    await waitText(page, 'Salary split complete', 20000);
+    await waitText(page, 'Salary split partially completed', 20000);
     await waitText(page, 'Transfer complete');
     await snap('22-notifications');
     await page.getByRole('button', { name: 'Mark all read' }).click();
@@ -551,7 +627,7 @@ try {
 
   await step('settings: profile, salary day, notifications, data export', async () => {
     await page.goto(`${BASE}/settings`, { waitUntil: 'domcontentloaded' });
-    await waitText(page, 'Settings');
+    await waitText(page, 'Profile & Setting');
     await page.fill('#settings-phone', '08012345679');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await waitText(page, 'Profile saved', 15000);
@@ -583,15 +659,15 @@ try {
   // ------------------------------------------------------------ move + run now
   await step('move ₦1,000 from wallet to salary account', async () => {
     await page.goto(`${BASE}/wallets/${ids.wallet1}`, { waitUntil: 'domcontentloaded' });
-    await waitText(page, 'Available balance');
-    await page.getByRole('button', { name: 'Move to salary' }).click();
+    await waitText(page, 'Available Balance');
+    await page.getByRole('button', { name: 'Move', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor({ state: 'visible', timeout: 10000 });
     await page.fill('#move-amount', '1000');
     await dialog.getByRole('button', { name: 'Confirm move' }).click();
     await waitText(page, 'Moved to salary account', 20000);
     await dialog.waitFor({ state: 'hidden', timeout: 15000 });
-    await waitText(page, '₦59,000.00', 15000);
+    await waitText(page, '₦59,000', 15000);
     await snap('25-wallet-moved');
   });
 
@@ -602,8 +678,9 @@ try {
     await page.getByRole('button', { name: 'Run Now' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor({ state: 'visible', timeout: 10000 });
-    await dialog.getByText('Review Run Now').waitFor({ state: 'visible', timeout: 10000 });
-    await dialog.getByText('E2E Big Goal').waitFor({ state: 'visible', timeout: 20000 });
+    await dialog.getByText('Review Run Now').first().waitFor({ state: 'visible', timeout: 10000 });
+    // The rule name and its destination are both "E2E Big Goal", so scope to the first match.
+    await dialog.getByText('E2E Big Goal').first().waitFor({ state: 'visible', timeout: 20000 });
     await snap('26-run-now-preview');
     const confirm = dialog.getByRole('button', { name: 'Confirm split' });
     await confirm.waitFor({ state: 'visible', timeout: 10000 });
@@ -623,7 +700,7 @@ try {
     const manual = await pollLatestSplit(
       (ex) =>
         ex.trigger === 'manual' &&
-        ex.status === 'successful' &&
+        ex.status === 'partially_completed' &&
         ex.items.every((i) => i.status !== 'pending'),
       120000,
     );
@@ -641,8 +718,8 @@ try {
     await waitText(page, '₦281,000.00', 15000);
     await snap('27-dashboard-after-run-now');
     await page.goto(`${BASE}/wallets/${ids.wallet1}`, { waitUntil: 'domcontentloaded' });
-    await waitText(page, 'Available balance');
-    await waitText(page, '₦119,000.00', 15000);
+    await waitText(page, 'Available Balance');
+    await waitText(page, '₦119,000', 15000);
   });
 
   await step('API idempotency, CSRF and authorization checks (Playwright request)', async () => {
@@ -692,7 +769,7 @@ try {
   // ------------------------------------------------------------ password flows
   await step('change password from settings and sign in with the new password', async () => {
     await page.goto(`${BASE}/settings`, { waitUntil: 'domcontentloaded' });
-    await waitText(page, 'Settings');
+    await waitText(page, 'Profile & Setting');
     await page.getByRole('button', { name: 'Change password' }).click();
     await page.locator('#current-password').fill(PASSWORD);
     await page.locator('#new-password-settings').fill(NEW_PASSWORD);
@@ -710,9 +787,10 @@ try {
   });
 
   await step('forgot-password email link resets the password', async () => {
-    await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
+    await gotoHydrated(page, `${BASE}/login`);
     await page.getByRole('link', { name: 'Forgot password?' }).click();
     await page.waitForURL(/\/forgot-password/, { timeout: 30000 });
+    await page.waitForLoadState('networkidle').catch(() => {});
     await page.fill('#forgot-email', EMAIL);
     await page.getByRole('button', { name: 'Send reset link' }).click();
     await waitText(page, 'Check your inbox', 20000);
@@ -721,6 +799,7 @@ try {
     const link = extractLink(row.text, '/reset-password');
     assert.ok(link.startsWith(BASE), 'reset link uses APP_BASE_URL');
     await page.goto(link, { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle').catch(() => {});
     await waitText(page, 'Choose a new password');
     await page.fill('#new-password', RESET_PASSWORD);
     await page.fill('#confirm-new-password', RESET_PASSWORD);
@@ -761,13 +840,13 @@ try {
   // ------------------------------------------------------------ admin pages
   await step('admin console pages render with real data', async () => {
     const adminChecks = [
-      ['/admin', 'Overview'],
+      ['/admin', 'Total Users'],
       ['/admin/users', 'Users'],
       ['/admin/payins', 'Salary pay-in runs'],
       ['/admin/salary', 'Salary transactions'],
       ['/admin/reconciliation', 'Reconciliation'],
       ['/admin/audit', 'Audit log'],
-      ['/admin/settings', 'Settings'],
+      ['/admin/settings', 'Personal details'],
     ];
     let index = 0;
     for (const [path, heading] of adminChecks) {
@@ -783,7 +862,7 @@ try {
     }
     await adminPage.goto(`${BASE}/admin/salary`, { waitUntil: 'domcontentloaded' });
     await waitText(adminPage, 'Eve Tester', 20000);
-    await waitText(adminPage, '₦600,000.00');
+    await waitText(adminPage, '₦600,000');
     await adminPage.goto(`${BASE}/admin/audit`, { waitUntil: 'domcontentloaded' });
     await waitText(adminPage, 'admin.payin.confirmed', 20000);
     await adminPage.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
