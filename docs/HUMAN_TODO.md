@@ -1,39 +1,44 @@
 # Human-only tasks — current blockers and handoff
 
-> Status: the product is built, tested and running locally. These are the steps only you can do
-> (accounts, credentials, deployment, recording). **Never paste secret values into chat or commit
-> them.** Put them only in local `.env` / host environment settings. I have not read `.env` and cannot
-> verify its contents.
+> Status (2026-12-20): **deployed and live** at https://paysplit-sigma-ebon.vercel.app.
+> Repo: https://github.com/midi2154/paysplit (public, `main`, CI green). Stack: one Vercel project
+> (Next.js web + Fastify API via `@paysplit/api/serverless`) + Neon Postgres `paysplit`
+> (`eu-central-1`), HePaid/Dojah/ZeptoMail sandboxes configured. Verified live on 2026-12-20:
+> registration + ZeptoMail verification email, email verification link, login/cookies/CSRF,
+> Dojah BVN KYC approved, HePaid Wema collection account provisioned (`******3669`), admin pay-in
+> ₦600,000 → split `successful` (₦60,000 + ₦200,000 wallets, ₦100,000 Mother, ₦50,000 Brother
+> both HePaid `success`, ₦190,000 remainder), emails sent, PDF receipt + CSV statement, ledger
+> reconciles on Neon (7 entries, debits = credits), admin cron tick 401/200, GitHub Actions
+> scheduler tick succeeded, full git history scanned — no secret values committed.
 
-## 1. Provider credentials — blocks live sandbox verification
+## Remaining human steps
 
-- [ ] Create/confirm local `.env` from `.env.example` and fill:
-  - `HEPAID_SECRET_KEY` (`hp_test_sk_…`, HePaid test console → Products → API keys)
-  - `HEPAID_WEBHOOK_SECRET` (`whsec_…`, shown once when the webhook endpoint is created)
-  - `DOJAH_APP_ID`, `DOJAH_SECRET_KEY` (Dojah sandbox app → Developers → Configuration)
-  - `SMTP_PASSWORD` (ZeptoMail `emailapikey` password from the brief)
-  - Stable secrets: `SESSION_SECRET` (`openssl rand -base64 48`), `CRON_SECRET`
-    (`openssl rand -base64 32`), and `FIELD_ENCRYPTION_KEY` (`openssl rand -base64 32` — exactly 32 bytes).
-  - `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` (strong, local only).
-- [x] **Status 2026-12-16 (verified):** the Test/Secret key is now in `.env` and the API server was
-  restarted with it. `npm run hepaid:check` passed (product `PaySpit`, mode Test, key kind Secret, org
-  `TN Build`; NGN test balance funded; 374 banks). A live adapter smoke against the HePaid sandbox
-  also passed: create wallet → fetch wallet → credit wallet (confirmed) → read balance → resolve
-  account (`011 / 3046507407` → `SALIU MOSHOOD KOLAWOLE`) → transfer (first transfer Succeeded and
-  debited the wallet by 10,000 kobo; a second identical transfer was correctly reported Failed) →
-  fetch transfer status. The running app's `GET /api/v1/banks` also returns 374 banks.
-- [ ] Replace the remaining placeholders in `.env` — these still equal the `.env.example` sample
-      values:
-      - `HEPAID_WEBHOOK_SECRET` (`whsec_REPLACE_ME` → copy the real `whsec_…` from the HePaid console
-        after registering a Test-mode endpoint)
-      - `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`, `DOJAH_PUBLIC_KEY` (a sandbox probe currently returns
-        `401 Enter Correct AppId`)
-      - `SMTP_PASSWORD` and `MAIL_TRANSPORT=smtp` (currently `console`, so mail goes to `.dev-mail/`)
-      - `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET`, `DEMO_PASSWORD`,
-        `ADMIN_SEED_PASSWORD` — must be fresh random values before any deployment.
-- [ ] Confirm the Dojah and ZeptoMail values are real sandbox credentials (presence in `/ready` only
-      proves they are set, not valid) by completing the KYC flow and receiving a verification email.
-- [ ] **Rotate the HePaid/ZeptoMail credentials after the assessment** — they were shared in the brief.
+- [ ] **Register the production HePaid webhook** (`https://paysplit-sigma-ebon.vercel.app/api/v1/webhooks/hepaid`,
+      Test mode) in the HePaid console, copy the `whsec_…` into `HEPAID_WEBHOOK_SECRET` on Vercel
+      (`vercel env add HEPAID_WEBHOOK_SECRET production --force`), redeploy, and send a test ping.
+      Until then real bank credits to a collection account won't be pushed; the admin pay-in path
+      and the 15-minute reconciliation tick work without it.
+- [ ] **Rotate all sandbox credentials after the assessment** — HePaid, Dojah and ZeptoMail keys were
+      shared in chat / the brief. Update `.env` and the Vercel env vars when rotating.
+- [ ] **Record the 3–5 minute demo video** using `docs/DEMO_SCRIPT.md`. The live demo user already has
+      KYC + collection account + one completed split so the UI is populated; sign up a fresh user to
+      show the live Dojah flow (BVN `22222222222`, any selfie).
+- [ ] Confirm the GitHub Actions `Scheduler tick` workflow stays green on its 15-minute schedule
+      (secrets `API_BASE_URL`, `CRON_SECRET` are already set on `midi2154/paysplit`).
+- [ ] Optional: connect the Vercel project to GitHub for auto-deploys on push. The CLI could not
+      connect because the Vercel account has no GitHub integration installed
+      (`git-namespaces` is empty); until then deploys are `vercel deploy --prod` from the CLI.
+
+## 1. Provider credentials — done locally, see remaining steps above
+
+- [x] Local `.env` filled: `HEPAID_SECRET_KEY`, `DOJAH_APP_ID`/`DOJAH_SECRET_KEY`/`DOJAH_PUBLIC_KEY`,
+      `SMTP_PASSWORD`, stable `SESSION_SECRET`, `FIELD_ENCRYPTION_KEY` (32-byte base64),
+      `CRON_SECRET`, `ADMIN_SEED_EMAIL`/`ADMIN_SEED_PASSWORD`, `DEMO_PASSWORD`.
+- [x] Dojah sandbox verified live: liveness + BVN verify for `22222222222` approved via the deployed
+      KYC endpoint.
+- [x] ZeptoMail verified live: `SMTP verify OK`, verification/split/receipt emails `sent`.
+- [ ] `HEPAID_WEBHOOK_SECRET` is still the placeholder `whsec_REPLACE_ME` — see "Register the
+      production HePaid webhook" above.
 
 ### HePaid setup
 
