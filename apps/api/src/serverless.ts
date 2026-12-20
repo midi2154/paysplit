@@ -1,6 +1,4 @@
 import type { Container } from './container.js';
-import { buildApp } from './server.js';
-import { logger } from './logger.js';
 
 /**
  * Serverless bridge.
@@ -10,6 +8,10 @@ import { logger } from './logger.js';
  * this module, build the same app once per function instance, and route Web `Request`s
  * through `app.inject()` — so validation, auth, CSRF, CORS, raw-body webhook signatures,
  * rate limits and OpenAPI behave identically in both runtimes.
+ *
+ * Everything that reads configuration is loaded dynamically inside `getApiRuntime()`:
+ * `next build` loads route modules to collect page data, and the API's production-only
+ * env validation must not run (or throw) at build time.
  */
 
 export interface ApiRuntime {
@@ -22,8 +24,13 @@ let runtimePromise: Promise<ApiRuntime> | null = null;
 export function getApiRuntime(): Promise<ApiRuntime> {
   if (!runtimePromise) {
     runtimePromise = (async () => {
+      const [{ buildApp }, { logger }] = await Promise.all([
+        import('./server.js'),
+        import('./logger.js'),
+      ]);
       const { app, container } = await buildApp();
       await (app as any).ready();
+      logger.info({ env: process.env.NODE_ENV }, 'PaySplit API runtime ready');
       return { app, container };
     })().catch((error) => {
       runtimePromise = null;
@@ -123,6 +130,7 @@ export async function scheduleBackgroundDrain(container: Container): Promise<voi
         await new Promise((resolve) => setTimeout(resolve, 300));
       }
     } catch (error) {
+      const { logger } = await import('./logger.js');
       logger.error({ err: error }, 'background drain pass failed');
       break;
     }

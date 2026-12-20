@@ -177,3 +177,20 @@ presentation. All existing money, idempotency, authz and a11y guarantees are unc
 notification cards), the implementation renders real API data or an honest empty state instead of
 fabricating figures. Analytics is not built because no application screen or PRD feature depends on
 it; the Admin area keeps its own shell rather than reusing the customer top nav.
+
+## 2026-12-20 · Single-project Vercel deployment (API inside Next.js route handlers)
+
+**Decision:** Deploy both the Next.js web app and the Fastify API as one Vercel project rooted at
+`apps/web`. The API is built to `apps/api/dist/serverless.js` and invoked from Next.js route handlers
+(`/api/v1/[...path]`, `/docs/[[...path]]`, `/health`, `/ready`) through `app.inject()` on a cached
+Fastify instance. Locally the two processes still run separately (`npm run dev`, `API_PROXY_TARGET`).
+**Why:** Vercel Hobby is the free host; it has no long-lived Node process, so the previous
+Render-API + Vercel-web plan needed two services and cross-site cookie handling. Running Fastify
+in-process keeps validation, auth, CSRF, raw-body webhook HMAC, rate limits and OpenAPI identical and
+keeps the session/CSRF cookies first-party on one origin.
+**Trade-offs:** There is no background worker on Vercel; mutating requests drain the job table and
+email outbox from `after()` (bounded to 25s) and the GitHub Actions cron tick (15 min) is the safety
+net. `WORKER_ENABLED=false` on Vercel. `@fastify/swagger-ui` was replaced by a small built-in `/docs`
+handler (`apps/api/src/infra/docs-ui.ts` + swagger-ui-dist assets in `apps/web/public/docs/static`)
+because `@fastify/static` pulls ESM-only `content-disposition`, which Next's require hook rejects
+with `ERR_REQUIRE_ESM` inside the serverless bundle.

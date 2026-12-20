@@ -7,21 +7,23 @@ salary account. Every movement is recorded in an append-only, double-entry ledge
 statements, notifications and an administrator console.
 
 > **Sandbox product.** No real money moves. All provider calls use test/sandbox credentials.
-> **Live URL:** _pending deployment — see [`docs/HUMAN_TODO.md`](docs/HUMAN_TODO.md)_. The app runs
-> locally end to end with the commands below.
+> **Live URL:** https://paysplit-sigma-ebon.vercel.app (web + API, single Vercel project; Neon Postgres
+> in `eu-central-1`; HePaid, Dojah and ZeptoMail sandboxes live). Health: `/health`, readiness: `/ready`,
+> API docs: `/docs`.
 
-## Demo credentials (local seed)
+## Demo credentials (seeded on the live deployment)
 
 | Role     | Email                 | Password               |
 | -------- | --------------------- | ---------------------- |
 | Customer | `demo@paysplit.test`  | `Demo-Passw0rd!2026`   |
 | Admin    | `admin@paysplit.test` | `Admin-Password-2026!` |
 
-The demo customer is seeded with a profile, two wallets, two beneficiaries and four active rules
-(10%, ₦100,000, ₦50,000 and ₦200,000 on a ₦600,000 sample salary). KYC is intentionally **not**
-pre-approved: run the real Dojah sandbox flow to provision the salary account, then use an admin
-pay-in for the live demo. The admin password is only seeded when you run the command yourself; never
-commit it.
+The live demo customer has completed the real Dojah sandbox KYC, has an active HePaid Wema collection
+account, and one completed admin pay-in split (₦600,000 → 10% emergency fund, ₦200,000 savings,
+₦100,000 Mother, ₦50,000 Brother, ₦190,000 remainder) so the console, history, receipts and
+statements are not empty when you open it. To replay from scratch, sign up a new user and run the
+Dojah sandbox flow (BVN `22222222222`, any selfie image) then use the admin pay-in. The admin password
+is only seeded when you run the command yourself; never commit it.
 
 ## What is implemented
 
@@ -292,20 +294,33 @@ uses the real HePaid/Dojah/SMTP adapters. It covers fixture vectors, property te
 immutability, concurrent executions, replayed webhooks, transfer timeout → reconcile, out-of-order
 terminal states, IDOR, KYC gating, admin protection and a full API-level end-to-end story.
 
-## Deployment
+## Deployment (as deployed)
 
-Free-tier deployment is prepared in the repo but requires your accounts/keys:
+Live: **https://paysplit-sigma-ebon.vercel.app** — one Vercel project (`idi13/paysplit`, root
+`apps/web`) serves both the Next.js web app and the Fastify API, backed by Neon Postgres
+(`eu-central-1`).
 
-1. **Neon** Postgres → set `DATABASE_URL`.
-2. **Render** web service using `render.yaml` (API). Set the secrets marked `sync:false`; copy the
-   separately generated `CRON_SECRET` (or set your own) and the base URLs.
-3. **Vercel** project rooted at `apps/web`; set `API_PROXY_TARGET=https://<render-api-host>`.
-4. Register the Render webhook URL in HePaid; run the admin/demo seed scripts in a Render shell.
-5. Add GitHub Actions secrets `API_BASE_URL` and `CRON_SECRET`; the cron workflow calls the idempotent
-   tick every 15 minutes.
+1. **Neon** Postgres project `paysplit`; `DATABASE_URL` is the pooled connection string. Migrations
+   and ledger triggers were applied with `npm run db:migrate`.
+2. **Vercel** project rooted at `apps/web`. `apps/web/vercel.json` builds the shared package, the API
+   (`apps/api/dist/serverless.js`) and the web app. The API is exposed by Next.js route handlers that
+   import `@paysplit/api/serverless`:
+   - `apps/web/app/api/v1/[...path]/route.ts` → all API routes (same origin, so the session and CSRF
+     cookies stay first-party)
+   - `apps/web/app/docs/[[...path]]/route.ts` → OpenAPI JSON + docs (UI assets in `public/docs/static`)
+   - `apps/web/app/health/route.ts`, `apps/web/app/ready/route.ts`
+3. **No long-lived worker on Vercel.** Mutating API requests call `after()` to drain the Postgres job
+   table and email outbox after the response; the GitHub Actions `Scheduler tick` workflow
+   (`POST /api/v1/internal/cron/tick`, every 15 minutes, idempotent) is the safety net, and
+   `WORKER_ENABLED=false` on Vercel.
+4. **GitHub Actions secrets** `API_BASE_URL` and `CRON_SECRET` are set on `midi2154/paysplit`, so the
+   cron workflow drives reconciliation, missed-split recovery and reminders.
+5. **HePaid webhook**: register `https://paysplit-sigma-ebon.vercel.app/api/v1/webhooks/hepaid`
+   (Test mode) in the HePaid console and set `HEPAID_WEBHOOK_SECRET` to the `whsec_…` it shows.
 
-The API start command applies migrations first and then boots. See `docs/HUMAN_TODO.md` for the exact
-remaining manual steps.
+The separate-process layout (`render.yaml` + `API_PROXY_TARGET` for local dev) is still supported:
+run `npm run dev` locally and leave `API_PROXY_TARGET` pointing at `http://localhost:4000`. The
+standalone API (`apps/api/src/index.ts`) applies migrations then boots on Render or any Node host.
 
 ## API
 
