@@ -108,11 +108,20 @@ adminPage.on('console', (message) => {
   if (!expected) issues.push(`admin console: ${text}`);
 });
 await adminPage.goto(`${base}/admin/login`, { waitUntil: 'networkidle' });
+await adminPage.waitForSelector('#admin-email');
 await adminPage.waitForTimeout(1500);
 await adminPage.fill('#admin-email', process.env.ADMIN_EMAIL ?? 'admin@paysplit.test');
 await adminPage.fill('#admin-password', process.env.ADMIN_PASSWORD ?? 'Admin-Password-2026!');
-await adminPage.click('button[type=submit]');
-await adminPage.waitForURL(/\/admin$/, { timeout: 20000 });
+// The form is a client component; a click before hydration is a no-op, so retry.
+for (let attempt = 0; attempt < 3; attempt += 1) {
+  await adminPage.click('button[type=submit]');
+  try {
+    await adminPage.waitForURL(/\/admin$/, { timeout: 10000 });
+    break;
+  } catch (error) {
+    if (attempt === 2) throw error;
+  }
+}
 await waitForContent(adminPage);
 await adminPage.screenshot({ path: `${outDir}17-admin-overview.png`, caret: 'initial' });
 console.log('captured 17-admin-overview (/admin)');
