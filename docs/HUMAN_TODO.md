@@ -25,8 +25,8 @@
       show the live Dojah flow (BVN `22222222222`, any selfie).
 - [ ] Confirm the GitHub Actions `Scheduler tick` workflow stays green on its 15-minute schedule
       (secrets `API_BASE_URL`, `CRON_SECRET` are already set on `midi2154/paysplit`).
-- [x] **Vercel ↔ GitHub connected** (, production branch , root ):
-      pushes to  auto-deploy (first Git deployment  built and aliased to
+- [x] **Vercel ↔ GitHub connected** (`midi2154/paysplit`, production branch `main`, root `apps/web`):
+      pushes to `main` auto-deploy (first Git deployment `paysplit-bvmv24sw5` built and aliased to
       https://paysplit-sigma-ebon.vercel.app).
 
 ## 1. Provider credentials — done locally, see remaining steps above
