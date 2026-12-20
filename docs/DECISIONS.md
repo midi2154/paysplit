@@ -213,3 +213,23 @@ truth for measurements, colours and spacing.
 2FA, delete-account) are not fabricated: where no backend feature exists the UI shows an honest
 disabled/unavailable state rather than a fake control. Placeholder figures in the frames are never
 hard-coded — screens render real API data or an honest empty state.
+
+## 2026-12-20 · Figma pixel-fidelity pass, export/Run Now fixes
+
+**Decision:** A second pass against the Figma frames tightened the UI to the design measurements
+(landing hero with the Figma laptop artwork, desktop auth modals on the blurred landing backdrop,
+dashboard hero/KPI/chart/partition cards, mobile history/home, rules allocation bar, settings and
+KYC layouts, admin console). White-text buttons keep `brand-700` (`#1F6493`) rather than the Figma
+`#33A7F5` because white on `#33A7F5` is 2.6:1 and fails WCAG 2.2 AA; `#33A7F5` is used only for
+non-text accents, icons, borders, progress and chart fills. Two backend bugs surfaced by the live
+E2E were fixed: the profile data export returned 500 for any wallet with a target (raw Drizzle
+`BigInt` was passed to Fastify's JSON serialiser — now a decimal string), and manual Run Now
+computed available funds as `salary payment − allocated items`, ignoring wallet funds moved back
+to the salary account. Preview/execute now derive availability from the ledger salary balance
+(net of other payments' unallocated remainders), so the execution remainder agrees with the
+dashboard and ledger after a wallet-to-salary move.
+**Why:** The E2E asserts ledger-derived balances after moving wallet funds back and running the
+split again; the ledger is the source of truth for every balance in the product.
+**Trade-off:** Availability is read from the ledger inside the advisory-locked transaction, adding
+one aggregate query per preview/execution; the alternative (tracking a mutable counter) would
+violate the ledger-derived-balances rule.
