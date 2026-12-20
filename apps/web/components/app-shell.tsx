@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     'relative flex items-center px-3 text-sm transition',
                     active
                       ? 'font-semibold text-ink-950'
-                      : 'text-ink-900 hover:text-brand-600',
+                      : 'text-ink-900 hover:text-brand-700',
                   )}
                 >
                   {item.label}

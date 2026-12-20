@@ -41,7 +41,7 @@ export function MobileAccountDetails({ salaryAccount }: { salaryAccount: SalaryA
           <div className="mobile-card overflow-hidden">
             <div className="border-b border-[#ebf6fe] bg-gradient-to-b from-[#eaf6ff] to-[#eaf6ff]/0 px-4 pb-3 pt-4">
               <div className="flex items-center gap-3">
-                <p className="text-[14px] leading-[20px] text-[#888888]">Account Number</p>
+                <p className="text-[14px] leading-[20px] text-[#6B6B6B]">Account Number</p>
                 {active && number ? (
                   <button
                     type="button"
@@ -68,13 +68,13 @@ export function MobileAccountDetails({ salaryAccount }: { salaryAccount: SalaryA
             </div>
             <dl className="space-y-3 px-4 py-4">
               <div>
-                <dt className="text-[14px] leading-[20px] text-[#888888]">Account Name</dt>
+                <dt className="text-[14px] leading-[20px] text-[#6B6B6B]">Account Name</dt>
                 <dd className="text-[16px] font-medium leading-[23px] text-black">
                   {salaryAccount.accountName ?? 'PaySplit collection account'}
                 </dd>
               </div>
               <div>
-                <dt className="text-[14px] leading-[20px] text-[#888888]">Bank Name</dt>
+                <dt className="text-[14px] leading-[20px] text-[#6B6B6B]">Bank Name</dt>
                 <dd className="text-[16px] font-medium leading-[23px] text-black">
                   {salaryAccount.bankName ?? 'Bank pending'}
                 </dd>
@@ -94,7 +94,7 @@ export function MobileAccountDetails({ salaryAccount }: { salaryAccount: SalaryA
           </div>
         ) : (
           <div className="mobile-card p-5 text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
               <Landmark className="h-6 w-6" aria-hidden />
             </span>
             <h2 className="mt-3 text-base font-semibold text-ink-950">No salary account yet</h2>

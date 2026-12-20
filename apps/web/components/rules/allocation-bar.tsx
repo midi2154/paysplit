@@ -141,7 +141,7 @@ export function MobileAllocationTiles({
             <dd
               className={cn(
                 'break-words text-xl font-medium leading-tight tabular-nums',
-                tile.tone === 'success' ? 'text-[#0F9523]' : 'text-ink-950',
+                tile.tone === 'success' ? 'text-[#0A7A1E]' : 'text-ink-950',
               )}
             >
               {tile.value}

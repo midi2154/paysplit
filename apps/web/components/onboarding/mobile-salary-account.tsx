@@ -252,7 +252,7 @@ export function MobileSalaryAccount({
               </div>
             ) : (
               <div className="mobile-card border-brand-100 bg-gradient-to-b from-brand-50 to-white p-4">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-brand-100">
+                <span className="grid h-12 w-12 place-items-center rounded-xl bg-white text-brand-700 shadow-sm ring-1 ring-brand-100">
                   <Landmark className="h-6 w-6" aria-hidden />
                 </span>
                 <p className="mt-3 text-base font-semibold text-ink-950">

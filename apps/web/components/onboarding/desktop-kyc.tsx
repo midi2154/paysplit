@@ -345,7 +345,7 @@ export function DesktopKyc({
               ) : null}
               <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-white/80 px-3 py-2">
                 <span className="flex items-center gap-2 text-xs text-ink-700">
-                  <Clock3 className="h-3.5 w-3.5 text-brand-600" aria-hidden />
+                  <Clock3 className="h-3.5 w-3.5 text-brand-700" aria-hidden />
                   Verification status
                 </span>
                 <span className="flex items-center gap-2">

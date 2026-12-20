@@ -403,7 +403,7 @@ export default function RulesPage() {
             ) : visibleRules.length === 0 ? (
               <div className="mobile-card flex flex-col items-center px-5 py-8 text-center">
                 <span
-                  className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600"
+                  className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700"
                   aria-hidden
                 >
                   {isFirstRun && !hasFilter ? (
@@ -490,7 +490,7 @@ export default function RulesPage() {
                 </div>
                 <div>
                   <p className="text-xs text-[#555653]">Spend Account Remainder</p>
-                  <p className="mt-1.5 text-lg font-semibold leading-tight tabular-nums text-[#0F9523]">
+                  <p className="mt-1.5 text-lg font-semibold leading-tight tabular-nums text-[#0A7A1E]">
                     {formatRuleMinor(plannedRemaining)}
                   </p>
                 </div>
@@ -514,7 +514,7 @@ export default function RulesPage() {
           <section className="mt-4 rounded-[28px] border border-line bg-[#F9F9F9] p-2">
             <div className="flex flex-col items-center justify-center rounded-[20px] border border-line bg-white px-6 py-12 text-center">
               <span
-                className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600"
+                className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700"
                 aria-hidden
               >
                 <ListTree className="h-5 w-5" />
@@ -573,7 +573,7 @@ export default function RulesPage() {
               ) : visibleRules.length === 0 ? (
                 <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
                   <span
-                    className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600"
+                    className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700"
                     aria-hidden
                   >
                     <Search className="h-5 w-5" />
@@ -708,7 +708,7 @@ export default function RulesPage() {
             </div>
 
             <div className="flex items-start gap-2.5 rounded-b-[20px] border-t border-line bg-white px-4 py-3 text-xs leading-relaxed text-ink-600">
-              <Target className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+              <Target className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
               <p>
                 Priority 1 runs first. Equal priorities break by earliest creation. A rule that cannot
                 be fully funded is skipped whole and later rules still run against the remaining

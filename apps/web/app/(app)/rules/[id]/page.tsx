@@ -440,7 +440,7 @@ function RuleDetail() {
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="flex items-center gap-2">
               <span
-                className="grid h-8 w-8 place-items-center rounded-lg bg-white text-brand-600"
+                className="grid h-8 w-8 place-items-center rounded-lg bg-white text-brand-700"
                 aria-hidden
               >
                 <ListTree className="h-4 w-4" />
@@ -594,7 +594,7 @@ function RuleDetail() {
           <aside className="space-y-4">
             <Card className="p-5">
               <div className="flex items-center gap-2 text-sm font-semibold text-ink-950">
-                <CheckCircle2 className="h-4 w-4 text-brand-600" aria-hidden /> Before you activate
+                <CheckCircle2 className="h-4 w-4 text-brand-700" aria-hidden /> Before you activate
               </div>
               <ul className="mt-3 space-y-2 text-xs leading-relaxed text-ink-600">
                 <li>• Missing or invalid values block activation.</li>

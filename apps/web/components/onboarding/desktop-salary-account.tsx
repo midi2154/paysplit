@@ -284,7 +284,7 @@ export function DesktopSalaryAccount({
             ) : (
               <Card className="border-brand-100 bg-gradient-to-b from-brand-50 to-white p-5 sm:p-6">
                 <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-brand-100">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-brand-700 shadow-sm ring-1 ring-brand-100">
                     <Landmark className="h-6 w-6" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">

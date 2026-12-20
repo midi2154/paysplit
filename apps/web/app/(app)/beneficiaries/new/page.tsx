@@ -216,7 +216,7 @@ export default function NewBeneficiaryPage() {
           >
             {resolved ? (
               <>
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F9523]" aria-hidden />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0A7A1E]" aria-hidden />
                 <span className="truncate">{resolved.accountName}</span>
               </>
             ) : (

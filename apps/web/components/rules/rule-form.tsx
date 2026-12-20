@@ -214,7 +214,7 @@ export function DestinationPicker({
                         </span>
                       </span>
                       {selected ? (
-                        <Check className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+                        <Check className="h-4 w-4 shrink-0 text-brand-700" aria-hidden />
                       ) : (
                         <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink-300" aria-hidden />
                       )}

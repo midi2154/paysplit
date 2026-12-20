@@ -32,12 +32,12 @@ const typeMeta: Record<TransactionType, TypeMeta> = {
   salary_in: {
     icon: Banknote,
     chip: 'bg-transparent',
-    iconClass: 'text-[#0F9523]',
+    iconClass: 'text-[#0A7A1E]',
     mobileTile: 'bg-[#0F9523]',
     mobileIcon: 'text-white',
     category: 'Salary',
     sign: '+',
-    amountClass: 'text-[#0F9523]',
+    amountClass: 'text-[#0A7A1E]',
   },
   wallet_allocation: {
     icon: Wallet,
@@ -52,22 +52,22 @@ const typeMeta: Record<TransactionType, TypeMeta> = {
   beneficiary_transfer: {
     icon: ArrowUpRight,
     chip: 'bg-transparent',
-    iconClass: 'text-[#C65948]',
+    iconClass: 'text-[#B4462F]',
     mobileTile: 'bg-[#171918]',
     mobileIcon: 'text-white',
     category: 'Transfer',
     sign: '-',
-    amountClass: 'text-[#C65948]',
+    amountClass: 'text-[#B4462F]',
   },
   wallet_to_salary: {
     icon: ArrowDownLeft,
     chip: 'bg-transparent',
     iconClass: 'text-[#33A7F5]',
     mobileTile: 'bg-[#F1ECE9]',
-    mobileIcon: 'text-[#C65948]',
+    mobileIcon: 'text-[#B4462F]',
     category: 'Wallet',
     sign: '+',
-    amountClass: 'text-[#0F9523]',
+    amountClass: 'text-[#0A7A1E]',
   },
   fee: {
     icon: ArrowLeftRight,
@@ -82,12 +82,12 @@ const typeMeta: Record<TransactionType, TypeMeta> = {
   reversal: {
     icon: RotateCcw,
     chip: 'bg-transparent',
-    iconClass: 'text-[#C65948]',
+    iconClass: 'text-[#B4462F]',
     mobileTile: 'bg-[#F1ECE9]',
-    mobileIcon: 'text-[#C65948]',
+    mobileIcon: 'text-[#B4462F]',
     category: 'Reversal',
     sign: '+',
-    amountClass: 'text-[#0F9523]',
+    amountClass: 'text-[#0A7A1E]',
   },
 };
 

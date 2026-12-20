@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <span
               className={
                 item.kind === 'success'
-                  ? 'text-brand-600'
+                  ? 'text-brand-700'
                   : item.kind === 'error'
                     ? 'text-danger'
                     : 'text-ink-600'

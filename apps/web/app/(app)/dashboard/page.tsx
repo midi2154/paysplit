@@ -541,10 +541,10 @@ export default function DashboardPage() {
                   <h2 className="text-[19px] font-normal leading-[24px] text-ink-950">Salary Partition</h2>
                   <Link
                     href="/rules"
-                    className="inline-flex items-center gap-1 text-base leading-5 text-brand-600 hover:text-brand-800"
+                    className="inline-flex items-center gap-1 text-base leading-5 text-brand-700 hover:text-brand-800"
                   >
                     See rules
-                    <ChevronRight className="h-[18px] w-[18px] text-brand-600" aria-hidden />
+                    <ChevronRight className="h-[18px] w-[18px] text-brand-700" aria-hidden />
                   </Link>
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-8 rounded-[20px] border border-line bg-white px-5 pb-5 pt-6">
@@ -706,7 +706,7 @@ export default function DashboardPage() {
                             <span
                               className={cn(
                                 'text-sm leading-[17px] tabular-nums sm:text-right',
-                                row.positive ? 'text-[#0F9523]' : 'text-brand-600',
+                                row.positive ? 'text-[#0A7A1E]' : 'text-brand-700',
                               )}
                             >
                               {row.positive ? '+' : ''}
@@ -725,7 +725,7 @@ export default function DashboardPage() {
                     </span>
                     <Link
                       href="/transactions"
-                      className="inline-flex items-center gap-1 text-brand-600 hover:underline"
+                      className="inline-flex items-center gap-1 text-brand-700 hover:underline"
                     >
                       View Full Ledger
                       <ChevronRight className="h-4 w-4" aria-hidden />

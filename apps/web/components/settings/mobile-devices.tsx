@@ -54,7 +54,7 @@ export function MobileDevices({ email }: { email: string }) {
               1
             </span>
             <div className="mt-3 flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
                 <DeviceIcon className="h-5 w-5" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
@@ -73,7 +73,7 @@ export function MobileDevices({ email }: { email: string }) {
           </div>
 
           <div className="flex items-start gap-2.5 rounded-2xl border border-line bg-white p-4 text-xs leading-relaxed text-ink-600">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
             <p>
               Session listing for other devices is not available in this build. Changing your
               password signs out every other session.

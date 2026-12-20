@@ -29,7 +29,7 @@ export function DestinationToggle({ active }: { active: 'wallets' | 'beneficiari
               'flex h-[41px] flex-1 items-center justify-center rounded-xl px-6 text-base font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 lg:h-[37px] lg:flex-none lg:rounded-[10px] lg:px-4 lg:text-sm',
               current
                 ? 'bg-brand-700 text-white shadow-[0_5px_10px_-2px_rgba(0,0,0,0.12)] lg:bg-[#ededed] lg:text-ink-950 lg:shadow-none'
-                : 'text-ink-800 hover:bg-black/[0.03] lg:text-ink-500 lg:hover:bg-transparent lg:hover:text-ink-950',
+                : 'text-ink-800 hover:bg-black/[0.03] lg:text-ink-600 lg:hover:bg-transparent lg:hover:text-ink-950',
             )}
           >
             <span className="lg:hidden">{tab.label}</span>

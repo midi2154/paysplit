@@ -400,13 +400,13 @@ export function DesktopSettings({
                   <p className="truncate font-display text-[28px] font-normal leading-[145%] text-black">
                     {data.user.firstName} {data.user.lastName}
                   </p>
-                  <p className="text-[14px] leading-[145%] text-[#888888]">{tierLabel}</p>
+                  <p className="text-[14px] leading-[145%] text-[#6B6B6B]">{tierLabel}</p>
                 </div>
               </div>
               <div className="my-5 h-px bg-brand-500/10" />
               <dl className="space-y-3">
                 <div className="flex h-6 items-center justify-between gap-3">
-                  <dt className="text-[14px] leading-[145%] text-[#888888]">Account ID:</dt>
+                  <dt className="text-[14px] leading-[145%] text-[#6B6B6B]">Account ID:</dt>
                   <dd className="flex items-center gap-[7px] text-[16px] leading-[145%] text-black">
                     <span className="tabular-nums">{accountId}</span>
                     <button
@@ -424,7 +424,7 @@ export function DesktopSettings({
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-[14px] leading-[145%] text-[#888888]">Member since:</dt>
+                  <dt className="text-[14px] leading-[145%] text-[#6B6B6B]">Member since:</dt>
                   <dd className="text-[16px] leading-[145%] text-black">{memberSince}</dd>
                 </div>
               </dl>
@@ -467,7 +467,7 @@ export function DesktopSettings({
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[14px] leading-[145%] text-[#888888]">Account Number:</p>
+                        <p className="text-[14px] leading-[145%] text-[#6B6B6B]">Account Number:</p>
                         <p className="break-all font-display text-[40px] font-medium leading-[145%] tracking-tight tabular-nums text-black">
                           {salaryActive
                             ? (salaryAccount.accountNumber ?? salaryAccount.accountNumberMasked)
@@ -494,13 +494,13 @@ export function DesktopSettings({
                     </div>
                     <dl className="mt-3 space-y-3">
                       <div>
-                        <dt className="text-[14px] leading-[145%] text-[#888888]">Account Name:</dt>
+                        <dt className="text-[14px] leading-[145%] text-[#6B6B6B]">Account Name:</dt>
                         <dd className="text-[16px] font-medium leading-[145%] text-black">
                           {salaryAccount.accountName ?? 'PaySplit collection account'}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[14px] leading-[145%] text-[#888888]">Bank Name:</dt>
+                        <dt className="text-[14px] leading-[145%] text-[#6B6B6B]">Bank Name:</dt>
                         <dd className="text-[16px] font-medium leading-[145%] text-black">
                           {salaryAccount.bankName ?? 'Bank pending'}
                         </dd>
@@ -594,7 +594,7 @@ export function DesktopSettings({
                 <h2 className="text-[18px] font-normal leading-[22px] text-ink-950">Here to help</h2>
               </div>
               <div className="mt-1 rounded-[20px] border border-line bg-white p-3.5">
-                <p className="text-[14px] leading-[145%] text-[#888888]">
+                <p className="text-[14px] leading-[145%] text-[#6B6B6B]">
                   Questions about your account? Our support team is available around the clock.
                 </p>
                 <Link
@@ -805,14 +805,14 @@ export function DesktopSettings({
                     Email Notifications
                   </span>
                   <span
-                    className="inline-flex h-[37px] items-center rounded-lg px-3 text-[14px] leading-[150%] text-[#888888]"
+                    className="inline-flex h-[37px] items-center rounded-lg px-3 text-[14px] leading-[150%] text-[#6B6B6B]"
                     aria-disabled="true"
                     title="Not available in this build"
                   >
                     SMS Alerts
                   </span>
                   <span
-                    className="inline-flex h-[37px] items-center rounded-lg px-3 text-[14px] leading-[150%] text-[#888888]"
+                    className="inline-flex h-[37px] items-center rounded-lg px-3 text-[14px] leading-[150%] text-[#6B6B6B]"
                     aria-disabled="true"
                     title="Not available in this build"
                   >
@@ -858,7 +858,7 @@ export function DesktopSettings({
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[16px] leading-[145%] text-black">Password</p>
-                    <p className="text-[14px] leading-[145%] text-[#888888]">
+                    <p className="text-[14px] leading-[145%] text-[#6B6B6B]">
                       Changing your password signs out other sessions.
                     </p>
                   </div>
@@ -982,7 +982,7 @@ export function DesktopSettings({
                       Download a JSON copy of your profile, destinations, rules and transactions.
                     </p>
                     <div className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-ink-600">
-                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
                       Secrets, encrypted identifiers and raw webhook payloads are excluded from the
                       export.
                     </div>

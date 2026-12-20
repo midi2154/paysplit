@@ -502,7 +502,7 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
       className="inline-flex items-center gap-1.5 rounded-lg border border-ink-950/10 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-700 hover:bg-mist-100"
       aria-label={label}
     >
-      {copied ? <Check className="h-3.5 w-3.5 text-brand-600" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? <Check className="h-3.5 w-3.5 text-brand-700" /> : <Copy className="h-3.5 w-3.5" />}
       {copied ? 'Copied' : label}
     </button>
   );

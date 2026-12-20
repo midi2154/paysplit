@@ -492,7 +492,7 @@ export default function BeneficiaryDetailPage() {
               <p className="flex items-center gap-1.5 text-xs text-ink-600">
                 {resolvedName ? (
                   <>
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0F9523]" aria-hidden /> Resolved:{' '}
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0A7A1E]" aria-hidden /> Resolved:{' '}
                     {resolvedName}
                   </>
                 ) : (

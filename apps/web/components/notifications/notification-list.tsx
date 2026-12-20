@@ -61,7 +61,7 @@ export function NotificationGlyph({
       className={cn(
         'grid shrink-0 place-items-center',
         square ? 'rounded-xl' : 'rounded-full',
-        alert ? 'bg-[#ffeded] text-danger' : 'bg-brand-50 text-brand-600',
+        alert ? 'bg-[#ffeded] text-danger' : 'bg-brand-50 text-brand-700',
       )}
       style={{ width: size, height: size }}
       aria-hidden

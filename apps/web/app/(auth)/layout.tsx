@@ -72,7 +72,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
               <div className="flex flex-1 flex-col lg:block lg:px-6 lg:pb-6">{children}</div>
             </div>
           </div>
-          <footer className="mt-8 hidden text-center text-xs text-[#667085] lg:block">
+          <footer className="mt-8 hidden text-center text-xs text-[#FAF9F6]/80 lg:block">
             © {year} PaySplit · Sandbox environment. No real money moves.
           </footer>
         </main>
